@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ResQ.Web.Models;
 using ResQ.Application.Interfaces;
+using ResQ.Domain.Entities;
 using ResQ.Infrastructure.Data;
 using System.Diagnostics;
 using System.Security.Claims;
@@ -148,6 +149,10 @@ public class HomeController : Controller
                 .Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre + " " + u.Apellido })
                 .ToListAsync();
 
+            ViewBag.Adjuntos = await _context.Adjunto
+                .Where(a => a.IdFormulario == id)
+                .ToListAsync();
+
             return PartialView("_SituacionDetalle", formulario);
         }
         catch (Exception ex)
@@ -168,6 +173,64 @@ public class HomeController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al asignar responsable");
+            return Json(new { success = false, message = ex.Message });
+        }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SubirAdjunto(int formularioId, IFormFile archivo)
+    {
+        try
+        {
+            if (archivo == null || archivo.Length == 0)
+                return Json(new { success = false, message = "Archivo vacío" });
+
+            var carpeta = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", formularioId.ToString());
+            Directory.CreateDirectory(carpeta);
+
+            var nombreSeguro = Path.GetFileName(archivo.FileName);
+            var ruta = Path.Combine(carpeta, nombreSeguro);
+
+            using (var stream = new FileStream(ruta, FileMode.Create))
+                await archivo.CopyToAsync(stream);
+
+            _context.Adjunto.Add(new Adjunto
+            {
+                IdFormulario = formularioId,
+                Nombre = nombreSeguro,
+                Ruta = $"/uploads/{formularioId}/{nombreSeguro}"
+            });
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al subir adjunto");
+            return Json(new { success = false, message = ex.Message });
+        }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EliminarAdjunto([FromBody] int adjuntoId)
+    {
+        try
+        {
+            var adjunto = await _context.Adjunto.FindAsync(adjuntoId);
+            if (adjunto == null) return Json(new { success = false });
+
+            var rutaFisica = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", adjunto.Ruta.TrimStart('/'));
+            if (System.IO.File.Exists(rutaFisica))
+                System.IO.File.Delete(rutaFisica);
+
+            _context.Adjunto.Remove(adjunto);
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al eliminar adjunto");
             return Json(new { success = false, message = ex.Message });
         }
     }

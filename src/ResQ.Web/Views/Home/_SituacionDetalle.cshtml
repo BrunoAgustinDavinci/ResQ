@@ -95,6 +95,47 @@
 
         <!-- Columna Lateral -->
         <div class="col-md-4">
+            <!-- Adjuntos -->
+            <div class="mb-4">
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-paperclip"></i> Adjuntos
+                </h6>
+                @{
+                    var adjuntos = ViewBag.Adjuntos as List<ResQ.Domain.Entities.Adjunto> ?? new();
+                }
+                @if (adjuntos.Any())
+                {
+                    <ul class="list-group list-group-flush mb-2">
+                        @foreach (var adj in adjuntos)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
+                                <a href="@adj.Ruta" target="_blank" class="text-decoration-none text-truncate me-2" style="max-width:160px;" title="@adj.Nombre">
+                                    <i class="bi bi-file-earmark me-1"></i>@adj.Nombre
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1"
+                                        onclick="eliminarAdjunto(@adj.Id, this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted small">Sin archivos adjuntos.</p>
+                }
+                <form id="formAdjunto" enctype="multipart/form-data">
+                    <input type="hidden" name="formularioId" value="@Model.Id" />
+                    <div class="input-group input-group-sm">
+                        <input type="file" class="form-control" name="archivo" id="inputAdjunto" />
+                        <button type="button" class="btn btn-outline-primary" onclick="subirAdjunto()">
+                            <i class="bi bi-upload"></i>
+                        </button>
+                    </div>
+                    <div id="adjuntoMsg" class="small mt-1"></div>
+                </form>
+            </div>
+
             <!-- Fechas -->
             <div class="mb-4">
                 <h6 class="text-primary border-bottom pb-2 mb-3">
@@ -158,6 +199,43 @@
             if (data.success) {
                 bootstrap.Modal.getInstance(document.getElementById('situationDetailModal')).hide();
                 location.reload();
+            }
+        });
+    }
+
+    function subirAdjunto() {
+        const form = document.getElementById('formAdjunto');
+        const input = document.getElementById('inputAdjunto');
+        const msg = document.getElementById('adjuntoMsg');
+        if (!input.files || input.files.length === 0) {
+            msg.innerHTML = '<span class="text-danger">Seleccioná un archivo.</span>';
+            return;
+        }
+        const data = new FormData(form);
+        msg.innerHTML = '<span class="text-muted">Subiendo...</span>';
+        fetch('/Home/SubirAdjunto', { method: 'POST', body: data })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    msg.innerHTML = '<span class="text-success">Archivo subido. Recargando...</span>';
+                    setTimeout(() => location.reload(), 800);
+                } else {
+                    msg.innerHTML = `<span class="text-danger">${res.message}</span>`;
+                }
+            });
+    }
+
+    function eliminarAdjunto(adjuntoId, btn) {
+        if (!confirm('¿Eliminar este adjunto?')) return;
+        fetch('/Home/EliminarAdjunto', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(adjuntoId)
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) {
+                btn.closest('li').remove();
             }
         });
     }
