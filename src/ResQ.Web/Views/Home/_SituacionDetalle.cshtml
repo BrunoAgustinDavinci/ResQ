@@ -48,6 +48,31 @@
                 </div>
             </div>
 
+            <!-- Criterios de evaluación -->
+            @if (Model.CriteriosPorGrupo.Any())
+            {
+                <div class="mb-4">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-list-check"></i> Criterios de Evaluación
+                    </h6>
+                    @foreach (var grupo in Model.CriteriosPorGrupo)
+                    {
+                        <div class="mb-3">
+                            <p class="fw-semibold small text-muted mb-1">@grupo.Key</p>
+                            <ul class="list-unstyled mb-0 ps-2">
+                                @foreach (var criterio in grupo.Value)
+                                {
+                                    <li class="small d-flex align-items-start gap-2 mb-1">
+                                        <span class="material-symbols-outlined text-success" style="font-size:1rem;margin-top:1px;">check_circle</span>
+                                        @criterio
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            }
+
             <!-- Información Adicional -->
             <div class="mb-4">
                 <h6 class="text-primary border-bottom pb-2 mb-3">

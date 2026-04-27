@@ -22,6 +22,9 @@ public class FormularioService : IFormularioService
             .Include(f => f.Prioridad)
             .Include(f => f.UsuarioResponsable)
             .Include(f => f.Entidad)
+            .Include(f => f.FormularioCriterio)
+                .ThenInclude(fc => fc.Criterio)
+                    .ThenInclude(c => c!.Grupo)
             .FirstOrDefaultAsync(f => f.Id == id);
 
         if (formulario == null) return null;
@@ -210,7 +213,14 @@ public class FormularioService : IFormularioService
             NombrePrioridad = formulario.Prioridad?.Nombre,
             TipoGrupo = formulario.FormularioCriterio
                 .Select(fc => fc.Criterio?.Grupo?.Nombre)
-                .FirstOrDefault(n => n != null) ?? "Sin grupo"
+                .FirstOrDefault(n => n != null) ?? "Sin grupo",
+            CriteriosPorGrupo = formulario.FormularioCriterio
+                .Where(fc => fc.Criterio != null)
+                .GroupBy(fc => fc.Criterio!.Grupo?.Nombre ?? "Sin grupo")
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(fc => fc.Criterio!.Descripcion).ToList()
+                )
         };
     }
 }

@@ -30,6 +30,9 @@ public class FormularioDto
     // Grupo principal del caso (primer grupo con criterio marcado)
     public string TipoGrupo { get; set; } = "Sin grupo";
 
+    // Criterios seleccionados agrupados por nombre de grupo
+    public Dictionary<string, List<string>> CriteriosPorGrupo { get; set; } = new();
+
     // Dirección completa para Google Maps
     public string DireccionCompleta =>
         !string.IsNullOrEmpty(Calle) ? $"{Calle} {Altura}, {CodigoPostal}" : string.Empty;
