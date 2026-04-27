@@ -1,0 +1,163 @@
+@model ReportesIndexViewModel
+@{
+    ViewData["Title"] = "Reportes";
+}
+
+<div class="container-fluid p-4">
+    <div class="mb-4">
+        <h2 class="mb-1">Reportes y Estadísticas</h2>
+        <p class="text-muted mb-0">Resumen del estado actual de situaciones registradas.</p>
+    </div>
+
+    <!-- Tarjetas de resumen -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-2" style="background:#eef2ff;">
+                        <span class="material-symbols-outlined" style="color:#4c8dff;">folder_open</span>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@Model.TotalCasos</div>
+                        <div class="text-muted small">Total de casos</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-2" style="background:#fff0f0;">
+                        <span class="material-symbols-outlined" style="color:#ba1a1a;">priority_high</span>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@Model.CasosCriticos</div>
+                        <div class="text-muted small">Casos críticos</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-2" style="background:#edfff4;">
+                        <span class="material-symbols-outlined" style="color:#198754;">check_circle</span>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@Model.CasosTerminados</div>
+                        <div class="text-muted small">Terminados</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-2" style="background:#eef2ff;">
+                        <span class="material-symbols-outlined" style="color:#4c8dff;">autorenew</span>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@Model.CasosEnProgreso</div>
+                        <div class="text-muted small">En progreso</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <!-- Por Estado -->
+        <div class="col-md-6">
+            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                <h6 class="fw-bold mb-3">Distribución por Estado</h6>
+                @foreach (var item in Model.PorEstado)
+                {
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small fw-semibold">@item.Nombre</span>
+                            <span class="small text-muted">@item.Cantidad (@item.Porcentaje%)</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-@item.Color" style="width: @item.Porcentaje%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Por Prioridad -->
+        <div class="col-md-6">
+            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                <h6 class="fw-bold mb-3">Distribución por Prioridad</h6>
+                @foreach (var item in Model.PorPrioridad)
+                {
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small fw-semibold">@item.Nombre</span>
+                            <span class="small text-muted">@item.Cantidad (@item.Porcentaje%)</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-@item.Color" style="width: @item.Porcentaje%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Por Responsable -->
+        <div class="col-md-6">
+            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                <h6 class="fw-bold mb-3">Casos por Responsable</h6>
+                <table class="table table-sm table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="small">Responsable</th>
+                            <th class="small text-end">Casos</th>
+                            <th class="small text-end">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.PorResponsable)
+                        {
+                            <tr>
+                                <td class="small">@item.Nombre</td>
+                                <td class="small text-end fw-semibold">@item.Cantidad</td>
+                                <td class="small text-end text-muted">@item.Porcentaje%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Por Mes -->
+        <div class="col-md-6">
+            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
+                <h6 class="fw-bold mb-3">Ingresos por Mes (últimos 6 meses)</h6>
+                @if (Model.PorMes.Any())
+                {
+                    var maxMes = Model.PorMes.Max(m => m.Cantidad);
+                    @foreach (var item in Model.PorMes)
+                    {
+                        var pct = maxMes > 0 ? (double)item.Cantidad / maxMes * 100 : 0;
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small fw-semibold">@item.Mes</span>
+                                <span class="small text-muted">@item.Cantidad casos</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: @pct.ToString("F0")%"></div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted small">No hay datos en los últimos 6 meses.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

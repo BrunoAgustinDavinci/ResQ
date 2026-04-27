@@ -1,0 +1,268 @@
+-- =============================================
+-- Script de Creación de Base de Datos ResQ
+-- Fecha: Enero 2026
+-- Proyecto: Tesis Académica
+-- =============================================
+
+USE master;
+GO
+
+-- Crear base de datos si no existe
+IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = 'ResQ')
+BEGIN
+    CREATE DATABASE ResQ;
+END
+GO
+
+USE ResQ;
+GO
+
+-- =============================================
+-- TABLAS MAESTRAS (sin dependencias)
+-- =============================================
+
+-- Tabla: Rol
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Rol]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Rol](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [Nombre] [nvarchar](50) NOT NULL,
+        CONSTRAINT [PK_Rol] PRIMARY KEY CLUSTERED ([Id] ASC)
+    );
+END
+GO
+
+-- Tabla: Estado
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Estado]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Estado](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [Nombre] [nvarchar](50) NOT NULL,
+        CONSTRAINT [PK_Estado] PRIMARY KEY CLUSTERED ([Id] ASC)
+    );
+END
+GO
+
+-- Tabla: Prioridad
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Prioridad]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Prioridad](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [Nombre] [nvarchar](50) NOT NULL,
+        [Descripcion] [nvarchar](255) NOT NULL,
+        CONSTRAINT [PK_Prioridad] PRIMARY KEY CLUSTERED ([Id] ASC)
+    );
+END
+GO
+
+-- Tabla: Entidad
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Entidad]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Entidad](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [Nombre] [nvarchar](100) NOT NULL,
+        [Direccion] [nvarchar](100) NULL,
+        [Telefono] [nvarchar](20) NULL,
+        [Mail] [nvarchar](100) NULL,
+        [EsGenerica] [bit] NOT NULL,
+        CONSTRAINT [PK_Entidad] PRIMARY KEY CLUSTERED ([Id] ASC)
+    );
+END
+GO
+
+-- Tabla: Grupo
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Grupo]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Grupo](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [Nombre] [nvarchar](100) NOT NULL,
+        CONSTRAINT [PK_Grupo] PRIMARY KEY CLUSTERED ([Id] ASC)
+    );
+END
+GO
+
+-- =============================================
+-- TABLAS CON DEPENDENCIAS NIVEL 1
+-- =============================================
+
+-- Tabla: Usuario
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Usuario]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Usuario](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [Nombre] [nvarchar](50) NOT NULL,
+        [Apellido] [nvarchar](50) NOT NULL,
+        [Mail] [nvarchar](100) NOT NULL,
+        [Contraseña] [nvarchar](255) NOT NULL,
+        [FechaDeIngreso] [datetime] NOT NULL,
+        [IdRol] [int] NOT NULL,
+        CONSTRAINT [PK_Usuario] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Usuario_Rol] FOREIGN KEY([IdRol]) 
+            REFERENCES [dbo].[Rol] ([Id])
+    );
+END
+GO
+
+-- Tabla: Criterio
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Criterio]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Criterio](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdGrupo] [int] NOT NULL,
+        [Descripcion] [nvarchar](255) NOT NULL,
+        CONSTRAINT [PK_Criterio] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Criterio_Grupo] FOREIGN KEY([IdGrupo]) 
+            REFERENCES [dbo].[Grupo] ([Id])
+    );
+END
+GO
+
+-- Tabla: TokenAutenticacion
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[TokenAutenticacion]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[TokenAutenticacion](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdUsuario] [int] NOT NULL,
+        [Token] [nvarchar](255) NOT NULL,
+        [TipoToken] [nvarchar](50) NOT NULL,
+        [FechaGeneracion] [datetime] NOT NULL,
+        [FechaExpiracion] [datetime] NULL,
+        [EsValido] [bit] NOT NULL DEFAULT 1,
+        CONSTRAINT [PK_TokenAutenticacion] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_TokenAutenticacion_Usuario] FOREIGN KEY([IdUsuario]) 
+            REFERENCES [dbo].[Usuario] ([Id])
+    );
+END
+GO
+
+-- Tabla: LogSistema
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[LogSistema]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[LogSistema](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdUsuario] [int] NOT NULL,
+        [Accion] [nvarchar](100) NOT NULL,
+        [TablaAfectada] [nvarchar](100) NOT NULL,
+        [Fecha] [datetime] NOT NULL DEFAULT GETDATE(),
+        [Detalle] [nvarchar](max) NULL,
+        CONSTRAINT [PK_LogSistema] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_LogSistema_Usuario] FOREIGN KEY([IdUsuario]) 
+            REFERENCES [dbo].[Usuario] ([Id])
+    );
+END
+GO
+
+-- =============================================
+-- TABLAS CON DEPENDENCIAS NIVEL 2
+-- =============================================
+
+-- Tabla: Formulario
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Formulario]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Formulario](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [NombreSolicitante] [nvarchar](100) NOT NULL,
+        [MailSolicitante] [nvarchar](100) NOT NULL,
+        [TelefonoSolicitante] [nvarchar](20) NOT NULL,
+        [NombreMenor] [nvarchar](100) NULL,
+        [DNI] [nvarchar](20) NULL,
+        [FechaNacimiento] [date] NULL,
+        [Edad] [int] NULL,
+        [Calle] [nvarchar](100) NULL,
+        [Altura] [nvarchar](10) NOT NULL,
+        [CodigoPostal] [nvarchar](10) NOT NULL,
+        [NombreEntidad] [nvarchar](100) NOT NULL,
+        [Identidad] [nvarchar](50) NOT NULL,
+        [DireccionEntidad] [nvarchar](100) NOT NULL,
+        [TelefonoEntidad] [nvarchar](20) NOT NULL,
+        [MailEntidad] [nvarchar](100) NOT NULL,
+        [MesaArticulacion] [nvarchar](100) NULL,
+        [Comentarios] [nvarchar](max) NULL,
+        [FechaCarga] [datetime] NOT NULL DEFAULT GETDATE(),
+        [EntidadId] [int] NOT NULL,
+        [IdEstado] [int] NOT NULL,
+        [IdUsuarioResponsable] [int] NOT NULL,
+        [IdPrioridad] [int] NOT NULL,
+        CONSTRAINT [PK_Formulario] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Formulario_Entidad] FOREIGN KEY([EntidadId]) 
+            REFERENCES [dbo].[Entidad] ([Id]),
+        CONSTRAINT [FK_Formulario_Estado] FOREIGN KEY([IdEstado]) 
+            REFERENCES [dbo].[Estado] ([Id]),
+        CONSTRAINT [FK_Formulario_Usuario] FOREIGN KEY([IdUsuarioResponsable]) 
+            REFERENCES [dbo].[Usuario] ([Id]),
+        CONSTRAINT [FK_Formulario_Prioridad] FOREIGN KEY([IdPrioridad]) 
+            REFERENCES [dbo].[Prioridad] ([Id])
+    );
+END
+GO
+
+-- =============================================
+-- TABLAS CON DEPENDENCIAS NIVEL 3
+-- =============================================
+
+-- Tabla: Adjunto
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Adjunto]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Adjunto](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdFormulario] [int] NOT NULL,
+        [Nombre] [nvarchar](100) NOT NULL,
+        [Ruta] [nvarchar](255) NOT NULL,
+        CONSTRAINT [PK_Adjunto] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Adjunto_Formulario] FOREIGN KEY([IdFormulario]) 
+            REFERENCES [dbo].[Formulario] ([Id])
+    );
+END
+GO
+
+-- Tabla: Historial
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Historial]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Historial](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdFormulario] [int] NOT NULL,
+        [IdUsuario] [int] NOT NULL,
+        [FechaCambio] [datetime] NOT NULL DEFAULT GETDATE(),
+        [Comentario] [nvarchar](max) NULL,
+        CONSTRAINT [PK_Historial] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Historial_Formulario] FOREIGN KEY([IdFormulario]) 
+            REFERENCES [dbo].[Formulario] ([Id]),
+        CONSTRAINT [FK_Historial_Usuario] FOREIGN KEY([IdUsuario]) 
+            REFERENCES [dbo].[Usuario] ([Id])
+    );
+END
+GO
+
+-- Tabla: HistorialDetalle
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[HistorialDetalle]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[HistorialDetalle](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdHistorial] [int] NOT NULL,
+        [CampoModificado] [nvarchar](100) NOT NULL,
+        [ValorAnterior] [nvarchar](255) NULL,
+        [ValorNuevo] [nvarchar](255) NULL,
+        CONSTRAINT [PK_HistorialDetalle] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_HistorialDetalle_Historial] FOREIGN KEY([IdHistorial]) 
+            REFERENCES [dbo].[Historial] ([Id])
+    );
+END
+GO
+
+-- Tabla: FormularioCriterio (Relación muchos a muchos)
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[FormularioCriterio]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[FormularioCriterio](
+        [IdFormulario] [int] NOT NULL,
+        [IdCriterio] [int] NOT NULL,
+        CONSTRAINT [PK_FormularioCriterio] PRIMARY KEY CLUSTERED ([IdFormulario] ASC, [IdCriterio] ASC),
+        CONSTRAINT [FK_FormularioCriterio_Formulario] FOREIGN KEY([IdFormulario]) 
+            REFERENCES [dbo].[Formulario] ([Id]),
+        CONSTRAINT [FK_FormularioCriterio_Criterio] FOREIGN KEY([IdCriterio]) 
+            REFERENCES [dbo].[Criterio] ([Id])
+    );
+END
+GO
+
+PRINT 'Base de datos ResQ creada exitosamente';
+GO

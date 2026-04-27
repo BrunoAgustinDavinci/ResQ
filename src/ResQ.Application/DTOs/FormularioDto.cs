@@ -1,0 +1,36 @@
+namespace ResQ.Application.DTOs;
+
+public class FormularioDto
+{
+    public int Id { get; set; }
+    public string NombreSolicitante { get; set; } = string.Empty;
+    public string MailSolicitante { get; set; } = string.Empty;
+    public string TelefonoSolicitante { get; set; } = string.Empty;
+    public string? NombreMenor { get; set; }
+    public string? DNI { get; set; }
+    public DateTime? FechaNacimiento { get; set; }
+    public int? Edad { get; set; }
+    public string? Calle { get; set; }
+    public string Altura { get; set; } = string.Empty;
+    public string CodigoPostal { get; set; } = string.Empty;
+    public string? MesaArticulacion { get; set; }
+    public string? Comentarios { get; set; }
+    public DateTime FechaCarga { get; set; }
+    
+    // Relaciones
+    public int EntidadId { get; set; }
+    public string? NombreEntidad { get; set; }
+    public int IdEstado { get; set; }
+    public string? NombreEstado { get; set; }
+    public int IdUsuarioResponsable { get; set; }
+    public string? NombreResponsable { get; set; }
+    public int IdPrioridad { get; set; }
+    public string? NombrePrioridad { get; set; }
+    
+    // Grupo principal del caso (primer grupo con criterio marcado)
+    public string TipoGrupo { get; set; } = "Sin grupo";
+
+    // Dirección completa para Google Maps
+    public string DireccionCompleta =>
+        !string.IsNullOrEmpty(Calle) ? $"{Calle} {Altura}, {CodigoPostal}" : string.Empty;
+}

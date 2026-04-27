@@ -1,0 +1,101 @@
+using Microsoft.AspNetCore.Mvc.Rendering;
+using System.ComponentModel.DataAnnotations;
+
+namespace ResQ.Web.Models;
+
+public class FormularioCreateViewModel
+{
+    // Información del Menor
+    [Required(ErrorMessage = "El nombre del menor es obligatorio")]
+    [Display(Name = "Nombre del menor")]
+    public string NombreMenor { get; set; } = string.Empty;
+
+    [Display(Name = "DNI")]
+    public string? DNI { get; set; }
+
+    [Display(Name = "Fecha de Nacimiento")]
+    public DateTime? FechaNacimiento { get; set; }
+
+    [Display(Name = "Edad")]
+    [Range(0, 18, ErrorMessage = "La edad debe estar entre 0 y 18 años")]
+    public int? Edad { get; set; }
+
+    [Display(Name = "Calle")]
+    public string? Calle { get; set; }
+
+    [Required(ErrorMessage = "La altura es obligatoria")]
+    [Display(Name = "Altura")]
+    public string Altura { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "El código postal es obligatorio")]
+    [Display(Name = "Código Postal")]
+    public string CodigoPostal { get; set; } = string.Empty;
+
+    [Display(Name = "Institución Educativa")]
+    public string? InstitucionEducativa { get; set; }
+
+    // Información del Solicitante
+    [Required(ErrorMessage = "El nombre del solicitante es obligatorio")]
+    [Display(Name = "Nombre del Solicitante")]
+    public string NombreSolicitante { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "El email es obligatorio")]
+    [EmailAddress(ErrorMessage = "Email inválido")]
+    [Display(Name = "Email del Solicitante")]
+    public string MailSolicitante { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "El teléfono es obligatorio")]
+    [Display(Name = "Teléfono del Solicitante")]
+    public string TelefonoSolicitante { get; set; } = string.Empty;
+
+    // Información Adicional
+    [Display(Name = "Comentarios")]
+    public string? Comentarios { get; set; }
+
+    [Display(Name = "¿Requiere mesa de articulación?")]
+    public bool RequiereMesaArticulacion { get; set; }
+
+    [Display(Name = "Mesa de Articulación")]
+    public string? MesaArticulacion { get; set; }
+
+    [Display(Name = "Área Solicitante")]
+    public string? AreaSolicitante { get; set; }
+
+    // IDs de relaciones
+    [Required(ErrorMessage = "Debe seleccionar una entidad")]
+    [Display(Name = "Entidad")]
+    public int EntidadId { get; set; }
+
+    [Required(ErrorMessage = "Debe seleccionar una prioridad")]
+    [Display(Name = "Prioridad")]
+    public int PrioridadId { get; set; }
+
+    // Criterios seleccionados
+    public List<int> CriteriosSeleccionados { get; set; } = new();
+
+    // Datos para los dropdowns
+    public List<EntidadViewModel> Entidades { get; set; } = new();
+    public List<PrioridadViewModel> Prioridades { get; set; } = new();
+    public List<GrupoViewModel> Grupos { get; set; } = new();
+    public List<SelectListItem> AreasSolicitante { get; set; } = new();
+}
+
+// ViewModels auxiliares
+public class EntidadViewModel
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+}
+
+public class GrupoViewModel
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public List<CriterioViewModel> Criterios { get; set; } = new();
+}
+
+public class CriterioViewModel
+{
+    public int Id { get; set; }
+    public string Descripcion { get; set; } = string.Empty;
+}

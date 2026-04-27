@@ -1,0 +1,120 @@
+﻿@model ResQ.Application.DTOs.FormularioDto
+
+<form id="situationForm">
+    <input type="hidden" name="Id" value="@Model.Id" />
+
+    <div class="row">
+        <!-- Columna Principal -->
+        <div class="col-md-8">
+            <!-- Información Personal del Menor -->
+            <div class="mb-4">
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-person-fill"></i> Información Personal del Menor
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Nombre del menor *</label>
+                        <input type="text" class="form-control" name="NombreMenor" value="@Model.NombreMenor" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">DNI</label>
+                        <input type="text" class="form-control" name="DNI" value="@Model.DNI">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Fecha de Nacimiento</label>
+                        <input type="date" class="form-control" name="FechaNacimiento" value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Edad</label>
+                        <input type="number" class="form-control" name="Edad" value="@Model.Edad" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Calle</label>
+                        <input type="text" class="form-control" id="situationStreet" name="Calle" value="@Model.Calle">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Altura</label>
+                        <input type="text" class="form-control" id="situationNumber" name="Altura" value="@Model.Altura">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Código Postal</label>
+                        <input type="text" class="form-control" id="situationPostalCode" name="CodigoPostal" value="@Model.CodigoPostal">
+                    </div>
+                    <div class="col-12 mt-3">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="verEnMapa()">
+                            <i class="bi bi-geo-alt-fill me-2"></i>Ver ubicación en Google Maps
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información Adicional -->
+            <div class="mb-4">
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-chat-text"></i> Información Adicional
+                </h6>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Comentarios</label>
+                        <textarea class="form-control" name="Comentarios" rows="3">@Model.Comentarios</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna Lateral -->
+        <div class="col-md-4">
+            <!-- Fechas -->
+            <div class="mb-4">
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-calendar-event"></i> Fechas
+                </h6>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Fecha de Creación</label>
+                    <input type="text" class="form-control" value="@Model.FechaCarga.ToString("dd/MM/yyyy HH:mm")" readonly>
+                </div>
+            </div>
+
+            <!-- Estado -->
+            <div class="mb-4">
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-flag"></i> Estado Actual
+                </h6>
+                <p class="badge bg-primary">@Model.NombreEstado</p>
+            </div>
+
+            <!-- Prioridad -->
+            <div class="mb-4">
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-exclamation-triangle"></i> Prioridad
+                </h6>
+                <p class="badge bg-danger">@Model.NombrePrioridad</p>
+            </div>
+
+            <!-- Responsable -->
+            <div class="mb-4">
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-person-check"></i> Responsable
+                </h6>
+                <p>@(Model.NombreResponsable ?? "Sin asignar")</p>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+    function verEnMapa() {
+        const calle = document.getElementById('situationStreet').value;
+        const altura = document.getElementById('situationNumber').value;
+        const codigoPostal = document.getElementById('situationPostalCode').value;
+
+        if (!calle || !altura) {
+            alert('No hay información de dirección disponible.');
+            return;
+        }
+
+        const direccion = `${calle} ${altura}, Moreno, Buenos Aires, Argentina`;
+        const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`;
+        window.open(url, '_blank');
+    }
+</script>
