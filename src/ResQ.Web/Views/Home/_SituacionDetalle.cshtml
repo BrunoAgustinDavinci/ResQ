@@ -121,13 +121,41 @@
                 <h6 class="text-primary border-bottom pb-2 mb-3">
                     <i class="bi bi-person-check"></i> Responsable
                 </h6>
-                <p>@(Model.NombreResponsable ?? "Sin asignar")</p>
+                @{
+                    var usuarios = ViewBag.Usuarios as List<ResQ.Web.Models.UsuarioViewModel> ?? new();
+                }
+                <select id="selectResponsable" class="form-select form-select-sm mb-2">
+                    <option value="">Sin asignar</option>
+                    @foreach (var u in usuarios)
+                    {
+                        <option value="@u.Id" selected="@(u.Id == Model.IdUsuarioResponsable)">@u.NombreCompleto</option>
+                    }
+                </select>
+                <button type="button" class="btn btn-sm btn-primary w-100" onclick="guardarResponsable(@Model.Id)">
+                    Guardar responsable
+                </button>
             </div>
         </div>
     </div>
 </form>
 
 <script>
+    function guardarResponsable(formularioId) {
+        const usuarioId = parseInt(document.getElementById('selectResponsable').value) || 0;
+        fetch('/Home/AsignarResponsable', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ formularioId, usuarioId })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('situationDetailModal')).hide();
+                location.reload();
+            }
+        });
+    }
+
     function verEnMapa() {
         const calle = document.getElementById('situationStreet').value;
         const altura = document.getElementById('situationNumber').value;

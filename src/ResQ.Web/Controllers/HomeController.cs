@@ -144,6 +144,10 @@ public class HomeController : Controller
             if (formulario == null)
                 return NotFound();
 
+            ViewBag.Usuarios = await _context.Usuario
+                .Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre + " " + u.Apellido })
+                .ToListAsync();
+
             return PartialView("_SituacionDetalle", formulario);
         }
         catch (Exception ex)
@@ -154,15 +158,16 @@ public class HomeController : Controller
     }
 
     [HttpPost]
-    public IActionResult GuardarSituacion()
+    public async Task<IActionResult> AsignarResponsable([FromBody] AsignarResponsableRequest request)
     {
         try
         {
+            await _formularioService.AsignarResponsableAsync(request.FormularioId, request.UsuarioId);
             return Json(new { success = true });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al guardar situación");
+            _logger.LogError(ex, "Error al asignar responsable");
             return Json(new { success = false, message = ex.Message });
         }
     }
@@ -209,4 +214,10 @@ public class CambiarEstadoRequest
 {
     public int FormularioId { get; set; }
     public int NuevoEstadoId { get; set; }
+}
+
+public class AsignarResponsableRequest
+{
+    public int FormularioId { get; set; }
+    public int UsuarioId { get; set; }
 }
