@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
+using ResQ.Application.Services;
+using ResQ.Domain.Entities;
 using ResQ.Infrastructure.Data;
 using ResQ.Web.Models;
 
@@ -13,11 +15,13 @@ public class UsuarioController : Controller
 {
     private readonly IUsuarioService _usuarioService;
     private readonly ResQDbContext _context;
+    private readonly EmailService _emailService;
 
-    public UsuarioController(IUsuarioService usuarioService, ResQDbContext context)
+    public UsuarioController(IUsuarioService usuarioService, ResQDbContext context, EmailService emailService)
     {
         _usuarioService = usuarioService;
         _context = context;
+        _emailService = emailService;
     }
 
     private const int PageSize = 10;
@@ -70,8 +74,29 @@ public class UsuarioController : Controller
             IdRol = model.IdRol
         };
 
-        await _usuarioService.CreateAsync(dto, model.Contraseña);
-        TempData["SuccessMessage"] = "Usuario creado correctamente";
+        var usuarioCreado = await _usuarioService.CreateAsync(dto, model.Contraseña);
+
+        // Generar código de verificación de 6 dígitos y guardarlo
+        var codigo = new Random().Next(100000, 999999).ToString();
+        _context.TokensAutenticacion.Add(new TokenAutenticacion
+        {
+            IdUsuario = usuarioCreado.Id,
+            Token = codigo,
+            TipoToken = "Verificacion",
+            FechaGeneracion = DateTime.Now,
+            FechaExpiracion = DateTime.Now.AddHours(24),
+            EsValido = true
+        });
+        await _context.SaveChangesAsync();
+
+        // Enviar mail (no bloqueante: si falla el mail, igual se crea el usuario)
+        try
+        {
+            await _emailService.EnviarCodigoVerificacionAsync(model.Mail, model.Nombre, codigo);
+        }
+        catch { /* log silencioso — el admin puede reenviar */ }
+
+        TempData["SuccessMessage"] = $"Usuario creado. Se envió un código de verificación a {model.Mail}.";
         return RedirectToAction(nameof(Index));
     }
 

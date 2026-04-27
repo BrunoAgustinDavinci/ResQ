@@ -25,6 +25,12 @@ builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 var encryptionKey = builder.Configuration["Encryption:Key"] ?? throw new InvalidOperationException("Encryption:Key no configurada");
 builder.Services.AddSingleton(new ResQ.Application.Services.EncryptionService(encryptionKey));
 
+// Servicio de email
+var smtpSettings = builder.Configuration.GetSection("SmtpSettings").Get<ResQ.Application.Services.SmtpSettings>()
+    ?? new ResQ.Application.Services.SmtpSettings();
+builder.Services.AddSingleton(smtpSettings);
+builder.Services.AddScoped<ResQ.Application.Services.EmailService>();
+
 // Configurar autenticación con cookies
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
