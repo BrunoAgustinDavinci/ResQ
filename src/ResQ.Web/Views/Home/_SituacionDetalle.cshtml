@@ -187,6 +187,46 @@
     </div>
 </form>
 
+@{
+    var historial = ViewBag.Historial as List<ResQ.Domain.Entities.Historial> ?? new();
+}
+@if (historial.Any())
+{
+    <div class="mt-4">
+        <h6 class="text-primary border-bottom pb-2 mb-3">
+            <i class="bi bi-clock-history"></i> Historial de cambios
+        </h6>
+        <div class="timeline">
+            @foreach (var h in historial)
+            {
+                <div class="d-flex gap-3 mb-3">
+                    <div class="flex-shrink-0 text-center" style="width:36px;">
+                        <div style="width:32px;height:32px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;">
+                            <i class="bi bi-person-fill text-secondary" style="font-size:0.8rem;"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 bg-light rounded p-2" style="font-size:0.85rem;">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <strong>@(h.Usuario != null ? $"{h.Usuario.Nombre} {h.Usuario.Apellido}" : "Sistema")</strong>
+                            <span class="text-muted" style="font-size:0.75rem;">@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                        <div class="text-muted">@h.Comentario</div>
+                        @if (h.HistorialDetalles.Any())
+                        {
+                            <ul class="mb-0 mt-1 ps-3" style="font-size:0.78rem;">
+                                @foreach (var d in h.HistorialDetalles)
+                                {
+                                    <li><span class="fw-semibold">@d.CampoModificado</span>: <span class="text-danger">@(d.ValorAnterior ?? "—")</span> → <span class="text-success">@(d.ValorNuevo ?? "—")</span></li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
 <script>
     function guardarResponsable(formularioId) {
         const usuarioId = parseInt(document.getElementById('selectResponsable').value) || 0;

@@ -153,6 +153,13 @@ public class HomeController : Controller
                 .Where(a => a.IdFormulario == id)
                 .ToListAsync();
 
+            ViewBag.Historial = await _context.Historial
+                .Include(h => h.Usuario)
+                .Include(h => h.HistorialDetalles)
+                .Where(h => h.IdFormulario == id)
+                .OrderByDescending(h => h.FechaCambio)
+                .ToListAsync();
+
             return PartialView("_SituacionDetalle", formulario);
         }
         catch (Exception ex)
