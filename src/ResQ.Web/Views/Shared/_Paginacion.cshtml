@@ -1,0 +1,24 @@
+@* Usar: @await Html.PartialAsync("_Paginacion") — requiere ViewBag.PaginaActual y ViewBag.TotalPaginas *@
+@{
+    int paginaActual = ViewBag.PaginaActual ?? 1;
+    int totalPaginas = ViewBag.TotalPaginas ?? 1;
+}
+@if (totalPaginas > 1)
+{
+    <nav aria-label="Paginación" class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            <li class="page-item @(paginaActual == 1 ? "disabled" : "")">
+                <a class="page-link" asp-route-page="@(paginaActual - 1)">«</a>
+            </li>
+            @for (int i = 1; i <= totalPaginas; i++)
+            {
+                <li class="page-item @(i == paginaActual ? "active" : "")">
+                    <a class="page-link" asp-route-page="@i">@i</a>
+                </li>
+            }
+            <li class="page-item @(paginaActual == totalPaginas ? "disabled" : "")">
+                <a class="page-link" asp-route-page="@(paginaActual + 1)">»</a>
+            </li>
+        </ul>
+    </nav>
+}

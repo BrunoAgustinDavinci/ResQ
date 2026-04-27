@@ -17,10 +17,17 @@ public class ConfiguracionesController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index()
+    private const int PageSize = 10;
+
+    public async Task<IActionResult> Index(int page = 1)
     {
-        var entidades = await _context.Entidad
-            .Where(e => !e.EsGenerica)
+        var query = _context.Entidad.Where(e => !e.EsGenerica);
+        var total = await query.CountAsync();
+
+        var entidades = await query
+            .OrderBy(e => e.Nombre)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
             .Select(e => new EntidadListViewModel
             {
                 Id = e.Id,
@@ -30,6 +37,9 @@ public class ConfiguracionesController : Controller
                 Mail = e.Mail
             })
             .ToListAsync();
+
+        ViewBag.PaginaActual = page;
+        ViewBag.TotalPaginas = (int)Math.Ceiling(total / (double)PageSize);
 
         return View(entidades);
     }

@@ -20,17 +20,26 @@ public class UsuarioController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index()
+    private const int PageSize = 10;
+
+    public async Task<IActionResult> Index(int page = 1)
     {
-        var usuarios = await _usuarioService.GetAllAsync();
-        var vm = usuarios.Select(u => new UsuarioListViewModel
-        {
-            Id = u.Id,
-            NombreCompleto = u.NombreCompleto,
-            Mail = u.Mail,
-            NombreRol = u.NombreRol,
-            FechaDeIngreso = u.FechaDeIngreso
-        }).ToList();
+        var todos = await _usuarioService.GetAllAsync();
+        var total = todos.Count();
+        var vm = todos
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
+            .Select(u => new UsuarioListViewModel
+            {
+                Id = u.Id,
+                NombreCompleto = u.NombreCompleto,
+                Mail = u.Mail,
+                NombreRol = u.NombreRol,
+                FechaDeIngreso = u.FechaDeIngreso
+            }).ToList();
+
+        ViewBag.PaginaActual = page;
+        ViewBag.TotalPaginas = (int)Math.Ceiling(total / (double)PageSize);
 
         return View(vm);
     }
