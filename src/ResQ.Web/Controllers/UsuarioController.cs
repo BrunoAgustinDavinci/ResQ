@@ -8,7 +8,7 @@ using ResQ.Web.Models;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class UsuarioController : Controller
 {
     private readonly IUsuarioService _usuarioService;

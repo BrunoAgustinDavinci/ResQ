@@ -7,7 +7,7 @@ using ResQ.Web.Models;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class ConfiguracionesController : Controller
 {
     private readonly ResQDbContext _context;
