@@ -9,10 +9,12 @@ namespace ResQ.Application.Services;
 public class FormularioService : IFormularioService
 {
     private readonly ResQDbContext _context;
+    private readonly EncryptionService _enc;
 
-    public FormularioService(ResQDbContext context)
+    public FormularioService(ResQDbContext context, EncryptionService enc)
     {
         _context = context;
+        _enc = enc;
     }
 
     public async Task<FormularioDto?> GetByIdAsync(int id)
@@ -90,16 +92,16 @@ public class FormularioService : IFormularioService
     {
         var formulario = new Formulario
         {
-            NombreSolicitante = formularioDto.NombreSolicitante,
-            MailSolicitante = formularioDto.MailSolicitante,
-            TelefonoSolicitante = formularioDto.TelefonoSolicitante,
-            NombreMenor = formularioDto.NombreMenor,
-            DNI = formularioDto.DNI,
+            NombreSolicitante = _enc.Encrypt(formularioDto.NombreSolicitante),
+            MailSolicitante = _enc.Encrypt(formularioDto.MailSolicitante),
+            TelefonoSolicitante = _enc.Encrypt(formularioDto.TelefonoSolicitante),
+            NombreMenor = _enc.Encrypt(formularioDto.NombreMenor),
+            DNI = _enc.Encrypt(formularioDto.DNI),
             FechaNacimiento = formularioDto.FechaNacimiento,
             Edad = formularioDto.Edad,
-            Calle = formularioDto.Calle,
-            Altura = formularioDto.Altura,
-            CodigoPostal = formularioDto.CodigoPostal,
+            Calle = _enc.Encrypt(formularioDto.Calle),
+            Altura = _enc.Encrypt(formularioDto.Altura),
+            CodigoPostal = _enc.Encrypt(formularioDto.CodigoPostal),
             MesaArticulacion = formularioDto.MesaArticulacion,
             Comentarios = formularioDto.Comentarios,
             FechaCarga = DateTime.Now,
@@ -120,16 +122,16 @@ public class FormularioService : IFormularioService
         var formulario = await _context.Formulario.FindAsync(formularioDto.Id);
         if (formulario == null) return;
 
-        formulario.NombreSolicitante = formularioDto.NombreSolicitante;
-        formulario.MailSolicitante = formularioDto.MailSolicitante;
-        formulario.TelefonoSolicitante = formularioDto.TelefonoSolicitante;
-        formulario.NombreMenor = formularioDto.NombreMenor;
-        formulario.DNI = formularioDto.DNI;
+        formulario.NombreSolicitante = _enc.Encrypt(formularioDto.NombreSolicitante);
+        formulario.MailSolicitante = _enc.Encrypt(formularioDto.MailSolicitante);
+        formulario.TelefonoSolicitante = _enc.Encrypt(formularioDto.TelefonoSolicitante);
+        formulario.NombreMenor = _enc.Encrypt(formularioDto.NombreMenor);
+        formulario.DNI = _enc.Encrypt(formularioDto.DNI);
         formulario.FechaNacimiento = formularioDto.FechaNacimiento;
         formulario.Edad = formularioDto.Edad;
-        formulario.Calle = formularioDto.Calle;
-        formulario.Altura = formularioDto.Altura;
-        formulario.CodigoPostal = formularioDto.CodigoPostal;
+        formulario.Calle = _enc.Encrypt(formularioDto.Calle);
+        formulario.Altura = _enc.Encrypt(formularioDto.Altura);
+        formulario.CodigoPostal = _enc.Encrypt(formularioDto.CodigoPostal);
         formulario.Comentarios = formularioDto.Comentarios;
         formulario.MesaArticulacion = formularioDto.MesaArticulacion;
         formulario.EntidadId = formularioDto.EntidadId;
@@ -194,16 +196,16 @@ public class FormularioService : IFormularioService
         return new FormularioDto
         {
             Id = formulario.Id,
-            NombreSolicitante = formulario.NombreSolicitante,
-            MailSolicitante = formulario.MailSolicitante,
-            TelefonoSolicitante = formulario.TelefonoSolicitante,
-            NombreMenor = formulario.NombreMenor,
-            DNI = formulario.DNI,
+            NombreSolicitante = _enc.Decrypt(formulario.NombreSolicitante),
+            MailSolicitante = _enc.Decrypt(formulario.MailSolicitante),
+            TelefonoSolicitante = _enc.Decrypt(formulario.TelefonoSolicitante),
+            NombreMenor = _enc.Decrypt(formulario.NombreMenor),
+            DNI = _enc.Decrypt(formulario.DNI),
             FechaNacimiento = formulario.FechaNacimiento,
             Edad = formulario.Edad,
-            Calle = formulario.Calle,
-            Altura = formulario.Altura,
-            CodigoPostal = formulario.CodigoPostal,
+            Calle = _enc.Decrypt(formulario.Calle),
+            Altura = _enc.Decrypt(formulario.Altura),
+            CodigoPostal = _enc.Decrypt(formulario.CodigoPostal),
             MesaArticulacion = formulario.MesaArticulacion,
             Comentarios = formulario.Comentarios,
             FechaCarga = formulario.FechaCarga,

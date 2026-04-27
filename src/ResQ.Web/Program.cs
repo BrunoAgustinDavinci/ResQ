@@ -21,6 +21,10 @@ builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<IFormularioService, FormularioService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 
+// Servicio de encriptación AES-256
+var encryptionKey = builder.Configuration["Encryption:Key"] ?? throw new InvalidOperationException("Encryption:Key no configurada");
+builder.Services.AddSingleton(new ResQ.Application.Services.EncryptionService(encryptionKey));
+
 // Configurar autenticación con cookies
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
