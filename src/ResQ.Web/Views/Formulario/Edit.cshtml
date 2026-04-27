@@ -1,0 +1,244 @@
+@using ResQ.Web.Models
+@model FormularioCreateViewModel
+
+@{
+    ViewData["Title"] = "Editar Situación #" + Model.Id.ToString("D3");
+}
+
+<!-- Header -->
+<div class="bg-white border-bottom p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="mb-1">Editar Situación <span class="text-muted">#SIT-@Model.Id.ToString("D3")</span></h2>
+            <p class="text-muted mb-0">Modificá los datos del caso</p>
+        </div>
+    </div>
+</div>
+
+<!-- Content Body -->
+<div class="px-4 pb-4">
+    <form asp-action="Edit" method="post" id="formularioEdicion">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <!-- Información Personal -->
+        <div class="form-section">
+            <h5 class="section-header">
+                <i class="bi bi-person-fill me-2"></i>Información Personal
+            </h5>
+            <div class="p-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="NombreMenor" class="form-label fw-semibold"></label>
+                        <input asp-for="NombreMenor" class="form-control" />
+                        <span asp-validation-for="NombreMenor" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DNI" class="form-label fw-semibold"></label>
+                        <input asp-for="DNI" class="form-control" placeholder="12.345.678" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="FechaNacimiento" class="form-label fw-semibold"></label>
+                        <input asp-for="FechaNacimiento" type="date" class="form-control" id="fechaNacimiento" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Edad" class="form-label fw-semibold"></label>
+                        <input asp-for="Edad" type="number" class="form-control" id="edad" min="0" max="18" readonly />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Calle" class="form-label fw-semibold"></label>
+                        <input asp-for="Calle" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Altura" class="form-label fw-semibold"></label>
+                        <input asp-for="Altura" class="form-control" />
+                        <span asp-validation-for="Altura" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="CodigoPostal" class="form-label fw-semibold"></label>
+                        <input asp-for="CodigoPostal" class="form-control" />
+                        <span asp-validation-for="CodigoPostal" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grupos de Evaluación -->
+        <div class="form-section">
+            <h5 class="section-header">
+                <i class="bi bi-list-check me-2"></i>Grupos de Evaluación
+            </h5>
+            <div class="p-4">
+                <div class="accordion" id="gruposEvaluacion">
+                    @foreach (var grupo in Model.Grupos)
+                    {
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                        data-bs-target="#grupo@(grupo.Id)" aria-expanded="false">
+                                    @grupo.Nombre
+                                </button>
+                            </h2>
+                            <div id="grupo@(grupo.Id)" class="accordion-collapse collapse" data-bs-parent="#gruposEvaluacion">
+                                <div class="accordion-body">
+                                    <div class="row">
+                                        @foreach (var criterio in grupo.Criterios)
+                                        {
+                                            <div class="col-md-6 mb-2">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                           id="criterio_@(criterio.Id)"
+                                                           name="CriteriosSeleccionados"
+                                                           value="@criterio.Id"
+                                                           @(Model.CriteriosSeleccionados.Contains(criterio.Id) ? "checked" : "")>
+                                                    <label class="form-check-label" for="criterio_@(criterio.Id)">
+                                                        @criterio.Descripcion
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Información Adicional -->
+        <div class="form-section">
+            <h5 class="section-header">
+                <i class="bi bi-chat-text me-2"></i>Información Adicional
+            </h5>
+            <div class="p-4">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="Comentarios" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Comentarios" class="form-control" rows="4" placeholder="Observaciones adicionales..."></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">¿Requiere mesa de articulación?</label>
+                        <div class="mt-2">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" asp-for="RequiereMesaArticulacion" value="true" id="mesaSi">
+                                <label class="form-check-label" for="mesaSi">Sí</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" asp-for="RequiereMesaArticulacion" value="false" id="mesaNo">
+                                <label class="form-check-label" for="mesaNo">No</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6" id="mesaArticulacionContainer" style="display:@(Model.RequiereMesaArticulacion ? "block" : "none");">
+                        <label asp-for="MesaArticulacion" class="form-label fw-semibold"></label>
+                        <input asp-for="MesaArticulacion" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="AreaSolicitante" class="form-label fw-semibold"></label>
+                        <select asp-for="AreaSolicitante" asp-items="Model.AreasSolicitante" class="form-select">
+                            <option value="">Seleccionar área</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="EntidadId" class="form-label fw-semibold"></label>
+                        <select asp-for="EntidadId" class="form-select">
+                            <option value="">Seleccionar entidad</option>
+                            @foreach (var entidad in Model.Entidades)
+                            {
+                                <option value="@entidad.Id">@entidad.Nombre</option>
+                            }
+                        </select>
+                        <span asp-validation-for="EntidadId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PrioridadId" class="form-label fw-semibold"></label>
+                        <select asp-for="PrioridadId" class="form-select">
+                            <option value="">Seleccionar prioridad</option>
+                            @foreach (var prioridad in Model.Prioridades)
+                            {
+                                <option value="@prioridad.Id">@prioridad.Nombre</option>
+                            }
+                        </select>
+                        <span asp-validation-for="PrioridadId" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Datos del Solicitante -->
+        <div class="form-section">
+            <h5 class="section-header">
+                <i class="bi bi-person-badge me-2"></i>Datos del Solicitante
+            </h5>
+            <div class="p-4">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="MailSolicitante" class="form-label fw-semibold"></label>
+                        <input asp-for="MailSolicitante" type="email" class="form-control" />
+                        <span asp-validation-for="MailSolicitante" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="NombreSolicitante" class="form-label fw-semibold"></label>
+                        <input asp-for="NombreSolicitante" class="form-control" />
+                        <span asp-validation-for="NombreSolicitante" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TelefonoSolicitante" class="form-label fw-semibold"></label>
+                        <input asp-for="TelefonoSolicitante" type="tel" class="form-control" placeholder="Ej: +54 9 11 1234-5678" />
+                        <span asp-validation-for="TelefonoSolicitante" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones -->
+        <div class="text-center mt-4 mb-4">
+            <a asp-action="Index" asp-controller="Home" class="btn btn-secondary me-2">
+                <i class="bi bi-x-circle me-2"></i>Cancelar
+            </a>
+            <button type="submit" class="btn btn-primary btn-lg px-5">
+                <i class="bi bi-floppy me-2"></i>Guardar cambios
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        .form-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        .section-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 8px 8px 0 0;
+            margin: 0;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.getElementById('fechaNacimiento').addEventListener('change', function() {
+            const fechaNac = new Date(this.value);
+            const hoy = new Date();
+            let edad = hoy.getFullYear() - fechaNac.getFullYear();
+            const mes = hoy.getMonth() - fechaNac.getMonth();
+            if (mes < 0 || (mes === 0 && hoy.getDate() < fechaNac.getDate())) edad--;
+            document.getElementById('edad').value = edad >= 0 ? edad : '';
+        });
+
+        document.querySelectorAll('input[name="RequiereMesaArticulacion"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                document.getElementById('mesaArticulacionContainer').style.display =
+                    this.value === 'true' ? 'block' : 'none';
+            });
+        });
+    </script>
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

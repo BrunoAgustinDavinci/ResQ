@@ -157,6 +157,105 @@ public class FormularioController : Controller
         };
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var formulario = await _formularioService.GetByIdAsync(id);
+        if (formulario == null) return NotFound();
+
+        var criteriosActuales = await _context.FormularioCriterio
+            .Where(fc => fc.IdFormulario == id)
+            .Select(fc => fc.IdCriterio)
+            .ToListAsync();
+
+        var viewModel = new FormularioCreateViewModel
+        {
+            Id = formulario.Id,
+            NombreMenor = formulario.NombreMenor ?? string.Empty,
+            DNI = formulario.DNI,
+            FechaNacimiento = formulario.FechaNacimiento,
+            Edad = formulario.Edad,
+            Calle = formulario.Calle,
+            Altura = formulario.Altura,
+            CodigoPostal = formulario.CodigoPostal,
+            InstitucionEducativa = null,
+            NombreSolicitante = formulario.NombreSolicitante,
+            MailSolicitante = formulario.MailSolicitante,
+            TelefonoSolicitante = formulario.TelefonoSolicitante,
+            Comentarios = formulario.Comentarios,
+            MesaArticulacion = formulario.MesaArticulacion,
+            RequiereMesaArticulacion = formulario.MesaArticulacion != null,
+            EntidadId = formulario.EntidadId,
+            PrioridadId = formulario.IdPrioridad,
+            CriteriosSeleccionados = criteriosActuales
+        };
+
+        await CargarDatosFormulario(viewModel);
+        return View(viewModel);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(FormularioCreateViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            await CargarDatosFormulario(model);
+            return View(model);
+        }
+
+        try
+        {
+            var dto = new FormularioDto
+            {
+                Id = model.Id,
+                NombreSolicitante = model.NombreSolicitante,
+                MailSolicitante = model.MailSolicitante,
+                TelefonoSolicitante = model.TelefonoSolicitante,
+                NombreMenor = model.NombreMenor,
+                DNI = model.DNI,
+                FechaNacimiento = model.FechaNacimiento,
+                Edad = model.Edad,
+                Calle = model.Calle,
+                Altura = model.Altura,
+                CodigoPostal = model.CodigoPostal,
+                Comentarios = model.Comentarios,
+                MesaArticulacion = model.RequiereMesaArticulacion ? model.MesaArticulacion : null,
+                EntidadId = model.EntidadId,
+                IdPrioridad = model.PrioridadId
+            };
+
+            await _formularioService.UpdateAsync(dto);
+
+            // Actualizar criterios: eliminar los anteriores e insertar los nuevos
+            var criteriosAnteriores = _context.FormularioCriterio.Where(fc => fc.IdFormulario == model.Id);
+            _context.FormularioCriterio.RemoveRange(criteriosAnteriores);
+
+            if (model.CriteriosSeleccionados.Any())
+            {
+                await _context.FormularioCriterio.AddRangeAsync(
+                    model.CriteriosSeleccionados.Select(cId => new FormularioCriterio
+                    {
+                        IdFormulario = model.Id,
+                        IdCriterio = cId
+                    })
+                );
+            }
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Formulario actualizado correctamente";
+            return RedirectToAction("Index", "Home");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al editar formulario");
+            ModelState.AddModelError("", "Error al guardar los cambios. Intente nuevamente.");
+            await CargarDatosFormulario(model);
+            return View(model);
+        }
+    }
+
     public IActionResult ExportarPlantilla()
     {
         // TODO: Implementar exportación de plantilla JSON

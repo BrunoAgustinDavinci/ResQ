@@ -1,5 +1,11 @@
 ﻿@model ResQ.Application.DTOs.FormularioDto
 
+<div class="d-flex justify-content-end mb-3">
+    <a asp-controller="Formulario" asp-action="Edit" asp-route-id="@Model.Id"
+       class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
+        <span class="material-symbols-outlined" style="font-size:1rem;">edit</span> Editar
+    </a>
+</div>
 <form id="situationForm">
     <input type="hidden" name="Id" value="@Model.Id" />
 

@@ -5,6 +5,8 @@ namespace ResQ.Web.Models;
 
 public class FormularioCreateViewModel
 {
+    public int Id { get; set; } // 0 = nuevo, >0 = edición
+
     // Información del Menor
     [Required(ErrorMessage = "El nombre del menor es obligatorio")]
     [Display(Name = "Nombre del menor")]

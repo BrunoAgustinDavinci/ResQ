@@ -120,6 +120,9 @@ public class FormularioService : IFormularioService
         var formulario = await _context.Formulario.FindAsync(formularioDto.Id);
         if (formulario == null) return;
 
+        formulario.NombreSolicitante = formularioDto.NombreSolicitante;
+        formulario.MailSolicitante = formularioDto.MailSolicitante;
+        formulario.TelefonoSolicitante = formularioDto.TelefonoSolicitante;
         formulario.NombreMenor = formularioDto.NombreMenor;
         formulario.DNI = formularioDto.DNI;
         formulario.FechaNacimiento = formularioDto.FechaNacimiento;
@@ -128,6 +131,9 @@ public class FormularioService : IFormularioService
         formulario.Altura = formularioDto.Altura;
         formulario.CodigoPostal = formularioDto.CodigoPostal;
         formulario.Comentarios = formularioDto.Comentarios;
+        formulario.MesaArticulacion = formularioDto.MesaArticulacion;
+        formulario.EntidadId = formularioDto.EntidadId;
+        formulario.IdPrioridad = formularioDto.IdPrioridad;
 
         await _context.SaveChangesAsync();
     }
