@@ -177,18 +177,30 @@ public class HomeController : Controller
         }
     }
 
+    private static readonly string[] _tiposPermitidos = { ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".doc", ".docx" };
+    private const long _tamanoMaximoBytes = 5 * 1024 * 1024; // 5 MB
+
     [HttpPost]
     public async Task<IActionResult> SubirAdjunto(int formularioId, IFormFile archivo)
     {
         try
         {
             if (archivo == null || archivo.Length == 0)
-                return Json(new { success = false, message = "Archivo vacío" });
+                return Json(new { success = false, message = "Archivo vacío." });
+
+            if (archivo.Length > _tamanoMaximoBytes)
+                return Json(new { success = false, message = "El archivo supera el tamaño máximo de 5 MB." });
+
+            var extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
+            if (!_tiposPermitidos.Contains(extension))
+                return Json(new { success = false, message = "Solo se permiten archivos PDF, imágenes (JPG, PNG, GIF) y documentos Word." });
+
+            var nombreSeguro = Path.GetFileNameWithoutExtension(archivo.FileName)
+                .Replace(" ", "_") + extension;
 
             var carpeta = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", formularioId.ToString());
             Directory.CreateDirectory(carpeta);
 
-            var nombreSeguro = Path.GetFileName(archivo.FileName);
             var ruta = Path.Combine(carpeta, nombreSeguro);
 
             using (var stream = new FileStream(ruta, FileMode.Create))
