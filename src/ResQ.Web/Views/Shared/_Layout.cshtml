@@ -283,10 +283,24 @@
             </a>
         </nav>
         <div class="px-3 mb-4">
-            <a asp-controller="Configuraciones" asp-action="Index" class="nav-link-custom">
+            <a asp-controller="Configuraciones" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Configuraciones" ? "active" : "")">
                 <span class="material-symbols-outlined">settings</span>
                 <span>Ajustes</span>
             </a>
+            <div class="border-top mt-2 pt-3" style="border-color: rgba(255,255,255,0.1) !important;">
+                <div class="d-none d-lg-flex align-items-center gap-2 px-2 mb-2">
+                    <div style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:white;flex-shrink:0;">
+                        @(User.Identity?.Name?.FirstOrDefault().ToString().ToUpper() ?? "?")
+                    </div>
+                    <span class="text-white fw-semibold text-truncate" style="font-size:0.8rem;">@User.Identity?.Name</span>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="nav-link-custom w-100 border-0 bg-transparent text-start">
+                        <span class="material-symbols-outlined">logout</span>
+                        <span>Cerrar sesión</span>
+                    </button>
+                </form>
+            </div>
         </div>
     </aside>
     <main class="main-content">
@@ -300,7 +314,9 @@
                     <input placeholder="Buscar situación..." type="text" />
                 </div>
                 <button class="btn btn-link text-muted p-1"><span class="material-symbols-outlined">notifications</span></button>
-                <img alt="Usuario" class="rounded-circle border" height="32" src="https://images.unsplash.com/photo-1494790108755-2616b612b786?w=32&h=32&fit=crop" width="32" />
+                <div style="width:32px;height:32px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:white;" title="@User.Identity?.Name">
+                    @(User.Identity?.Name?.FirstOrDefault().ToString().ToUpper() ?? "?")
+                </div>
             </div>
         </header>
         @RenderBody()
