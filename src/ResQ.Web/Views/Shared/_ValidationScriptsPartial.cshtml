@@ -1,0 +1,17 @@
+@*
+    Scripts de validacion del lado del cliente.
+
+    Se cargan desde CDN para mantener el mismo criterio que el resto del
+    proyecto (Bootstrap, SortableJS y las tipografias tambien vienen de CDN),
+    ya que no existe wwwroot/lib ni un gestor de paquetes front-end.
+
+    El orden importa: jquery-validation depende de jQuery, y unobtrusive
+    depende de jquery-validation. Invertirlo rompe la validacion sin dar error.
+
+    Este partial es el que traducen los tag helpers asp-validation-for y
+    asp-validation-summary a mensajes en pantalla. Sin el, la validacion
+    del lado del servidor (ModelState) sigue funcionando igual.
+*@
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-validation-unobtrusive@4.0.0/dist/jquery.validate.unobtrusive.min.js"></script>
