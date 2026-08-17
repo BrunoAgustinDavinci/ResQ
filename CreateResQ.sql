@@ -161,16 +161,19 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Fo
 BEGIN
     CREATE TABLE [dbo].[Formulario](
         [Id] [int] IDENTITY(1,1) NOT NULL,
-        [NombreSolicitante] [nvarchar](100) NOT NULL,
-        [MailSolicitante] [nvarchar](100) NOT NULL,
-        [TelefonoSolicitante] [nvarchar](20) NOT NULL,
-        [NombreMenor] [nvarchar](100) NULL,
-        [DNI] [nvarchar](20) NULL,
+        -- Campos encriptados con AES-256 en la capa de aplicacion (EncryptionService).
+        -- Se declaran como nvarchar(max) porque almacenan un ciphertext en Base64
+        -- cuyo largo depende del tamano de bloque del algoritmo, no del dato original.
+        [NombreSolicitante] [nvarchar](max) NOT NULL,
+        [MailSolicitante] [nvarchar](max) NOT NULL,
+        [TelefonoSolicitante] [nvarchar](max) NOT NULL,
+        [NombreMenor] [nvarchar](max) NULL,
+        [DNI] [nvarchar](max) NULL,
         [FechaNacimiento] [date] NULL,
         [Edad] [int] NULL,
-        [Calle] [nvarchar](100) NULL,
-        [Altura] [nvarchar](10) NOT NULL,
-        [CodigoPostal] [nvarchar](10) NOT NULL,
+        [Calle] [nvarchar](max) NULL,
+        [Altura] [nvarchar](max) NOT NULL,
+        [CodigoPostal] [nvarchar](max) NOT NULL,
         [NombreEntidad] [nvarchar](100) NOT NULL,
         [Identidad] [nvarchar](50) NOT NULL,
         [DireccionEntidad] [nvarchar](100) NOT NULL,
@@ -240,8 +243,9 @@ BEGIN
         [Id] [int] IDENTITY(1,1) NOT NULL,
         [IdHistorial] [int] NOT NULL,
         [CampoModificado] [nvarchar](100) NOT NULL,
-        [ValorAnterior] [nvarchar](255) NULL,
-        [ValorNuevo] [nvarchar](255) NULL,
+        -- nvarchar(max): pueden guardar valores de campos encriptados.
+        [ValorAnterior] [nvarchar](max) NULL,
+        [ValorNuevo] [nvarchar](max) NULL,
         CONSTRAINT [PK_HistorialDetalle] PRIMARY KEY CLUSTERED ([Id] ASC),
         CONSTRAINT [FK_HistorialDetalle_Historial] FOREIGN KEY([IdHistorial]) 
             REFERENCES [dbo].[Historial] ([Id])

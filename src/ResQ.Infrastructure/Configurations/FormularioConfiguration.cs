@@ -12,34 +12,39 @@ public class FormularioConfiguration : IEntityTypeConfiguration<Formulario>
 
         builder.HasKey(f => f.Id);
 
+        // Campos encriptados con AES-256 en la capa de aplicacion (EncryptionService).
+        // No llevan HasMaxLength: guardan un ciphertext en Base64 cuyo largo depende
+        // del tamano de bloque del algoritmo y no del dato original. Si se limitara
+        // el largo aca, EF Core enviaria el parametro dimensionado al valor viejo y
+        // SQL Server rechazaria el INSERT por truncamiento, aun con columna nvarchar(max).
         builder.Property(f => f.NombreSolicitante)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.MailSolicitante)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.TelefonoSolicitante)
             .IsRequired()
-            .HasMaxLength(20);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.NombreMenor)
-            .HasMaxLength(100);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.DNI)
-            .HasMaxLength(20);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.Calle)
-            .HasMaxLength(100);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.Altura)
             .IsRequired()
-            .HasMaxLength(10);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.CodigoPostal)
             .IsRequired()
-            .HasMaxLength(10);
+            .HasColumnType("nvarchar(max)");
 
         builder.Property(f => f.FechaCarga)
             .IsRequired()
