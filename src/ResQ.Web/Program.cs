@@ -21,8 +21,20 @@ builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<IFormularioService, FormularioService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 
-// Servicio de encriptación AES-256
-var encryptionKey = builder.Configuration["Encryption:Key"] ?? throw new InvalidOperationException("Encryption:Key no configurada");
+// Servicio de encriptación AES-256.
+// La clave nunca se guarda en appsettings.json porque ese archivo esta versionado.
+// Se toma de User Secrets en desarrollo o de la variable de entorno Encryption__Key
+// en produccion. Si falta, la aplicacion no arranca: es preferible a levantar con
+// una clave vacia y escribir datos sensibles mal protegidos.
+var encryptionKey = builder.Configuration["Encryption:Key"];
+if (string.IsNullOrWhiteSpace(encryptionKey))
+{
+    throw new InvalidOperationException(
+        "Falta la clave de encriptacion (Encryption:Key).\n" +
+        "En desarrollo, configurala con User Secrets:\n" +
+        "  dotnet user-secrets set \"Encryption:Key\" \"<clave de 32 caracteres>\" --project src/ResQ.Web\n" +
+        "En produccion, definila como variable de entorno Encryption__Key.");
+}
 builder.Services.AddSingleton(new ResQ.Application.Services.EncryptionService(encryptionKey));
 
 // Servicio de email
