@@ -24,8 +24,37 @@
                 <span style="color:white;font-size:1.5rem;">🔐</span>
             </div>
             <h4 class="fw-bold mb-1" style="font-family:'Manrope',sans-serif;">Verificación en dos pasos</h4>
-            <p class="text-muted small">Ingresá el código de 6 dígitos que enviamos a tu correo. Expira en 10 minutos.</p>
+            <p class="text-muted small">
+                @if (TempData["MfaAviso"] != null)
+                {
+                    <text>Ingresá el código de 6 dígitos para continuar. Expira en 10 minutos.</text>
+                }
+                else
+                {
+                    <text>Ingresá el código de 6 dígitos que enviamos a tu correo. Expira en 10 minutos.</text>
+                }
+            </p>
         </div>
+
+        @if (TempData["MfaAviso"] != null)
+        {
+            <div class="alert alert-warning py-2 small mb-3">
+                <strong>No se pudo enviar el correo.</strong><br />
+                @TempData["MfaAviso"]
+            </div>
+        }
+
+        @if (TempData["MfaCodigoDev"] != null)
+        {
+            <div class="alert alert-secondary py-2 mb-3" style="border:1px dashed #94a3b8;">
+                <div class="small text-muted mb-1">
+                    <strong>Modo desarrollo</strong> — este bloque no aparece fuera de Development.
+                </div>
+                <div class="text-center fw-bold" style="font-size:1.5rem;letter-spacing:0.4rem;">
+                    @TempData["MfaCodigoDev"]
+                </div>
+            </div>
+        }
 
         @if (ViewBag.Error != null)
         {

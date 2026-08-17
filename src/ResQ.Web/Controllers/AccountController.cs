@@ -16,12 +16,21 @@ public class AccountController : Controller
     private readonly IUsuarioService _usuarioService;
     private readonly EmailService _emailService;
     private readonly ResQDbContext _context;
+    private readonly ILogger<AccountController> _logger;
+    private readonly IWebHostEnvironment _env;
 
-    public AccountController(IUsuarioService usuarioService, EmailService emailService, ResQDbContext context)
+    public AccountController(
+        IUsuarioService usuarioService,
+        EmailService emailService,
+        ResQDbContext context,
+        ILogger<AccountController> logger,
+        IWebHostEnvironment env)
     {
         _usuarioService = usuarioService;
         _emailService = emailService;
         _context = context;
+        _logger = logger;
+        _env = env;
     }
 
     [HttpGet]
@@ -77,8 +86,23 @@ public class AccountController : Controller
         HttpContext.Session.SetString("MFA_RecordarMe", model.RecordarMe.ToString());
         HttpContext.Session.SetString("MFA_ReturnUrl", returnUrl ?? "");
 
-        try { await _emailService.EnviarCodigoMfaAsync(usuario.Mail, usuario.NombreCompleto, codigo); }
-        catch { /* si falla el mail, igual mostramos la pantalla */ }
+        try
+        {
+            await _emailService.EnviarCodigoMfaAsync(usuario.Mail, usuario.NombreCompleto, codigo);
+        }
+        catch (Exception ex)
+        {
+            // El envio no puede fallar en silencio: sin el codigo el usuario queda
+            // varado en la pantalla siguiente sin manera de avanzar ni de saber por que.
+            _logger.LogError(ex, "No se pudo enviar el codigo MFA a {Mail}", usuario.Mail);
+            TempData["MfaAviso"] = "No pudimos enviarte el código por correo. " +
+                                   "Revisá la configuración de envío o contactá al administrador.";
+        }
+
+        // En desarrollo el codigo se muestra en pantalla para poder trabajar sin
+        // un servidor SMTP configurado. Nunca fuera de Development.
+        if (_env.IsDevelopment())
+            TempData["MfaCodigoDev"] = codigo;
 
         return RedirectToAction(nameof(VerificarMFA));
     }
@@ -88,6 +112,12 @@ public class AccountController : Controller
     {
         if (HttpContext.Session.GetString("MFA_UserId") == null)
             return RedirectToAction(nameof(Login));
+
+        // TempData se consume al leerse: sin esto, un codigo mal ingresado hace
+        // desaparecer tanto el aviso de error como el codigo de desarrollo.
+        TempData.Keep("MfaAviso");
+        TempData.Keep("MfaCodigoDev");
+
         return View();
     }
 
@@ -107,6 +137,8 @@ public class AccountController : Controller
         if (token == null)
         {
             ViewBag.Error = "Código incorrecto o expirado.";
+            TempData.Keep("MfaAviso");
+            TempData.Keep("MfaCodigoDev");
             return View();
         }
 
