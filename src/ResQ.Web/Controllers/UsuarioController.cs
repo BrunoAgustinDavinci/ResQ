@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
 using ResQ.Application.Services;
+using ResQ.Domain.Common;
 using ResQ.Domain.Entities;
 using ResQ.Infrastructure.Data;
 using ResQ.Web.Models;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = RolesSistema.Administrador)]
 public class UsuarioController : Controller
 {
     private readonly IUsuarioService _usuarioService;
@@ -78,7 +79,7 @@ public class UsuarioController : Controller
 
         // Generar código de verificación de 6 dígitos y guardarlo
         var codigo = new Random().Next(100000, 999999).ToString();
-        _context.TokensAutenticacion.Add(new TokenAutenticacion
+        _context.TokenAutenticacion.Add(new TokenAutenticacion
         {
             IdUsuario = usuarioCreado.Id,
             Token = codigo,

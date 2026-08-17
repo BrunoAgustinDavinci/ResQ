@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ResQ.Domain.Common;
 using ResQ.Domain.Entities;
 using ResQ.Infrastructure.Data;
 using ResQ.Web.Models;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = RolesSistema.Administrador)]
 public class ConfiguracionesController : Controller
 {
     private readonly ResQDbContext _context;

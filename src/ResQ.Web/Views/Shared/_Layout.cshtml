@@ -277,7 +277,7 @@
                 <span class="material-symbols-outlined">description</span>
                 <span>Formularios</span>
             </a>
-            @if (User.IsInRole("Admin"))
+            @if (User.IsInRole(RolesSistema.Administrador))
             {
                 <a asp-controller="Usuario" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Usuario" ? "active" : "")">
                     <span class="material-symbols-outlined">group</span>
@@ -286,7 +286,7 @@
             }
         </nav>
         <div class="px-3 mb-4">
-            @if (User.IsInRole("Admin"))
+            @if (User.IsInRole(RolesSistema.Administrador))
             {
                 <a asp-controller="Configuraciones" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Configuraciones" ? "active" : "")">
                     <span class="material-symbols-outlined">settings</span>

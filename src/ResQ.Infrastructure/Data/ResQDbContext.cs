@@ -22,8 +22,10 @@ public class ResQDbContext : DbContext
     public DbSet<Adjunto> Adjunto { get; set; }
     public DbSet<Historial> Historial { get; set; }
     public DbSet<HistorialDetalle> HistorialDetalle { get; set; }
-    public DbSet<LogSistema> LogsSistema { get; set; }
-    public DbSet<TokenAutenticacion> TokensAutenticacion { get; set; }
+    // El nombre de la propiedad DbSet define el nombre de la tabla cuando no hay
+    // un ToTable() explicito. Van en singular como el resto del modelo.
+    public DbSet<LogSistema> LogSistema { get; set; }
+    public DbSet<TokenAutenticacion> TokenAutenticacion { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,5 +47,60 @@ public class ResQDbContext : DbContext
             .HasOne(fc => fc.Criterio)
             .WithMany(c => c.FormularioCriterio)
             .HasForeignKey(fc => fc.IdCriterio);
+
+        // ---------------------------------------------------------------------
+        // Claves foraneas restantes.
+        //
+        // El modelo nombra las FK como IdUsuario, IdFormulario, etc., pero la
+        // convencion de EF Core busca UsuarioId, FormularioId. Al no encontrarlas
+        // no reconoce la propiedad como FK: crea una columna sombra con el nombre
+        // que espera y genera SQL contra una columna que no existe en la base
+        // ("Invalid column name 'UsuarioId'").
+        //
+        // Usuario, Formulario y FormularioCriterio ya estaban mapeados. Estas son
+        // las que faltaban.
+        // ---------------------------------------------------------------------
+
+        modelBuilder.Entity<Adjunto>()
+            .HasOne(a => a.Formulario)
+            .WithMany(f => f.Adjunto)
+            .HasForeignKey(a => a.IdFormulario)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Criterio>()
+            .HasOne(c => c.Grupo)
+            .WithMany(g => g.Criterios)
+            .HasForeignKey(c => c.IdGrupo)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Historial>()
+            .HasOne(h => h.Formulario)
+            .WithMany(f => f.Historial)
+            .HasForeignKey(h => h.IdFormulario)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Historial>()
+            .HasOne(h => h.Usuario)
+            .WithMany(u => u.Historiales)
+            .HasForeignKey(h => h.IdUsuario)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<HistorialDetalle>()
+            .HasOne(hd => hd.Historial)
+            .WithMany(h => h.HistorialDetalles)
+            .HasForeignKey(hd => hd.IdHistorial)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<LogSistema>()
+            .HasOne(l => l.Usuario)
+            .WithMany(u => u.Logs)
+            .HasForeignKey(l => l.IdUsuario)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<TokenAutenticacion>()
+            .HasOne(t => t.Usuario)
+            .WithMany(u => u.Tokens)
+            .HasForeignKey(t => t.IdUsuario)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

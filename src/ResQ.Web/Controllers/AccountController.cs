@@ -54,14 +54,14 @@ public class AccountController : Controller
         var usuario = await _usuarioService.GetByEmailAsync(model.Email);
 
         // Invalidar tokens MFA anteriores
-        var tokensViejos = await _context.TokensAutenticacion
+        var tokensViejos = await _context.TokenAutenticacion
             .Where(t => t.IdUsuario == usuario!.Id && t.TipoToken == "MFA" && t.EsValido)
             .ToListAsync();
         tokensViejos.ForEach(t => t.EsValido = false);
 
         // Generar nuevo código MFA
         var codigo = new Random().Next(100000, 999999).ToString();
-        _context.TokensAutenticacion.Add(new TokenAutenticacion
+        _context.TokenAutenticacion.Add(new TokenAutenticacion
         {
             IdUsuario = usuario!.Id,
             Token = codigo,
@@ -99,7 +99,7 @@ public class AccountController : Controller
         if (userIdStr == null) return RedirectToAction(nameof(Login));
 
         var userId = int.Parse(userIdStr);
-        var token = await _context.TokensAutenticacion
+        var token = await _context.TokenAutenticacion
             .Where(t => t.IdUsuario == userId && t.TipoToken == "MFA" && t.EsValido
                         && t.Token == codigo && t.FechaExpiracion > DateTime.Now)
             .FirstOrDefaultAsync();
