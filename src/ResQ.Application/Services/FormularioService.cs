@@ -117,10 +117,49 @@ public class FormularioService : IFormularioService
         return await GetByIdAsync(formulario.Id) ?? formularioDto;
     }
 
-    public async Task UpdateAsync(FormularioDto formularioDto)
+    // Campos que se guardan encriptados (ver CreateAsync/MapToDto). Si un cambio
+    // en alguno de estos quedara en HistorialDetalle en texto plano, anularia la
+    // proteccion de CRIT-01: cualquiera con acceso al historial vería el DNI o
+    // el nombre del menor sin desencriptar nada.
+    private static readonly string[] _camposSensibles =
+    {
+        "NombreSolicitante", "MailSolicitante", "TelefonoSolicitante",
+        "NombreMenor", "DNI", "Calle", "Altura", "CodigoPostal"
+    };
+    private const string _valorRedactado = "(dato sensible)";
+
+    public async Task UpdateAsync(FormularioDto formularioDto, int usuarioActualId)
     {
         var formulario = await _context.Formulario.FindAsync(formularioDto.Id);
         if (formulario == null) return;
+
+        var cambios = new List<HistorialDetalle>();
+
+        void Registrar(string campo, string? valorAnterior, string? valorNuevo)
+        {
+            if (valorAnterior == valorNuevo) return;
+
+            var esSensible = _camposSensibles.Contains(campo);
+            cambios.Add(new HistorialDetalle
+            {
+                CampoModificado = campo,
+                ValorAnterior = esSensible ? _valorRedactado : valorAnterior,
+                ValorNuevo = esSensible ? _valorRedactado : valorNuevo
+            });
+        }
+
+        Registrar("NombreSolicitante", _enc.Decrypt(formulario.NombreSolicitante), formularioDto.NombreSolicitante);
+        Registrar("MailSolicitante", _enc.Decrypt(formulario.MailSolicitante), formularioDto.MailSolicitante);
+        Registrar("TelefonoSolicitante", _enc.Decrypt(formulario.TelefonoSolicitante), formularioDto.TelefonoSolicitante);
+        Registrar("NombreMenor", _enc.Decrypt(formulario.NombreMenor), formularioDto.NombreMenor);
+        Registrar("DNI", _enc.Decrypt(formulario.DNI), formularioDto.DNI);
+        Registrar("Calle", _enc.Decrypt(formulario.Calle), formularioDto.Calle);
+        Registrar("Altura", _enc.Decrypt(formulario.Altura), formularioDto.Altura);
+        Registrar("CodigoPostal", _enc.Decrypt(formulario.CodigoPostal), formularioDto.CodigoPostal);
+        Registrar("Comentarios", formulario.Comentarios, formularioDto.Comentarios);
+        Registrar("MesaArticulacion", formulario.MesaArticulacion, formularioDto.MesaArticulacion);
+        Registrar("EntidadId", formulario.EntidadId.ToString(), formularioDto.EntidadId.ToString());
+        Registrar("IdPrioridad", formulario.IdPrioridad.ToString(), formularioDto.IdPrioridad.ToString());
 
         formulario.NombreSolicitante = _enc.Encrypt(formularioDto.NombreSolicitante);
         formulario.MailSolicitante = _enc.Encrypt(formularioDto.MailSolicitante);
@@ -138,6 +177,24 @@ public class FormularioService : IFormularioService
         formulario.IdPrioridad = formularioDto.IdPrioridad;
 
         await _context.SaveChangesAsync();
+
+        if (cambios.Count > 0)
+        {
+            var historial = new Historial
+            {
+                IdFormulario = formulario.Id,
+                IdUsuario = usuarioActualId,
+                FechaCambio = DateTime.Now,
+                Comentario = "Edición del formulario"
+            };
+            _context.Historial.Add(historial);
+            await _context.SaveChangesAsync();
+
+            foreach (var detalle in cambios)
+                detalle.IdHistorial = historial.Id;
+            _context.HistorialDetalle.AddRange(cambios);
+            await _context.SaveChangesAsync();
+        }
     }
 
     public async Task DeleteAsync(int id)
@@ -182,12 +239,34 @@ public class FormularioService : IFormularioService
         await _context.SaveChangesAsync();
     }
 
-    public async Task AsignarResponsableAsync(int id, int usuarioId)
+    public async Task AsignarResponsableAsync(int id, int usuarioId, int usuarioActualId)
     {
         var formulario = await _context.Formulario.FindAsync(id);
         if (formulario == null) return;
 
+        var responsableAnterior = formulario.IdUsuarioResponsable;
+        if (responsableAnterior == usuarioId) return; // sin cambios, no generar historial vacio
+
         formulario.IdUsuarioResponsable = usuarioId;
+        await _context.SaveChangesAsync();
+
+        var historial = new Historial
+        {
+            IdFormulario = id,
+            IdUsuario = usuarioActualId,
+            FechaCambio = DateTime.Now,
+            Comentario = "Reasignación de responsable"
+        };
+        _context.Historial.Add(historial);
+        await _context.SaveChangesAsync();
+
+        _context.HistorialDetalle.Add(new HistorialDetalle
+        {
+            IdHistorial = historial.Id,
+            CampoModificado = "IdUsuarioResponsable",
+            ValorAnterior = responsableAnterior.ToString(),
+            ValorNuevo = usuarioId.ToString()
+        });
         await _context.SaveChangesAsync();
     }
 

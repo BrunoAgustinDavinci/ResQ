@@ -174,7 +174,8 @@ public class HomeController : Controller
     {
         try
         {
-            await _formularioService.AsignarResponsableAsync(request.FormularioId, request.UsuarioId);
+            int usuarioActualId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+            await _formularioService.AsignarResponsableAsync(request.FormularioId, request.UsuarioId, usuarioActualId);
             return Json(new { success = true });
         }
         catch (Exception ex)

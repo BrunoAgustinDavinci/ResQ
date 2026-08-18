@@ -225,7 +225,8 @@ public class FormularioController : Controller
                 IdPrioridad = model.PrioridadId
             };
 
-            await _formularioService.UpdateAsync(dto);
+            int usuarioActualId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+            await _formularioService.UpdateAsync(dto, usuarioActualId);
 
             // Actualizar criterios: eliminar los anteriores e insertar los nuevos
             var criteriosAnteriores = _context.FormularioCriterio.Where(fc => fc.IdFormulario == model.Id);

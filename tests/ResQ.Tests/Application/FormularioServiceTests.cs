@@ -91,7 +91,7 @@ public class FormularioServiceTests
 
         creado.NombreMenor = "Nombre Corregido";
         creado.DNI = "99887766";
-        await sut.UpdateAsync(creado);
+        await sut.UpdateAsync(creado, usuarioActualId: 1);
 
         var actualizado = await sut.GetByIdAsync(creado.Id);
         Assert.Equal("Nombre Corregido", actualizado!.NombreMenor);
@@ -111,9 +111,62 @@ public class FormularioServiceTests
         var dto = await SembrarDtoDeAlta(context);
         dto.Id = 999;
 
-        await sut.UpdateAsync(dto); // no deberia tirar excepcion
+        await sut.UpdateAsync(dto, usuarioActualId: 1); // no deberia tirar excepcion
 
         Assert.Empty(context.Formulario);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_sin_cambios_reales_no_genera_historial()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+        var creado = await sut.CreateAsync(dto);
+
+        await sut.UpdateAsync(creado, usuarioActualId: 1); // mismos valores, nada cambio
+
+        Assert.Empty(context.Historial);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_registra_historial_con_valores_reales_en_campos_no_sensibles()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+        var creado = await sut.CreateAsync(dto);
+
+        creado.Comentarios = "Seguimiento mensual acordado con la familia";
+        await sut.UpdateAsync(creado, usuarioActualId: 7);
+
+        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id);
+        Assert.Equal(7, historial.IdUsuario);
+
+        var detalle = context.HistorialDetalle.Single(d => d.IdHistorial == historial.Id && d.CampoModificado == "Comentarios");
+        Assert.Equal("Seguimiento mensual acordado con la familia", detalle.ValorNuevo);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_redacta_los_campos_sensibles_en_el_historial()
+    {
+        // Si el DNI o el nombre del menor quedaran en texto plano en
+        // HistorialDetalle, anularian la encriptacion de CRIT-01: cualquiera
+        // con acceso al historial veria el dato sin desencriptar nada.
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+        var creado = await sut.CreateAsync(dto);
+
+        creado.DNI = "11223344";
+        await sut.UpdateAsync(creado, usuarioActualId: 1);
+
+        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id);
+        var detalle = context.HistorialDetalle.Single(d => d.IdHistorial == historial.Id && d.CampoModificado == "DNI");
+
+        Assert.DoesNotContain("11223344", detalle.ValorNuevo);
+        Assert.DoesNotContain("45123678", detalle.ValorAnterior ?? string.Empty);
+        Assert.Equal("(dato sensible)", detalle.ValorNuevo);
     }
 
     [Fact]
@@ -137,6 +190,50 @@ public class FormularioServiceTests
         Assert.Equal("IdEstado", detalle.CampoModificado);
         Assert.Equal(creado.IdEstado.ToString(), detalle.ValorAnterior);
         Assert.Equal((creado.IdEstado + 1).ToString(), detalle.ValorNuevo);
+    }
+
+    [Fact]
+    public async Task AsignarResponsableAsync_registra_historial_de_la_reasignacion()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+        var creado = await sut.CreateAsync(dto); // responsable inicial: el usuario sembrado
+
+        var nuevoResponsable = new Usuario
+        {
+            Nombre = "Juan", Apellido = "Pérez", Mail = "juan@resq.org",
+            Contraseña = "hash", FechaDeIngreso = DateTime.Now, IdRol = 3
+        };
+        context.Usuario.Add(nuevoResponsable);
+        await context.SaveChangesAsync();
+
+        await sut.AsignarResponsableAsync(creado.Id, nuevoResponsable.Id, usuarioActualId: 1);
+
+        var actualizado = context.Formulario.Single(f => f.Id == creado.Id);
+        Assert.Equal(nuevoResponsable.Id, actualizado.IdUsuarioResponsable);
+
+        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id);
+        Assert.Equal(1, historial.IdUsuario); // quien hizo el cambio, no el nuevo responsable
+        Assert.Equal("Reasignación de responsable", historial.Comentario);
+
+        var detalle = context.HistorialDetalle.Single(d => d.IdHistorial == historial.Id);
+        Assert.Equal("IdUsuarioResponsable", detalle.CampoModificado);
+        Assert.Equal(creado.IdUsuarioResponsable.ToString(), detalle.ValorAnterior);
+        Assert.Equal(nuevoResponsable.Id.ToString(), detalle.ValorNuevo);
+    }
+
+    [Fact]
+    public async Task AsignarResponsableAsync_al_mismo_responsable_no_genera_historial()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+        var creado = await sut.CreateAsync(dto);
+
+        await sut.AsignarResponsableAsync(creado.Id, creado.IdUsuarioResponsable, usuarioActualId: 1);
+
+        Assert.Empty(context.Historial);
     }
 
     [Fact]

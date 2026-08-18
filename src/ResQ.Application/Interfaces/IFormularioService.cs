@@ -10,8 +10,8 @@ public interface IFormularioService
     Task<IEnumerable<FormularioDto>> GetByResponsableAsync(int idUsuario);
     Task<IEnumerable<FormularioDto>> GetByPrioridadAsync(int idPrioridad);
     Task<FormularioDto> CreateAsync(FormularioDto formularioDto);
-    Task UpdateAsync(FormularioDto formularioDto);
+    Task UpdateAsync(FormularioDto formularioDto, int usuarioActualId);
     Task DeleteAsync(int id);
     Task CambiarEstadoAsync(int id, int nuevoEstadoId, int usuarioId, string? comentario = null);
-    Task AsignarResponsableAsync(int id, int usuarioId);
+    Task AsignarResponsableAsync(int id, int usuarioId, int usuarioActualId);
 }
