@@ -123,4 +123,79 @@ public class UsuarioServiceTests
         Assert.StartsWith("$2", guardado.Contraseña);
         Assert.NotEqual("ContraseñaEnClaro", guardado.Contraseña);
     }
+
+    [Fact]
+    public async Task DeleteAsync_sin_actividad_registrada_elimina_al_usuario()
+    {
+        using var context = TestDbContextFactory.Create();
+        var usuario = new Usuario
+        {
+            Nombre = "Sin", Apellido = "Actividad", Mail = "sinactividad@resq.org",
+            Contraseña = "hash", FechaDeIngreso = DateTime.Now, IdRol = 1
+        };
+        context.Usuario.Add(usuario);
+        await context.SaveChangesAsync();
+        var sut = new UsuarioService(context);
+
+        var (exito, motivo) = await sut.DeleteAsync(usuario.Id);
+
+        Assert.True(exito);
+        Assert.Null(motivo);
+        Assert.Empty(context.Usuario);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_con_tokens_asociados_no_elimina_y_explica_el_motivo()
+    {
+        // Regresion: antes de este fix, borrar un usuario con TokenAutenticacion
+        // asociado (cualquiera que haya iniciado sesion o pasado por verificacion
+        // de cuenta) tiraba SqlException por la FK con DeleteBehavior.Restrict,
+        // como Internal Server Error sin manejar.
+        using var context = TestDbContextFactory.Create();
+        var usuario = new Usuario
+        {
+            Nombre = "Con", Apellido = "Token", Mail = "contoken@resq.org",
+            Contraseña = "hash", FechaDeIngreso = DateTime.Now, IdRol = 1
+        };
+        context.Usuario.Add(usuario);
+        await context.SaveChangesAsync();
+        context.TokenAutenticacion.Add(new TokenAutenticacion
+        {
+            IdUsuario = usuario.Id, Token = "123456", TipoToken = "Verificacion",
+            FechaGeneracion = DateTime.Now, FechaExpiracion = DateTime.Now.AddHours(24), EsValido = true
+        });
+        await context.SaveChangesAsync();
+        var sut = new UsuarioService(context);
+
+        var (exito, motivo) = await sut.DeleteAsync(usuario.Id);
+
+        Assert.False(exito);
+        Assert.NotNull(motivo);
+        Assert.Single(context.Usuario); // no se borro
+    }
+
+    [Fact]
+    public async Task DeleteAsync_con_formulario_asignado_no_elimina()
+    {
+        using var context = TestDbContextFactory.Create();
+        var usuario = new Usuario
+        {
+            Nombre = "Con", Apellido = "Casos", Mail = "concasos@resq.org",
+            Contraseña = "hash", FechaDeIngreso = DateTime.Now, IdRol = 1
+        };
+        context.Usuario.Add(usuario);
+        await context.SaveChangesAsync();
+        context.Formulario.Add(new Formulario
+        {
+            NombreSolicitante = "X", MailSolicitante = "x@x.com", TelefonoSolicitante = "123",
+            Altura = "1", CodigoPostal = "1000", IdEstado = 1, IdUsuarioResponsable = usuario.Id, IdPrioridad = 1
+        });
+        await context.SaveChangesAsync();
+        var sut = new UsuarioService(context);
+
+        var (exito, motivo) = await sut.DeleteAsync(usuario.Id);
+
+        Assert.False(exito);
+        Assert.Single(context.Usuario);
+    }
 }

@@ -74,13 +74,33 @@ public class UsuarioService : IUsuarioService
         await _context.SaveChangesAsync();
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task<(bool Exito, string? Motivo)> DeleteAsync(int id)
     {
         var usuario = await _context.Usuario.FindAsync(id);
-        if (usuario == null) return;
+        if (usuario == null) return (true, null);
+
+        // Borrado fisico: Usuario tiene FK con DeleteBehavior.Restrict desde
+        // TokenAutenticacion, Historial, LogSistema y Formulario.IdUsuarioResponsable
+        // (ver CRIT-06). SQL Server rechaza el DELETE si existe alguna referencia,
+        // y perder esas filas de todos modos destruiria el rastro de auditoria que
+        // el resto del sistema esta construyendo (ver MED-02, MED-05). Se verifica
+        // antes de intentar, para devolver un motivo legible en vez de un 500.
+        var tieneActividad =
+            await _context.TokenAutenticacion.AnyAsync(t => t.IdUsuario == id) ||
+            await _context.Historial.AnyAsync(h => h.IdUsuario == id) ||
+            await _context.LogSistema.AnyAsync(l => l.IdUsuario == id) ||
+            await _context.Formulario.AnyAsync(f => f.IdUsuarioResponsable == id);
+
+        if (tieneActividad)
+        {
+            return (false, "No se puede eliminar: el usuario tiene actividad registrada " +
+                           "(casos asignados, inicios de sesión o historial). Podés cambiarle " +
+                           "el rol o reasignar sus casos en su lugar.");
+        }
 
         _context.Usuario.Remove(usuario);
         await _context.SaveChangesAsync();
+        return (true, null);
     }
 
     public async Task<bool> ValidateCredentialsAsync(string email, string password)
@@ -97,6 +117,15 @@ public class UsuarioService : IUsuarioService
         return usuario.Contraseña == password;
     }
 
+    public async Task MarcarEmailVerificadoAsync(int id)
+    {
+        var usuario = await _context.Usuario.FindAsync(id);
+        if (usuario == null) return;
+
+        usuario.EmailVerificado = true;
+        await _context.SaveChangesAsync();
+    }
+
     private static UsuarioDto MapToDto(Usuario usuario) => new()
     {
         Id = usuario.Id,
@@ -105,6 +134,7 @@ public class UsuarioService : IUsuarioService
         Mail = usuario.Mail,
         FechaDeIngreso = usuario.FechaDeIngreso,
         IdRol = usuario.IdRol,
-        NombreRol = usuario.Rol?.Nombre ?? string.Empty
+        NombreRol = usuario.Rol?.Nombre ?? string.Empty,
+        EmailVerificado = usuario.EmailVerificado
     };
 }

@@ -8,6 +8,7 @@ using ResQ.Domain.Common;
 using ResQ.Domain.Entities;
 using ResQ.Infrastructure.Data;
 using ResQ.Web.Models;
+using System.Security.Claims;
 
 namespace ResQ.Web.Controllers;
 
@@ -147,7 +148,29 @@ public class UsuarioController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        await _usuarioService.DeleteAsync(id);
+        var aEliminar = await _usuarioService.GetByIdAsync(id);
+        var (exito, motivo) = await _usuarioService.DeleteAsync(id);
+
+        if (!exito)
+        {
+            TempData["ErrorMessage"] = motivo;
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (aEliminar != null)
+        {
+            int usuarioActualId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+            _context.LogSistema.Add(new LogSistema
+            {
+                IdUsuario = usuarioActualId,
+                Accion = "EliminarUsuario",
+                TablaAfectada = "Usuario",
+                Fecha = DateTime.Now,
+                Detalle = $"Se eliminó a {aEliminar.NombreCompleto} ({aEliminar.Mail})."
+            });
+            await _context.SaveChangesAsync();
+        }
+
         TempData["SuccessMessage"] = "Usuario eliminado";
         return RedirectToAction(nameof(Index));
     }
