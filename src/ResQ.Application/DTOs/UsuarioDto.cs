@@ -9,5 +9,6 @@ public class UsuarioDto
     public DateTime FechaDeIngreso { get; set; }
     public int IdRol { get; set; }
     public string NombreRol { get; set; } = string.Empty;
+    public bool EmailVerificado { get; set; }
     public string NombreCompleto => $"{Nombre} {Apellido}";
 }

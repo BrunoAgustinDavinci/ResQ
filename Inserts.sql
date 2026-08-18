@@ -60,12 +60,14 @@ SET IDENTITY_INSERT Grupo OFF;
 
 -- Usuarios del sistema (trabajadoras sociales)
 SET IDENTITY_INSERT Usuario ON;
-INSERT INTO Usuario (Id, Nombre, Apellido, Mail, Contraseña, FechaDeIngreso, IdRol) VALUES 
-(1, 'Laura', 'Fernández', 'lfernandez@resq.org', 'hashed_password_admin', '2025-01-15 08:00:00', 1),
-(2, 'María', 'González', 'mgonzalez@resq.org', 'hashed_password_supervisor', '2025-02-01 08:00:00', 2),
-(3, 'Juan', 'Pérez', 'jperez@resq.org', 'hashed_password_operador', '2025-02-15 08:00:00', 3),
-(4, 'Ana', 'López', 'alopez@resq.org', 'hashed_password_operador', '2025-03-01 08:00:00', 3),
-(5, 'Carlos', 'Martínez', 'cmartinez@resq.org', 'hashed_password_operador', '2025-03-10 08:00:00', 3);
+-- EmailVerificado=1: son cuentas preexistentes, no tiene sentido bloquearlas
+-- retroactivamente con una verificacion que no existia cuando se cargaron.
+INSERT INTO Usuario (Id, Nombre, Apellido, Mail, Contraseña, FechaDeIngreso, IdRol, EmailVerificado) VALUES
+(1, 'Laura', 'Fernández', 'lfernandez@resq.org', '123', '2025-01-15 08:00:00', 1, 1),
+(2, 'María', 'González', 'mgonzalez@resq.org', '123r', '2025-02-01 08:00:00', 2, 1),
+(3, 'Juan', 'Pérez', 'jperez@resq.org', '123', '2025-02-15 08:00:00', 3, 1),
+(4, 'Ana', 'López', 'alopez@resq.org', '123', '2025-03-01 08:00:00', 3, 1),
+(5, 'Carlos', 'Martínez', 'cmartinez@resq.org', '123', '2025-03-10 08:00:00', 3, 1);
 SET IDENTITY_INSERT Usuario OFF;
 
 -- Criterios de evaluación por grupo

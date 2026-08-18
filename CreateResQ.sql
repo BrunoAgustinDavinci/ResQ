@@ -96,6 +96,7 @@ BEGIN
         [Contraseña] [nvarchar](255) NOT NULL,
         [FechaDeIngreso] [datetime] NOT NULL,
         [IdRol] [int] NOT NULL,
+        [EmailVerificado] [bit] NOT NULL DEFAULT 0,
         CONSTRAINT [PK_Usuario] PRIMARY KEY CLUSTERED ([Id] ASC),
         CONSTRAINT [FK_Usuario_Rol] FOREIGN KEY([IdRol]) 
             REFERENCES [dbo].[Rol] ([Id])

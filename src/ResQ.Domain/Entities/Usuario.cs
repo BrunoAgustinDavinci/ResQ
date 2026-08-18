@@ -10,6 +10,7 @@ public class Usuario : BaseEntity
     public string Contraseña { get; set; } = string.Empty;
     public DateTime FechaDeIngreso { get; set; }
     public int IdRol { get; set; }
+    public bool EmailVerificado { get; set; }
 
     // Navegación
     public virtual Rol? Rol { get; set; }

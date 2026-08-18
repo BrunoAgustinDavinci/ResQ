@@ -62,6 +62,12 @@ public class AccountController : Controller
 
         var usuario = await _usuarioService.GetByEmailAsync(model.Email);
 
+        if (!usuario!.EmailVerificado)
+        {
+            TempData["VerificarAviso"] = "Todavía no verificaste tu cuenta. Ingresá el código que te enviamos por correo.";
+            return RedirectToAction(nameof(Verificar), new { email = usuario.Mail });
+        }
+
         // Invalidar tokens MFA anteriores
         var tokensViejos = await _context.TokenAutenticacion
             .Where(t => t.IdUsuario == usuario!.Id && t.TipoToken == "MFA" && t.EsValido)
@@ -105,6 +111,103 @@ public class AccountController : Controller
             TempData["MfaCodigoDev"] = codigo;
 
         return RedirectToAction(nameof(VerificarMFA));
+    }
+
+    [HttpGet]
+    public IActionResult Verificar(string? email = null)
+    {
+        return View(new VerificarCuentaViewModel { Email = email ?? string.Empty });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Verificar(VerificarCuentaViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var usuario = await _usuarioService.GetByEmailAsync(model.Email);
+        if (usuario == null)
+        {
+            ModelState.AddModelError(string.Empty, "No encontramos una cuenta con ese email.");
+            return View(model);
+        }
+
+        if (usuario.EmailVerificado)
+        {
+            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Podés iniciar sesión.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        var token = await _context.TokenAutenticacion
+            .Where(t => t.IdUsuario == usuario.Id && t.TipoToken == "Verificacion" && t.EsValido
+                        && t.Token == model.Codigo && t.FechaExpiracion > DateTime.Now)
+            .FirstOrDefaultAsync();
+
+        if (token == null)
+        {
+            ModelState.AddModelError(string.Empty, "Código incorrecto o expirado.");
+            return View(model);
+        }
+
+        token.EsValido = false;
+        await _context.SaveChangesAsync();
+        await _usuarioService.MarcarEmailVerificadoAsync(usuario.Id);
+
+        TempData["SuccessMessage"] = "Cuenta verificada. Ya podés iniciar sesión.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReenviarVerificacion(string email)
+    {
+        var usuario = await _usuarioService.GetByEmailAsync(email);
+
+        if (usuario == null)
+        {
+            TempData["VerificarAviso"] = "No encontramos una cuenta con ese email.";
+            return RedirectToAction(nameof(Verificar), new { email });
+        }
+
+        if (usuario.EmailVerificado)
+        {
+            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Podés iniciar sesión.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        var tokensViejos = await _context.TokenAutenticacion
+            .Where(t => t.IdUsuario == usuario.Id && t.TipoToken == "Verificacion" && t.EsValido)
+            .ToListAsync();
+        tokensViejos.ForEach(t => t.EsValido = false);
+
+        var codigo = new Random().Next(100000, 999999).ToString();
+        _context.TokenAutenticacion.Add(new TokenAutenticacion
+        {
+            IdUsuario = usuario.Id,
+            Token = codigo,
+            TipoToken = "Verificacion",
+            FechaGeneracion = DateTime.Now,
+            FechaExpiracion = DateTime.Now.AddHours(24),
+            EsValido = true
+        });
+        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _emailService.EnviarCodigoVerificacionAsync(usuario.Mail, usuario.NombreCompleto, codigo);
+            TempData["VerificarAviso"] = "Te reenviamos el código a tu correo.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo reenviar el codigo de verificacion a {Mail}", usuario.Mail);
+            TempData["VerificarAviso"] = "No pudimos reenviar el código por correo. Contactá al administrador.";
+        }
+
+        if (_env.IsDevelopment())
+            TempData["VerificarCodigoDev"] = codigo;
+
+        return RedirectToAction(nameof(Verificar), new { email });
     }
 
     [HttpGet]
@@ -171,6 +274,16 @@ public class AccountController : Controller
         };
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, authProps);
+
+        _context.LogSistema.Add(new LogSistema
+        {
+            IdUsuario = usuario.Id,
+            Accion = "Login",
+            TablaAfectada = "Usuario",
+            Fecha = DateTime.Now,
+            Detalle = "Inicio de sesión exitoso (MFA verificado)."
+        });
+        await _context.SaveChangesAsync();
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
