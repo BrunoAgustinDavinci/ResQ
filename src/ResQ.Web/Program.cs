@@ -23,6 +23,7 @@ builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
 builder.Services.AddScoped<IExportacionService, ExportacionService>();
 builder.Services.AddScoped<IImportacionService, ImportacionService>();
+builder.Services.AddScoped<IEntidadService, EntidadService>();
 
 // Servicio de encriptación AES-256.
 // La clave nunca se guarda en appsettings.json porque ese archivo esta versionado.

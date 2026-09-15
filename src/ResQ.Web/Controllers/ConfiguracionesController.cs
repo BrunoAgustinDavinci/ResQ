@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using ResQ.Application.DTOs;
+using ResQ.Application.Interfaces;
 using ResQ.Domain.Common;
-using ResQ.Domain.Entities;
-using ResQ.Infrastructure.Data;
 using ResQ.Web.Models;
 
 namespace ResQ.Web.Controllers;
@@ -11,38 +10,32 @@ namespace ResQ.Web.Controllers;
 [Authorize(Roles = RolesSistema.Administrador)]
 public class ConfiguracionesController : Controller
 {
-    private readonly ResQDbContext _context;
+    private readonly IEntidadService _entidadService;
 
-    public ConfiguracionesController(ResQDbContext context)
+    public ConfiguracionesController(IEntidadService entidadService)
     {
-        _context = context;
+        _entidadService = entidadService;
     }
 
     private const int PageSize = 10;
 
     public async Task<IActionResult> Index(int page = 1)
     {
-        var query = _context.Entidad.Where(e => !e.EsGenerica);
-        var total = await query.CountAsync();
+        if (page < 1) page = 1;
 
-        var entidades = await query
-            .OrderBy(e => e.Nombre)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .Select(e => new EntidadListViewModel
-            {
-                Id = e.Id,
-                Nombre = e.Nombre,
-                Direccion = e.Direccion,
-                Telefono = e.Telefono,
-                Mail = e.Mail
-            })
-            .ToListAsync();
+        var (entidades, total) = await _entidadService.GetPaginadoAsync(page, PageSize);
 
         ViewBag.PaginaActual = page;
         ViewBag.TotalPaginas = (int)Math.Ceiling(total / (double)PageSize);
 
-        return View(entidades);
+        return View(entidades.Select(e => new EntidadListViewModel
+        {
+            Id = e.Id,
+            Nombre = e.Nombre,
+            Direccion = e.Direccion,
+            Telefono = e.Telefono,
+            Mail = e.Mail
+        }).ToList());
     }
 
     [HttpGet]
@@ -55,17 +48,7 @@ public class ConfiguracionesController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var entidad = new Entidad
-        {
-            Nombre = model.Nombre,
-            Direccion = model.Direccion ?? string.Empty,
-            Telefono = model.Telefono ?? string.Empty,
-            Mail = model.Mail ?? string.Empty,
-            EsGenerica = false
-        };
-
-        _context.Entidad.Add(entidad);
-        await _context.SaveChangesAsync();
+        await _entidadService.CreateAsync(AViewModelDto(model));
 
         TempData["SuccessMessage"] = "Entidad creada correctamente";
         return RedirectToAction(nameof(Index));
@@ -74,19 +57,17 @@ public class ConfiguracionesController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var entidad = await _context.Entidad.FindAsync(id);
-        if (entidad == null) return NotFound();
+        var entidad = await _entidadService.GetByIdAsync(id);
+        if (entidad is null) return NotFound();
 
-        var vm = new EntidadFormViewModel
+        return View(new EntidadFormViewModel
         {
             Id = entidad.Id,
             Nombre = entidad.Nombre,
             Direccion = entidad.Direccion,
             Telefono = entidad.Telefono,
             Mail = entidad.Mail
-        };
-
-        return View(vm);
+        });
     }
 
     [HttpPost]
@@ -96,15 +77,8 @@ public class ConfiguracionesController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var entidad = await _context.Entidad.FindAsync(model.Id);
-        if (entidad == null) return NotFound();
-
-        entidad.Nombre = model.Nombre;
-        entidad.Direccion = model.Direccion ?? string.Empty;
-        entidad.Telefono = model.Telefono ?? string.Empty;
-        entidad.Mail = model.Mail ?? string.Empty;
-
-        await _context.SaveChangesAsync();
+        if (!await _entidadService.UpdateAsync(AViewModelDto(model)))
+            return NotFound();
 
         TempData["SuccessMessage"] = "Entidad actualizada correctamente";
         return RedirectToAction(nameof(Index));
@@ -114,14 +88,20 @@ public class ConfiguracionesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var entidad = await _context.Entidad.FindAsync(id);
-        if (entidad != null)
-        {
-            _context.Entidad.Remove(entidad);
-            await _context.SaveChangesAsync();
-        }
+        var (exito, motivo) = await _entidadService.DeleteAsync(id);
 
-        TempData["SuccessMessage"] = "Entidad eliminada";
+        if (exito) TempData["SuccessMessage"] = "Entidad eliminada";
+        else TempData["ErrorMessage"] = motivo;
+
         return RedirectToAction(nameof(Index));
     }
+
+    private static EntidadDto AViewModelDto(EntidadFormViewModel model) => new()
+    {
+        Id = model.Id,
+        Nombre = model.Nombre,
+        Direccion = model.Direccion,
+        Telefono = model.Telefono,
+        Mail = model.Mail
+    };
 }
