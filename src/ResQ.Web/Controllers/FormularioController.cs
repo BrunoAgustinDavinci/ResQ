@@ -16,15 +16,18 @@ public class FormularioController : Controller
 {
     private readonly ILogger<FormularioController> _logger;
     private readonly IFormularioService _formularioService;
+    private readonly IImportacionService _importacionService;
     private readonly ResQDbContext _context;
 
     public FormularioController(
         ILogger<FormularioController> logger,
         IFormularioService formularioService,
+        IImportacionService importacionService,
         ResQDbContext context)
     {
         _logger = logger;
         _formularioService = formularioService;
+        _importacionService = importacionService;
         _context = context;
     }
 
@@ -144,18 +147,25 @@ public class FormularioController : Controller
             })
             .ToListAsync();
 
-        model.AreasSolicitante = new List<SelectListItem>
-        {
-            new("Escuela (Primaria)", "escuela"),
-            new("Escuela (Secundaria)", "secundaria"),
-            new("Juzgado", "juzgado"),
-            new("Hospital", "hospital"),
-            new("Comisaría", "comisaria"),
-            new("Centro de Salud", "centro_salud"),
-            new("Desarrollo Social", "desarrollo_social"),
-            new("Otro", "otro"),
-        };
+        model.AreasSolicitante = AreasSolicitanteDisponibles.ToList();
     }
+
+    /// <summary>
+    /// Unica definicion de las areas solicitantes. La usan el desplegable del
+    /// formulario y la plantilla de importacion: si estuvieran duplicadas, una
+    /// plantilla podria ofrecer un area que la pantalla no acepta.
+    /// </summary>
+    private static readonly SelectListItem[] AreasSolicitanteDisponibles =
+    {
+        new("Escuela (Primaria)", "escuela"),
+        new("Escuela (Secundaria)", "secundaria"),
+        new("Juzgado", "juzgado"),
+        new("Hospital", "hospital"),
+        new("Comisaría", "comisaria"),
+        new("Centro de Salud", "centro_salud"),
+        new("Desarrollo Social", "desarrollo_social"),
+        new("Otro", "otro"),
+    };
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
@@ -257,16 +267,87 @@ public class FormularioController : Controller
         }
     }
 
-    public IActionResult ExportarPlantilla()
+    public async Task<IActionResult> ExportarPlantilla()
     {
-        // TODO: Implementar exportación de plantilla JSON
-        return Json(new { success = false, message = "Funcionalidad en desarrollo" });
+        var maestros = await CargarDatosMaestros();
+        var bytes = _importacionService.GenerarPlantilla(maestros);
+
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "ResQ-plantilla-carga-situacion.xlsx");
     }
 
+    /// <summary>
+    /// Lee el Excel y devuelve los datos para que el JS los vuelque en el
+    /// formulario en pantalla. No guarda nada: la persona revisa lo importado y
+    /// recien al apretar Guardar corren las validaciones y se crea el caso.
+    /// </summary>
     [HttpPost]
-    public IActionResult ImportarFormulario()
+    public async Task<IActionResult> ImportarFormulario(IFormFile? archivo)
     {
-        // TODO: Implementar importación de formulario
-        return Json(new { success = false, message = "Funcionalidad en desarrollo" });
+        if (archivo is null || archivo.Length == 0)
+            return Json(new { success = false, message = "No se seleccionó ningún archivo." });
+
+        if (!Path.GetExtension(archivo.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+            return Json(new { success = false, message = "El archivo debe ser un Excel .xlsx. Descargá la plantilla." });
+
+        if (archivo.Length > 5 * 1024 * 1024)
+            return Json(new { success = false, message = "El archivo supera el tamaño máximo de 5 MB." });
+
+        try
+        {
+            var maestros = await CargarDatosMaestros();
+
+            using var stream = new MemoryStream();
+            await archivo.CopyToAsync(stream);
+            stream.Position = 0;
+
+            var resultado = _importacionService.Leer(stream, maestros);
+
+            if (!resultado.Exito)
+                return Json(new { success = false, message = string.Join(" ", resultado.Errores) });
+
+            return Json(new
+            {
+                success = true,
+                advertencias = resultado.Advertencias,
+                datos = resultado.Datos
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al importar formulario desde Excel");
+            return Json(new { success = false, message = "No se pudo leer el archivo. Verificá que uses la plantilla." });
+        }
     }
+
+    private async Task<DatosMaestrosDto> CargarDatosMaestros() => new()
+    {
+        Entidades = await _context.Entidad
+            .Where(e => !e.EsGenerica)
+            .OrderBy(e => e.Nombre)
+            .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
+            .ToListAsync(),
+
+        Prioridades = await _context.Prioridad
+            .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
+            .ToListAsync(),
+
+        // El area es un valor de texto en el formulario, no una tabla. Se reusa
+        // la misma lista que alimenta el desplegable para que plantilla y
+        // pantalla no puedan desincronizarse.
+        AreasSolicitante = AreasSolicitanteDisponibles
+            .Select(a => new OpcionTextoDto { Valor = a.Value, Nombre = a.Text })
+            .ToList(),
+
+        Criterios = await _context.Criterio
+            .Include(c => c.Grupo)
+            .Select(c => new CriterioConGrupoDto
+            {
+                Id = c.Id,
+                Grupo = c.Grupo!.Nombre,
+                Descripcion = c.Descripcion
+            })
+            .ToListAsync()
+    };
 }
