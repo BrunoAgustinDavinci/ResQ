@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -18,7 +19,13 @@ public class EncryptionService
     /// <summary>
     /// Encripta un texto con AES-256-CBC. Devuelve Base64(IV + CipherText).
     /// Si el valor ya está encriptado o es nulo, lo retorna sin cambios.
+    ///
+    /// NotNullIfNotNull deja explícito el contrato real: la salida sólo es nula
+    /// cuando la entrada lo es. Sin eso el compilador asume que siempre puede
+    /// devolver null y marca CS8601 en cada asignación a una propiedad no
+    /// nullable, ruido que termina tapando advertencias que sí importan.
     /// </summary>
+    [return: NotNullIfNotNull(nameof(plainText))]
     public string? Encrypt(string? plainText)
     {
         if (string.IsNullOrEmpty(plainText)) return plainText;
@@ -42,7 +49,9 @@ public class EncryptionService
 
     /// <summary>
     /// Desencripta un texto encriptado con Encrypt(). Si no está encriptado, lo retorna tal cual.
+    /// Igual que Encrypt: sólo devuelve null si recibe null.
     /// </summary>
+    [return: NotNullIfNotNull(nameof(cipherText))]
     public string? Decrypt(string? cipherText)
     {
         if (string.IsNullOrEmpty(cipherText)) return cipherText;
