@@ -7,12 +7,12 @@
 
 <!-- Header -->
 <div class="bg-white border-bottom p-4 mb-4">
-    <div class="d-flex justify-content-between align-items-center">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
             <h2 class="mb-1">Formulario de Ingreso DDA</h2>
             <p class="text-muted mb-0">Registro de nueva situación</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-outline-secondary" onclick="exportarPlantilla()"
                     title="Descargar un Excel vacío para completar fuera del sistema">
                 <i class="bi bi-download"></i> Exportar Plantilla
@@ -362,7 +362,7 @@
             }
             aviso.className = `alert alert-${tipo} alert-dismissible fade show`;
             aviso.innerHTML = mensajeHtml
-                + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>';
             aviso.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     </script>

@@ -52,7 +52,9 @@
                 <div data-estado="@columna.EstadoId">
                     @foreach (var situacion in columna.Situaciones)
                     {
-                        <div class="kanban-card" data-id="@situacion.Id" onclick="openSituationDetail(@situacion.Id)" draggable="true">
+                        <div class="kanban-card" data-id="@situacion.Id" onclick="openSituationDetail(@situacion.Id)" draggable="true"
+                             role="button" tabindex="0" aria-label="Ver detalle del caso @situacion.Id"
+                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSituationDetail(@situacion.Id); }">
                             <div class="card-accent" style="background: @columna.Color;"></div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">#SIT-@situacion.IdFormateado</span>
@@ -86,7 +88,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Detalle de Situación</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body" id="modalBodyContent"></div>
         </div>

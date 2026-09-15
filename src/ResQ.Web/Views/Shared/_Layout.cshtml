@@ -130,6 +130,27 @@
             flex: 1;
         }
 
+        /* En pantallas chicas el tablero se recorre deslizando: cada columna
+           ocupa casi todo el ancho y queda asomada la siguiente, para que se
+           note que hay mas contenido a la derecha. */
+        @@media (max-width: 575.98px) {
+            .kanban-container {
+                padding: 1rem 0;
+                gap: 1rem;
+                scroll-snap-type: x mandatory;
+            }
+
+            .kanban-column {
+                min-width: 85%;
+                scroll-snap-align: start;
+            }
+        }
+
+        .kanban-card:focus-visible {
+            outline: 3px solid #4c8dff;
+            outline-offset: 2px;
+        }
+
         .kanban-card {
             background: white;
             border-radius: 16px;
