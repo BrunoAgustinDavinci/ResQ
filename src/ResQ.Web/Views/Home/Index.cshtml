@@ -15,7 +15,7 @@
         <form method="get" asp-action="Index" class="d-flex flex-wrap gap-3 align-items-center w-100">
             <div class="search-input-group flex-grow-1" style="max-width: 400px;">
                 <span class="material-symbols-outlined text-muted fs-5 me-2">search</span>
-                <input name="searchTerm" placeholder="Buscar por ID o título..." type="text" value="@Model.SearchTerm" />
+                <input name="searchTerm" placeholder="Buscar por ID o nombre..." aria-label="Buscar por ID o nombre del menor" type="text" value="@Model.SearchTerm" />
             </div>
             <div class="vr d-none d-lg-block mx-2"></div>
             <select name="estadoId" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
@@ -102,13 +102,23 @@
                     group: 'kanban',
                     animation: 150,
                     onEnd: function(evt) {
+                        if (evt.from === evt.to) return; // reordenar dentro de la columna no cambia el estado
+
                         const situacionId = evt.item.dataset.id;
                         const nuevoEstadoId = evt.to.dataset.estado;
-                        fetch('/Home/CambiarEstado', {
+                        // Si el servidor no confirma, la tarjeta vuelve a su columna:
+                        // el tablero nunca debe mostrar un estado que no quedo guardado.
+                        const revertir = mensaje => {
+                            evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+                            resqAviso(mensaje);
+                        };
+                        resqFetchJson('/Home/CambiarEstado', {
                             method: 'POST',
                             headers: {'Content-Type': 'application/json'},
                             body: JSON.stringify({formularioId: situacionId, nuevoEstadoId: nuevoEstadoId})
-                        });
+                        })
+                        .then(res => { if (!res.success) revertir(res.message || 'No se pudo cambiar el estado del caso.'); })
+                        .catch(() => revertir('No se pudo cambiar el estado: revisá la conexión e intentá de nuevo.'));
                     }
                 });
             });
@@ -116,11 +126,115 @@
 
         function openSituationDetail(id) {
             fetch(`/Home/GetSituacionDetalle/${id}`)
-                .then(response => response.text())
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.text();
+                })
                 .then(html => {
                     document.getElementById('modalBodyContent').innerHTML = html;
                     new bootstrap.Modal(document.getElementById('situationDetailModal')).show();
-                });
+                })
+                .catch(() => resqAviso('No se pudo abrir el detalle del caso.'));
+        }
+
+        // --- Acciones del modal de detalle (_SituacionDetalle) ---
+        // Estan aca y no en el parcial porque el parcial se carga con innerHTML,
+        // que no ejecuta scripts: definidas alla, los botones del modal no funcionaban.
+
+        function guardarResponsable(formularioId) {
+            const usuarioId = parseInt(document.getElementById('selectResponsable').value) || 0;
+            resqFetchJson('/Home/AsignarResponsable', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ formularioId, usuarioId })
+            })
+            .then(data => {
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('situationDetailModal')).hide();
+                    location.reload();
+                } else {
+                    resqAviso(data.message || 'No se pudo asignar el responsable.');
+                }
+            })
+            .catch(() => resqAviso('No se pudo asignar el responsable.'));
+        }
+
+        const TIPOS_PERMITIDOS = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.doc', '.docx'];
+        const TAMANO_MAXIMO = 5 * 1024 * 1024; // 5 MB
+
+        function subirAdjunto() {
+            const form = document.getElementById('formAdjunto');
+            const input = document.getElementById('inputAdjunto');
+            const msg = document.getElementById('adjuntoMsg');
+            const mostrar = (clase, texto) => {
+                msg.innerHTML = '';
+                const span = document.createElement('span');
+                span.className = clase;
+                span.textContent = texto;
+                msg.appendChild(span);
+            };
+
+            if (!input.files || input.files.length === 0) {
+                mostrar('text-danger', 'Seleccioná un archivo.');
+                return;
+            }
+
+            const archivo = input.files[0];
+            const ext = '.' + archivo.name.split('.').pop().toLowerCase();
+
+            if (!TIPOS_PERMITIDOS.includes(ext)) {
+                mostrar('text-danger', 'Tipo de archivo no permitido. Solo PDF, imágenes (JPG, PNG, GIF) y documentos Word.');
+                return;
+            }
+
+            if (archivo.size > TAMANO_MAXIMO) {
+                mostrar('text-danger', 'El archivo supera el tamaño máximo de 5 MB.');
+                return;
+            }
+
+            mostrar('text-muted', 'Subiendo...');
+            resqFetchJson('/Home/SubirAdjunto', { method: 'POST', body: new FormData(form) })
+                .then(res => {
+                    if (res.success) {
+                        mostrar('text-success', 'Archivo subido. Recargando...');
+                        setTimeout(() => location.reload(), 800);
+                    } else {
+                        mostrar('text-danger', res.message || 'No se pudo guardar el archivo.');
+                    }
+                })
+                .catch(() => mostrar('text-danger', 'No se pudo subir el archivo.'));
+        }
+
+        function eliminarAdjunto(adjuntoId, btn) {
+            if (!confirm('¿Eliminar este adjunto?')) return;
+            resqFetchJson('/Home/EliminarAdjunto', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(adjuntoId)
+            })
+            .then(res => {
+                if (res.success) {
+                    btn.closest('li').remove();
+                } else {
+                    resqAviso(res.message || 'No se pudo eliminar el adjunto.');
+                }
+            })
+            .catch(() => resqAviso('No se pudo eliminar el adjunto.'));
+        }
+
+        function verEnMapa() {
+            const calle = document.getElementById('situationStreet').value;
+            const altura = document.getElementById('situationNumber').value;
+            const codigoPostal = document.getElementById('situationPostalCode').value;
+
+            if (!calle || !altura) {
+                resqAviso('Este caso no tiene calle y altura cargadas.', 'warning');
+                return;
+            }
+
+            const cp = codigoPostal ? ` (${codigoPostal})` : '';
+            const direccion = `${calle} ${altura}${cp}, Moreno, Buenos Aires, Argentina`;
+            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`, '_blank');
         }
     </script>
 }

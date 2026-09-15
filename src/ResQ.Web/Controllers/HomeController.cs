@@ -125,7 +125,7 @@ public class HomeController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al cambiar estado");
-            return Json(new { success = false, message = ex.Message });
+            return Json(new { success = false, message = "No se pudo cambiar el estado del caso." });
         }
     }
 
@@ -165,7 +165,7 @@ public class HomeController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al asignar responsable");
-            return Json(new { success = false, message = ex.Message });
+            return Json(new { success = false, message = "No se pudo asignar el responsable." });
         }
     }
 
