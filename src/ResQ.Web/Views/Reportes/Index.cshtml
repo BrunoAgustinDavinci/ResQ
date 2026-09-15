@@ -21,16 +21,52 @@
                 }
             </p>
         </div>
-        <button class="btn btn-outline-custom d-flex align-items-center gap-2" type="button"
-                data-bs-toggle="collapse" data-bs-target="#panelFiltros"
-                aria-expanded="@(Model.Filtro.CantidadActivos > 0 ? "true" : "false")">
-            <span class="material-symbols-outlined" style="font-size:1.1rem;">filter_alt</span>
-            Filtros
-            @if (Model.Filtro.CantidadActivos > 0)
-            {
-                <span class="badge bg-primary rounded-pill">@Model.Filtro.CantidadActivos</span>
+        <div class="d-flex align-items-center gap-2">
+            @{
+                // Los filtros activos viajan en la URL de descarga para que el
+                // archivo contenga exactamente lo que se ve en pantalla.
+                var rutaFiltros = new Dictionary<string, string?>
+                {
+                    { "CriterioId", Model.Filtro.CriterioId?.ToString() },
+                    { "EntidadId", Model.Filtro.EntidadId?.ToString() },
+                    { "ResponsableId", Model.Filtro.ResponsableId?.ToString() },
+                    { "EstadoId", Model.Filtro.EstadoId?.ToString() },
+                    { "PrioridadId", Model.Filtro.PrioridadId?.ToString() },
+                    { "EdadMin", Model.Filtro.EdadMin?.ToString() },
+                    { "EdadMax", Model.Filtro.EdadMax?.ToString() },
+                    { "FechaDesde", Model.Filtro.FechaDesde?.ToString("yyyy-MM-dd") },
+                    { "FechaHasta", Model.Filtro.FechaHasta?.ToString("yyyy-MM-dd") },
+                    { "CodigoPostal", Model.Filtro.CodigoPostal }
+                };
+                var queryFiltros = string.Join("&", rutaFiltros
+                    .Where(p => !string.IsNullOrWhiteSpace(p.Value))
+                    .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}"));
+                var sufijo = string.IsNullOrEmpty(queryFiltros) ? "" : "?" + queryFiltros;
             }
-        </button>
+
+            <a href="@(Url.Action("ExportarExcel"))@sufijo"
+               class="btn btn-outline-custom d-flex align-items-center gap-2"
+               title="Descargar las estadísticas en Excel">
+                <span class="material-symbols-outlined" style="font-size:1.1rem;">table_view</span>
+                Excel
+            </a>
+            <a href="@(Url.Action("ExportarPdf"))@sufijo"
+               class="btn btn-outline-custom d-flex align-items-center gap-2"
+               title="Descargar las estadísticas en PDF">
+                <span class="material-symbols-outlined" style="font-size:1.1rem;">picture_as_pdf</span>
+                PDF
+            </a>
+            <button class="btn btn-outline-custom d-flex align-items-center gap-2" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#panelFiltros"
+                    aria-expanded="@(Model.Filtro.CantidadActivos > 0 ? "true" : "false")">
+                <span class="material-symbols-outlined" style="font-size:1.1rem;">filter_alt</span>
+                Filtros
+                @if (Model.Filtro.CantidadActivos > 0)
+                {
+                    <span class="badge bg-primary rounded-pill">@Model.Filtro.CantidadActivos</span>
+                }
+            </button>
+        </div>
     </div>
 
     <!-- Panel de filtros -->

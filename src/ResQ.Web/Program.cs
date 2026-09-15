@@ -21,6 +21,7 @@ builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<IFormularioService, FormularioService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
+builder.Services.AddScoped<IExportacionService, ExportacionService>();
 
 // Servicio de encriptación AES-256.
 // La clave nunca se guarda en appsettings.json porque ese archivo esta versionado.

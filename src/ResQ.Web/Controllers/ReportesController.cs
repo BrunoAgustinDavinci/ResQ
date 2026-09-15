@@ -11,10 +11,12 @@ namespace ResQ.Web.Controllers;
 public class ReportesController : Controller
 {
     private readonly IReporteService _reporteService;
+    private readonly IExportacionService _exportacionService;
 
-    public ReportesController(IReporteService reporteService)
+    public ReportesController(IReporteService reporteService, IExportacionService exportacionService)
     {
         _reporteService = reporteService;
+        _exportacionService = exportacionService;
     }
 
     private static readonly Dictionary<string, string> _coloresEstado = new()
@@ -57,6 +59,74 @@ public class ReportesController : Controller
         };
 
         return View(viewModel);
+    }
+
+    public async Task<IActionResult> ExportarExcel(ReportesFiltroViewModel filtro)
+    {
+        var (resultado, filtrosAplicados) = await PrepararExportacion(filtro);
+        var bytes = _exportacionService.GenerarExcel(resultado, filtrosAplicados);
+
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"ResQ-reporte-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
+    }
+
+    public async Task<IActionResult> ExportarPdf(ReportesFiltroViewModel filtro)
+    {
+        var (resultado, filtrosAplicados) = await PrepararExportacion(filtro);
+        var bytes = _exportacionService.GenerarPdf(resultado, filtrosAplicados);
+
+        return File(bytes, "application/pdf", $"ResQ-reporte-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
+    }
+
+    /// <summary>
+    /// Corre el mismo reporte que la pantalla y ademas traduce los ids de los
+    /// filtros a texto legible, para que el archivo deje constancia de sobre
+    /// que recorte de datos se generaron los numeros.
+    /// </summary>
+    private async Task<(ReporteResultadoDto, List<FiltroAplicadoDto>)> PrepararExportacion(
+        ReportesFiltroViewModel filtro)
+    {
+        var resultado = await _reporteService.GenerarAsync(filtro.ToDto());
+        var opciones = await _reporteService.GetOpcionesFiltroAsync();
+
+        var aplicados = new List<FiltroAplicadoDto>();
+
+        void Agregar(string campo, string? valor)
+        {
+            if (!string.IsNullOrWhiteSpace(valor))
+                aplicados.Add(new FiltroAplicadoDto { Campo = campo, Valor = valor });
+        }
+
+        static string? NombreDe(List<OpcionDto> opciones, int? id) =>
+            id.HasValue ? opciones.FirstOrDefault(o => o.Id == id.Value)?.Nombre : null;
+
+        Agregar("Criterio de evaluación", NombreDe(opciones.Criterios, filtro.CriterioId));
+        Agregar("Institución", NombreDe(opciones.Entidades, filtro.EntidadId));
+        Agregar("Responsable", NombreDe(opciones.Responsables, filtro.ResponsableId));
+        Agregar("Estado", NombreDe(opciones.Estados, filtro.EstadoId));
+        Agregar("Prioridad", NombreDe(opciones.Prioridades, filtro.PrioridadId));
+        Agregar("Zona (código postal)", filtro.CodigoPostal);
+
+        if (filtro.EdadMin.HasValue || filtro.EdadMax.HasValue)
+        {
+            Agregar("Edad", filtro.EdadMin.HasValue && filtro.EdadMax.HasValue
+                ? $"entre {filtro.EdadMin} y {filtro.EdadMax} años"
+                : filtro.EdadMin.HasValue
+                    ? $"desde {filtro.EdadMin} años"
+                    : $"hasta {filtro.EdadMax} años");
+        }
+
+        if (filtro.FechaDesde.HasValue || filtro.FechaHasta.HasValue)
+        {
+            var desde = filtro.FechaDesde?.ToString("dd/MM/yyyy");
+            var hasta = filtro.FechaHasta?.ToString("dd/MM/yyyy");
+            Agregar("Fecha de carga", desde is not null && hasta is not null
+                ? $"entre {desde} y {hasta}"
+                : desde is not null ? $"desde {desde}" : $"hasta {hasta}");
+        }
+
+        return (resultado, aplicados);
     }
 
     private static List<EstadisticaItemViewModel> MapearConteos(

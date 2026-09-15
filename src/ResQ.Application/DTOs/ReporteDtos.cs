@@ -74,3 +74,14 @@ public class OpcionDto
     public int Id { get; set; }
     public string Nombre { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// Un filtro activo, ya resuelto a texto legible (por ejemplo "Zona" / "1704"),
+/// para dejar constancia en el archivo exportado de sobre que recorte de datos
+/// se generaron los numeros.
+/// </summary>
+public class FiltroAplicadoDto
+{
+    public string Campo { get; set; } = string.Empty;
+    public string Valor { get; set; } = string.Empty;
+}
