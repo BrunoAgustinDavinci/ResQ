@@ -4,10 +4,142 @@
 }
 
 <div class="container-fluid p-4">
-    <div class="mb-4">
-        <h2 class="mb-1">Reportes y Estadísticas</h2>
-        <p class="text-muted mb-0">Resumen del estado actual de situaciones registradas.</p>
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="mb-1">Reportes y Estadísticas</h2>
+            <p class="text-muted mb-0">
+                @if (Model.Filtro.CantidadActivos > 0)
+                {
+                    <span>
+                        Mostrando <strong>@Model.TotalCasos</strong>
+                        @(Model.TotalCasos == 1 ? "caso que cumple" : "casos que cumplen") los filtros aplicados.
+                    </span>
+                }
+                else
+                {
+                    <span>Resumen del estado actual de situaciones registradas.</span>
+                }
+            </p>
+        </div>
+        <button class="btn btn-outline-custom d-flex align-items-center gap-2" type="button"
+                data-bs-toggle="collapse" data-bs-target="#panelFiltros"
+                aria-expanded="@(Model.Filtro.CantidadActivos > 0 ? "true" : "false")">
+            <span class="material-symbols-outlined" style="font-size:1.1rem;">filter_alt</span>
+            Filtros
+            @if (Model.Filtro.CantidadActivos > 0)
+            {
+                <span class="badge bg-primary rounded-pill">@Model.Filtro.CantidadActivos</span>
+            }
+        </button>
     </div>
+
+    <!-- Panel de filtros -->
+    <div class="collapse @(Model.Filtro.CantidadActivos > 0 ? "show" : "") mb-4" id="panelFiltros">
+        <form method="get" asp-action="Index" class="bg-white rounded-4 shadow-sm border p-4">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold small">Criterio de evaluación</label>
+                    <select name="CriterioId" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        @foreach (var c in Model.Opciones.Criterios)
+                        {
+                            <option value="@c.Id" selected="@(Model.Filtro.CriterioId == c.Id)">@c.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold small">Institución</label>
+                    <select name="EntidadId" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        @foreach (var e in Model.Opciones.Entidades)
+                        {
+                            <option value="@e.Id" selected="@(Model.Filtro.EntidadId == e.Id)">@e.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold small">Responsable</label>
+                    <select name="ResponsableId" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        @foreach (var r in Model.Opciones.Responsables)
+                        {
+                            <option value="@r.Id" selected="@(Model.Filtro.ResponsableId == r.Id)">@r.Nombre</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Estado</label>
+                    <select name="EstadoId" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        @foreach (var e in Model.Opciones.Estados)
+                        {
+                            <option value="@e.Id" selected="@(Model.Filtro.EstadoId == e.Id)">@e.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Prioridad</label>
+                    <select name="PrioridadId" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        @foreach (var p in Model.Opciones.Prioridades)
+                        {
+                            <option value="@p.Id" selected="@(Model.Filtro.PrioridadId == p.Id)">@p.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Zona (código postal)</label>
+                    <select name="CodigoPostal" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        @foreach (var z in Model.Opciones.Zonas)
+                        {
+                            <option value="@z" selected="@(Model.Filtro.CodigoPostal == z)">@z</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Edad (años)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="number" name="EdadMin" class="form-control" placeholder="Desde"
+                               min="0" max="18" value="@(Model.Filtro.EdadMin?.ToString())" />
+                        <input type="number" name="EdadMax" class="form-control" placeholder="Hasta"
+                               min="0" max="18" value="@(Model.Filtro.EdadMax?.ToString())" />
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Cargado desde</label>
+                    <input type="date" name="FechaDesde" class="form-control form-control-sm"
+                           value="@(Model.Filtro.FechaDesde?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small">Cargado hasta</label>
+                    <input type="date" name="FechaHasta" class="form-control form-control-sm"
+                           value="@(Model.Filtro.FechaHasta?.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="col-md-6 d-flex align-items-end justify-content-end gap-2">
+                    @if (Model.Filtro.CantidadActivos > 0)
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Limpiar filtros</a>
+                    }
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Aplicar filtros</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.Filtro.CantidadActivos > 0 && Model.TotalCasos == 0)
+    {
+        <div class="alert alert-warning d-flex align-items-center gap-2">
+            <span class="material-symbols-outlined">search_off</span>
+            <div>
+                Ningún caso coincide con los filtros aplicados.
+                <a asp-action="Index" class="alert-link">Limpiar filtros</a>
+            </div>
+        </div>
+    }
 
     <!-- Tarjetas de resumen -->
     <div class="row g-3 mb-4">
@@ -70,6 +202,10 @@
         <div class="col-md-6">
             <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
                 <h6 class="fw-bold mb-3">Distribución por Estado</h6>
+                @if (!Model.PorEstado.Any())
+                {
+                    <p class="text-muted small mb-0">Sin datos para mostrar.</p>
+                }
                 @foreach (var item in Model.PorEstado)
                 {
                     <div class="mb-3">
@@ -89,6 +225,10 @@
         <div class="col-md-6">
             <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
                 <h6 class="fw-bold mb-3">Distribución por Prioridad</h6>
+                @if (!Model.PorPrioridad.Any())
+                {
+                    <p class="text-muted small mb-0">Sin datos para mostrar.</p>
+                }
                 @foreach (var item in Model.PorPrioridad)
                 {
                     <div class="mb-3">
@@ -125,6 +265,12 @@
                                 <td class="small">@item.Nombre</td>
                                 <td class="small text-end fw-semibold">@item.Cantidad</td>
                                 <td class="small text-end text-muted">@item.Porcentaje%</td>
+                            </tr>
+                        }
+                        @if (!Model.PorResponsable.Any())
+                        {
+                            <tr>
+                                <td colspan="3" class="small text-muted text-center py-3">Sin datos para mostrar.</td>
                             </tr>
                         }
                     </tbody>
