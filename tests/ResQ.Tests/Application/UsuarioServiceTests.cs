@@ -125,6 +125,58 @@ public class UsuarioServiceTests
     }
 
     [Fact]
+    public async Task GetPaginadoAsync_devuelve_solo_la_pagina_pedida_y_el_total_completo()
+    {
+        using var context = TestDbContextFactory.Create();
+        // El Rol tiene que existir: GetPaginadoAsync hace Include(u => u.Rol) y el
+        // proveedor InMemory descarta las filas cuya FK requerida no resuelve.
+        context.Rol.Add(new Rol { Id = 1, Nombre = "Operador" });
+        for (var i = 1; i <= 25; i++)
+        {
+            context.Usuario.Add(new Usuario
+            {
+                Nombre = $"Usuario{i:D2}", Apellido = $"Apellido{i:D2}", Mail = $"u{i}@resq.org",
+                Contraseña = "hash", FechaDeIngreso = DateTime.Now, IdRol = 1
+            });
+        }
+        await context.SaveChangesAsync();
+        var sut = new UsuarioService(context);
+
+        var (primera, total) = await sut.GetPaginadoAsync(pagina: 1, tamanoPagina: 10);
+        var (tercera, _) = await sut.GetPaginadoAsync(pagina: 3, tamanoPagina: 10);
+
+        Assert.Equal(25, total);           // el total es de la tabla, no de la pagina
+        Assert.Equal(10, primera.Count);
+        Assert.Equal(5, tercera.Count);    // ultima pagina incompleta
+        Assert.Equal("Apellido01", primera[0].Apellido);
+        Assert.Equal("Apellido21", tercera[0].Apellido);
+    }
+
+    [Fact]
+    public async Task GetPaginadoAsync_con_una_pagina_fuera_de_rango_devuelve_vacio_sin_romper()
+    {
+        using var context = TestDbContextFactory.Create();
+        context.Rol.Add(new Rol { Id = 1, Nombre = "Operador" });
+        context.Usuario.Add(new Usuario
+        {
+            Nombre = "Solo", Apellido = "Uno", Mail = "solo@resq.org",
+            Contraseña = "hash", FechaDeIngreso = DateTime.Now, IdRol = 1
+        });
+        await context.SaveChangesAsync();
+        var sut = new UsuarioService(context);
+
+        // Control: la pagina 1 sí trae el usuario. Sin esto, el Empty de abajo
+        // podria pasar por el gotcha del Include y no por la paginacion.
+        var (pagina1, _) = await sut.GetPaginadoAsync(pagina: 1, tamanoPagina: 10);
+        Assert.Single(pagina1);
+
+        var (usuarios, total) = await sut.GetPaginadoAsync(pagina: 99, tamanoPagina: 10);
+
+        Assert.Empty(usuarios);
+        Assert.Equal(1, total);
+    }
+
+    [Fact]
     public async Task DeleteAsync_sin_actividad_registrada_elimina_al_usuario()
     {
         using var context = TestDbContextFactory.Create();

@@ -34,6 +34,24 @@ public class UsuarioService : IUsuarioService
         return usuarios.Select(MapToDto);
     }
 
+    public async Task<(List<UsuarioDto> Usuarios, int Total)> GetPaginadoAsync(int pagina, int tamanoPagina)
+    {
+        var query = _context.Usuario.Include(u => u.Rol);
+
+        // El COUNT y el Skip/Take van en la consulta: traer toda la tabla para
+        // despues descartar en memoria no escala y ademas obliga a materializar
+        // filas que nunca se muestran.
+        var total = await query.CountAsync();
+
+        var usuarios = await query
+            .OrderBy(u => u.Apellido).ThenBy(u => u.Nombre)
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina)
+            .ToListAsync();
+
+        return (usuarios.Select(MapToDto).ToList(), total);
+    }
+
     public async Task<UsuarioDto?> GetByEmailAsync(string email)
     {
         var usuario = await _context.Usuario

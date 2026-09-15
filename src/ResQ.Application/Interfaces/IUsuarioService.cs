@@ -6,6 +6,12 @@ public interface IUsuarioService
 {
     Task<UsuarioDto?> GetByIdAsync(int id);
     Task<IEnumerable<UsuarioDto>> GetAllAsync();
+
+    /// <summary>
+    /// Devuelve una pagina de usuarios junto con el total, paginando en la
+    /// consulta y no en memoria.
+    /// </summary>
+    Task<(List<UsuarioDto> Usuarios, int Total)> GetPaginadoAsync(int pagina, int tamanoPagina);
     Task<UsuarioDto?> GetByEmailAsync(string email);
     Task<UsuarioDto> CreateAsync(UsuarioDto usuarioDto, string password);
     Task UpdateAsync(UsuarioDto usuarioDto);

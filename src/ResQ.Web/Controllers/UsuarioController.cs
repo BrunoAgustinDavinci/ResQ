@@ -30,11 +30,10 @@ public class UsuarioController : Controller
 
     public async Task<IActionResult> Index(int page = 1)
     {
-        var todos = await _usuarioService.GetAllAsync();
-        var total = todos.Count();
-        var vm = todos
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
+        if (page < 1) page = 1;
+
+        var (usuarios, total) = await _usuarioService.GetPaginadoAsync(page, PageSize);
+        var vm = usuarios
             .Select(u => new UsuarioListViewModel
             {
                 Id = u.Id,
