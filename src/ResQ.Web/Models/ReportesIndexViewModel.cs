@@ -6,8 +6,8 @@ public class ReportesIndexViewModel
 {
     public int TotalCasos { get; set; }
     public int CasosCriticos { get; set; }
-    public int CasosTerminados { get; set; }
-    public int CasosEnProgreso { get; set; }
+    /// <summary>Una tarjeta por estado de la base, en su orden.</summary>
+    public List<EstadisticaItemViewModel> TarjetasEstado { get; set; } = new();
 
     public List<EstadisticaItemViewModel> PorEstado { get; set; } = new();
     public List<EstadisticaItemViewModel> PorPrioridad { get; set; } = new();

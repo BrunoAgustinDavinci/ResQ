@@ -56,6 +56,12 @@ public class HomeController : Controller
             if (responsableId.HasValue)
                 formularios = formularios.Where(f => f.IdUsuarioResponsable == responsableId.Value);
 
+            var estados = await _catalogoService.GetEstadosAsync();
+            var prioridades = await _catalogoService.GetPrioridadesAsync();
+            var usuarios = await _catalogoService.GetUsuariosAsync();
+
+            var colorPorPrioridad = prioridades.ToDictionary(p => p.Id, p => p.ColorBootstrap);
+
             // Se conserva el IdEstado junto a cada card para agruparlas por columna.
             var cards = formularios.Select(f => (
                 Card: new SituacionCardViewModel
@@ -65,15 +71,11 @@ public class HomeController : Controller
                     FechaCarga = f.FechaCarga,
                     NombreResponsable = f.NombreResponsable,
                     NombrePrioridad = f.NombrePrioridad ?? "Sin prioridad",
-                    ClasePrioridad = ObtenerClasePrioridad(f.NombrePrioridad),
+                    ClasePrioridad = ClaseBadge(colorPorPrioridad.GetValueOrDefault(f.IdPrioridad)),
                     TipoGrupo = f.TipoGrupo
                 },
                 EstadoId: f.IdEstado
             )).ToList();
-
-            var estados = await _catalogoService.GetEstadosAsync();
-            var prioridades = await _catalogoService.GetPrioridadesAsync();
-            var usuarios = await _catalogoService.GetUsuariosAsync();
 
             var viewModel = new HomeIndexViewModel
             {
@@ -81,9 +83,17 @@ public class HomeController : Controller
                 EstadoId = estadoId,
                 PrioridadId = prioridadId,
                 ResponsableId = responsableId,
+                // Columnas en el orden y con los colores definidos en la tabla Estado.
                 Columnas = estados
-                    .Select(e => CrearColumna(e.Id, e.Nombre,
-                        cards.Where(c => c.EstadoId == e.Id).Select(c => c.Card)))
+                    .Select(e => new KanbanColumnaViewModel
+                    {
+                        EstadoId = e.Id,
+                        Titulo = e.Nombre,
+                        Color = e.ColorHex,
+                        Badge = e.ColorBootstrap,
+                        EsEstadoFinal = e.EsFinal,
+                        Situaciones = cards.Where(c => c.EstadoId == e.Id).Select(c => c.Card).ToList()
+                    })
                     .ToList(),
                 Estados = estados.Select(e => new EstadoViewModel { Id = e.Id, Nombre = e.Nombre }).ToList(),
                 Prioridades = prioridades.Select(p => new PrioridadViewModel { Id = p.Id, Nombre = p.Nombre }).ToList(),
@@ -202,42 +212,15 @@ public class HomeController : Controller
         View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
 
     /// <summary>
-    /// Color y badge de cada columna del tablero, mapeados por nombre de estado.
-    /// Sigue acá y no en la base porque moverlo es DT-05 en el plan de
-    /// seguimiento, que requiere cambio de esquema. Es presentación pura, así
-    /// que la capa Web es el lugar correcto mientras siga hardcodeado.
+    /// Clases de Bootstrap para el badge de prioridad de una tarjeta, a partir del
+    /// color guardado en la tabla Prioridad. Antes se decidía por el nombre
+    /// ("crítico", "alto"...) y usaba clases propias del layout.
     /// </summary>
-    private static KanbanColumnaViewModel CrearColumna(
-        int estadoId, string estadoNombre, IEnumerable<SituacionCardViewModel> situaciones)
+    private static string ClaseBadge(string? colorBootstrap)
     {
-        var (color, badge, esFinal) = estadoNombre switch
-        {
-            "Sin Asignación" => ("#cbd5e1", "secondary", false),
-            "En Progreso"    => ("#4c8dff", "primary",   false),
-            "Demorado"       => ("#ba1a1a", "danger",    false),
-            "Terminado"      => ("#198754", "success",   true),
-            _                => ("#cbd5e1", "secondary", false)
-        };
-
-        return new KanbanColumnaViewModel
-        {
-            EstadoId = estadoId,
-            Titulo = estadoNombre,
-            Color = color,
-            Badge = badge,
-            EsEstadoFinal = esFinal,
-            Situaciones = situaciones.ToList()
-        };
+        var color = string.IsNullOrWhiteSpace(colorBootstrap) ? "secondary" : colorBootstrap;
+        return $"bg-{color}-subtle text-{color}-emphasis";
     }
-
-    private static string ObtenerClasePrioridad(string? prioridad) => prioridad?.ToLower() switch
-    {
-        "crítico" => "badge-alta",
-        "alto"    => "badge-alta",
-        "medio"   => "badge-media",
-        "bajo"    => "badge-baja",
-        _         => "badge-media"
-    };
 }
 
 public class CambiarEstadoRequest

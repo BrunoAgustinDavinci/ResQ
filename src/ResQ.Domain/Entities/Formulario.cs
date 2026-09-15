@@ -20,13 +20,6 @@ public class Formulario : BaseEntity
     public string Altura { get; set; } = string.Empty;
     public string CodigoPostal { get; set; } = string.Empty;
 
-    // Datos de la entidad
-    public string NombreEntidad { get; set; } = string.Empty;
-    public string Identidad { get; set; } = string.Empty;
-    public string DireccionEntidad { get; set; } = string.Empty;
-    public string TelefonoEntidad { get; set; } = string.Empty;
-    public string MailEntidad { get; set; } = string.Empty;
-
     // Información adicional
     public string? MesaArticulacion { get; set; }
     public string? Comentarios { get; set; }

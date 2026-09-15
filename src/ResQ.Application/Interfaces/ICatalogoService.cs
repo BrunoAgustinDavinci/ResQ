@@ -9,8 +9,12 @@ namespace ResQ.Application.Interfaces;
 /// </summary>
 public interface ICatalogoService
 {
-    Task<List<OpcionDto>> GetEstadosAsync();
-    Task<List<OpcionDto>> GetPrioridadesAsync();
+    /// <summary>Estados en el orden en que se muestran las columnas del tablero.</summary>
+    Task<List<EstadoDto>> GetEstadosAsync();
+
+    /// <summary>Prioridades de la más urgente a la menos urgente.</summary>
+    Task<List<PrioridadDto>> GetPrioridadesAsync();
+
     Task<List<OpcionDto>> GetEntidadesAsync(bool soloNoGenericas = true);
 
     /// <summary>Usuarios en formato id + nombre completo, para asignar responsables.</summary>
@@ -19,8 +23,8 @@ public interface ICatalogoService
     Task<List<GrupoConCriteriosDto>> GetGruposConCriteriosAsync();
 
     /// <summary>
-    /// Estado con el que nace un caso nuevo. Devuelve null si no existe, para
-    /// que el llamador decida qué informar en lugar de fallar acá.
+    /// Estado marcado como inicial, con el que nace un caso nuevo. Devuelve null
+    /// si ninguno está marcado, para que el llamador decida qué informar.
     /// </summary>
     Task<OpcionDto?> GetEstadoInicialAsync();
 }
@@ -30,4 +34,24 @@ public class GrupoConCriteriosDto
     public int Id { get; set; }
     public string Nombre { get; set; } = string.Empty;
     public List<OpcionDto> Criterios { get; set; } = new();
+}
+
+public class EstadoDto
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public int Orden { get; set; }
+    public string ColorHex { get; set; } = "#cbd5e1";
+    public string ColorBootstrap { get; set; } = "secondary";
+    public bool EsInicial { get; set; }
+    public bool EsFinal { get; set; }
+}
+
+public class PrioridadDto
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public int Orden { get; set; }
+    public string ColorBootstrap { get; set; } = "secondary";
+    public bool EsCritica { get; set; }
 }

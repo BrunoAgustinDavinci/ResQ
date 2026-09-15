@@ -177,9 +177,9 @@
         </div>
     }
 
-    <!-- Tarjetas de resumen -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
+    <!-- Tarjetas de resumen: total, críticos y una por cada estado de la base -->
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+        <div class="col">
             <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
                 <div class="d-flex align-items-center gap-3">
                     <div class="rounded-3 p-2" style="background:#eef2ff;">
@@ -192,7 +192,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col">
             <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
                 <div class="d-flex align-items-center gap-3">
                     <div class="rounded-3 p-2" style="background:#fff0f0;">
@@ -205,32 +205,22 @@
                 </div>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
-            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-3 p-2" style="background:#edfff4;">
-                        <span class="material-symbols-outlined" style="color:#198754;">check_circle</span>
-                    </div>
-                    <div>
-                        <div class="fw-bold fs-4">@Model.CasosTerminados</div>
-                        <div class="text-muted small">Terminados</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-3 p-2" style="background:#eef2ff;">
-                        <span class="material-symbols-outlined" style="color:#4c8dff;">autorenew</span>
-                    </div>
-                    <div>
-                        <div class="fw-bold fs-4">@Model.CasosEnProgreso</div>
-                        <div class="text-muted small">En progreso</div>
+        @foreach (var estado in Model.TarjetasEstado)
+        {
+            <div class="col">
+                <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 p-2 bg-@estado.Color-subtle">
+                            <span class="material-symbols-outlined text-@estado.Color">label</span>
+                        </div>
+                        <div>
+                            <div class="fw-bold fs-4">@estado.Cantidad</div>
+                            <div class="text-muted small">@estado.Nombre</div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        }
     </div>
 
     <div class="row g-3 mb-4">

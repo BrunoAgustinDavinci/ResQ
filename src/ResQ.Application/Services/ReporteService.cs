@@ -15,6 +15,10 @@ namespace ResQ.Application.Services;
 /// encriptada con AES en la capa de aplicacion y SQL Server no puede
 /// compararla. Ese se aplica despues de materializar, desencriptando cada
 /// valor. Ver CRIT-02 en PLAN-DE-SEGUIMIENTO.txt.
+///
+/// Las metricas (criticos, terminados, en curso) y los colores salen de los
+/// atributos de Estado y Prioridad en la base, no de sus nombres: renombrar un
+/// estado ya no altera los numeros ni los colores del reporte.
 /// </summary>
 public class ReporteService : IReporteService
 {
@@ -35,20 +39,36 @@ public class ReporteService : IReporteService
     {
         var formularios = await AplicarFiltrosAsync(filtro);
 
-        var total = formularios.Count;
+        // Todos los estados de la base, no solo los que tienen casos: una tarjeta
+        // en cero también informa ("no hay demorados").
+        var estados = await _context.Estado
+            .OrderBy(e => e.Orden).ThenBy(e => e.Id)
+            .ToListAsync();
 
         return new ReporteResultadoDto
         {
-            TotalCasos = total,
-            CasosCriticos = formularios.Count(f => f.Prioridad?.Nombre == "Crítico"),
-            CasosTerminados = formularios.Count(f => f.Estado?.Nombre == "Terminado"),
-            CasosEnProgreso = formularios.Count(f => f.Estado?.Nombre == "En Progreso"),
+            TotalCasos = formularios.Count,
+            CasosCriticos = formularios.Count(f => f.Prioridad?.EsCritica == true),
+            CasosPorEstado = estados
+                .Select(e => new ConteoDto
+                {
+                    Nombre = e.Nombre,
+                    Cantidad = formularios.Count(f => f.IdEstado == e.Id),
+                    Color = e.ColorBootstrap
+                })
+                .ToList(),
 
-            PorEstado = Agrupar(formularios, f => f.Estado?.Nombre ?? SinEstado),
-            PorPrioridad = Agrupar(formularios, f => f.Prioridad?.Nombre ?? SinPrioridad),
-            PorResponsable = Agrupar(formularios, f => f.UsuarioResponsable != null
-                ? $"{f.UsuarioResponsable.Nombre} {f.UsuarioResponsable.Apellido}"
-                : SinAsignar),
+            PorEstado = Agrupar(formularios,
+                f => f.Estado?.Nombre ?? SinEstado,
+                f => f.Estado?.ColorBootstrap),
+            PorPrioridad = Agrupar(formularios,
+                f => f.Prioridad?.Nombre ?? SinPrioridad,
+                f => f.Prioridad?.ColorBootstrap),
+            PorResponsable = Agrupar(formularios,
+                f => f.UsuarioResponsable != null
+                    ? $"{f.UsuarioResponsable.Nombre} {f.UsuarioResponsable.Apellido}"
+                    : SinAsignar,
+                _ => null),
             PorMes = AgruparPorMes(formularios)
         };
     }
@@ -73,10 +93,12 @@ public class ReporteService : IReporteService
                 .ToListAsync(),
 
             Estados = await _context.Estado
+                .OrderBy(e => e.Orden).ThenBy(e => e.Id)
                 .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
                 .ToListAsync(),
 
             Prioridades = await _context.Prioridad
+                .OrderBy(p => p.Orden).ThenBy(p => p.Id)
                 .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
                 .ToListAsync()
         };
@@ -91,7 +113,7 @@ public class ReporteService : IReporteService
         opciones.Zonas = codigosCrudos
             .Select(c => _enc.Decrypt(c))
             .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Select(c => c!.Trim())
+            .Select(c => c.Trim())
             .Distinct()
             .OrderBy(c => c)
             .ToList();
@@ -157,10 +179,16 @@ public class ReporteService : IReporteService
         return resultado;
     }
 
-    private static List<ConteoDto> Agrupar(List<Formulario> formularios, Func<Formulario, string> clave) =>
+    private static List<ConteoDto> Agrupar(
+        List<Formulario> formularios, Func<Formulario, string> clave, Func<Formulario, string?> color) =>
         formularios
             .GroupBy(clave)
-            .Select(g => new ConteoDto { Nombre = g.Key, Cantidad = g.Count() })
+            .Select(g => new ConteoDto
+            {
+                Nombre = g.Key,
+                Cantidad = g.Count(),
+                Color = color(g.First())
+            })
             .OrderByDescending(x => x.Cantidad)
             .ToList();
 

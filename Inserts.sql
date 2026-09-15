@@ -15,20 +15,20 @@ SET IDENTITY_INSERT Rol OFF;
 
 -- Estados de las situaciones
 SET IDENTITY_INSERT Estado ON;
-INSERT INTO Estado (Id, Nombre) VALUES 
-(1, 'Sin Asignación'),
-(2, 'En Progreso'),
-(3, 'Demorado'),
-(4, 'Terminado');
+INSERT INTO Estado (Id, Nombre, Orden, ColorHex, ColorBootstrap, EsInicial, EsFinal) VALUES
+(1, 'Sin Asignación', 1, '#cbd5e1', 'secondary', 1, 0),
+(2, 'En Progreso',    2, '#4c8dff', 'primary',   0, 0),
+(3, 'Demorado',       3, '#ba1a1a', 'danger',    0, 0),
+(4, 'Terminado',      4, '#198754', 'success',   0, 1);
 SET IDENTITY_INSERT Estado OFF;
 
 -- Prioridades
 SET IDENTITY_INSERT Prioridad ON;
-INSERT INTO Prioridad (Id, Nombre, Descripcion) VALUES 
-(1, 'Crítico', 'Requiere atención inmediata - Riesgo grave para el menor'),
-(2, 'Alto', 'Situación urgente que requiere intervención rápida'),
-(3, 'Medio', 'Caso que requiere seguimiento regular'),
-(4, 'Bajo', 'Situación de seguimiento preventivo');
+INSERT INTO Prioridad (Id, Nombre, Descripcion, Orden, ColorBootstrap, EsCritica) VALUES
+(1, 'Crítico', 'Requiere atención inmediata - Riesgo grave para el menor', 1, 'danger',    1),
+(2, 'Alto',    'Situación urgente que requiere intervención rápida',      2, 'warning',   0),
+(3, 'Medio',   'Caso que requiere seguimiento regular',                   3, 'info',      0),
+(4, 'Bajo',    'Situación de seguimiento preventivo',                     4, 'secondary', 0);
 SET IDENTITY_INSERT Prioridad OFF;
 
 -- Entidades (organizaciones que reportan casos)
@@ -141,14 +141,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     1, 'Carlos Gómez', 'cgomez@gmail.com', '011-6734-2210',
     'Sofía Gómez', '45123678', '2015-07-22', 10,
     'Rivadavia', '345', '1704',
-    'Escuela Primaria N° 5', 'Educativa', 'Av. San Martín 1250', '011-4523-7890', 'ep5@edu.ar',
     'Mesa Zonal Oeste', 'Niña con ausentismo reiterado. Docente detectó signos de negligencia en cuidados básicos.',
     '2026-03-15 09:30:00',
     1, 1, 1, 2
@@ -159,14 +157,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     2, 'Dra. Mónica Ruiz', 'mruiz@hospital.ar', '011-4589-0000',
     'Mateo Fernández', '46234567', '2016-03-10', 9,
     'San Martín', '1520', '1708',
-    'Hospital Municipal de Moreno', 'Salud', 'Av. Libertador 3400', '011-4589-0000', 'hospital@moreno.gob.ar',
     NULL, 'Menor ingresado por desnutrición severa. Familia en situación de calle.',
     '2026-03-18 14:20:00',
     3, 1, 1, 1
@@ -177,14 +173,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     3, 'Prof. Roberto Sánchez', 'rsanchez@es12.ar', '011-4567-1234',
     'Valentina Morales', '44567890', '2012-11-05', 13,
     'Moreno', '890', '1744',
-    'Escuela Secundaria N° 12', 'Educativa', 'Calle Rivadavia 890', '011-4567-1234', 'es12@edu.ar',
     'Mesa Zonal Norte', 'Adolescente con problemática de conducta. Antecedentes de violencia familiar.',
     '2026-03-19 10:15:00',
     2, 1, 2, 3
@@ -195,14 +189,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     4, 'Lic. Patricia Rojas', 'projas@dessocial.ar', '011-4523-6000',
     'Lucas Ramírez', '45890123', '2014-05-18', 11,
     'Brown', '456', '1702',
-    'Desarrollo Social Municipal', 'Social', 'Av. del Libertador 500', '011-4523-6000', 'dessocial@moreno.gob.ar',
     'Mesa Central', 'Familia derivada por situación de violencia de género. Seguimiento en curso.',
     '2026-03-10 11:00:00',
     7, 2, 2, 2
@@ -213,14 +205,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     5, 'Dra. Ana Silva', 'asilva@cs8.ar', '011-4534-5678',
     'Camila Torres', '46123456', '2017-08-22', 8,
     'Mitre', '789', '1706',
-    'Centro de Salud N° 8', 'Salud', 'Calle Mitre 234', '011-4534-5678', 'cs8@moreno.gob.ar',
     NULL, 'Menor sin controles de salud. Falta de vacunación.',
     '2026-03-12 15:45:00',
     5, 2, 3, 3
@@ -231,14 +221,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     6, 'Of. Comisario López', 'clopez@policia.ar', '011-4523-9999',
     'Thiago Benítez', '45678901', '2013-01-30', 13,
     'Sarmiento', '234', '1710',
-    'Comisaría 1ra de Moreno', 'Policial', 'Calle Brown 567', '011-4523-9999', 'comisaria1@policia.ar',
     'Mesa Zonal Sur', 'Menor encontrado en situación de calle. Pendiente contacto con familiares.',
     '2026-03-05 16:30:00',
     4, 3, 3, 2
@@ -249,14 +237,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     7, 'Juez Martín Díaz', 'mdiaz@judicial.ar', '011-4598-7777',
     'Abril Castillo', '44234567', '2011-09-12', 14,
     'Belgrano', '567', '1712',
-    'Juzgado de Familia N° 2', 'Judicial', 'Av. Constitución 1890', '011-4598-7777', 'juzgado2@judicial.ar',
     'Mesa Central', 'Caso derivado por juzgado. Aguarda informe técnico.',
     '2026-02-28 09:00:00',
     6, 3, 4, 3
@@ -267,14 +253,12 @@ INSERT INTO Formulario (
     Id, NombreSolicitante, MailSolicitante, TelefonoSolicitante,
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
-    NombreEntidad, Identidad, DireccionEntidad, TelefonoEntidad, MailEntidad,
     MesaArticulacion, Comentarios, FechaCarga,
     EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
 ) VALUES (
     8, 'Prof. Andrea Paz', 'apaz@ep5.ar', '011-4523-7890',
     'Nicolás Vargas', '46345678', '2016-04-15', 9,
     'Libertad', '123', '1704',
-    'Escuela Primaria N° 5', 'Educativa', 'Av. San Martín 1250', '011-4523-7890', 'ep5@edu.ar',
     NULL, 'Seguimiento preventivo. Caso cerrado exitosamente tras articulación familiar.',
     '2026-02-20 10:30:00',
     1, 4, 2, 4

@@ -289,7 +289,9 @@ public class FormularioController : Controller
         return new DatosMaestrosDto
         {
             Entidades = await _catalogoService.GetEntidadesAsync(),
-            Prioridades = await _catalogoService.GetPrioridadesAsync(),
+            Prioridades = (await _catalogoService.GetPrioridadesAsync())
+                .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
+                .ToList(),
 
             // El area es un valor de texto en el formulario, no una tabla. Se reusa
             // la misma lista que alimenta el desplegable para que plantilla y

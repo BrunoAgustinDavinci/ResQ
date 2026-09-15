@@ -84,13 +84,7 @@ public class ExportacionService : IExportacionService
         hoja.Cell(fila, 1).Style.Font.SetBold();
         fila++;
 
-        foreach (var (etiqueta, valor) in new[]
-                 {
-                     ("Total de casos", resultado.TotalCasos),
-                     ("Casos críticos", resultado.CasosCriticos),
-                     ("Terminados", resultado.CasosTerminados),
-                     ("En progreso", resultado.CasosEnProgreso)
-                 })
+        foreach (var (etiqueta, valor) in TotalesParaMostrar(resultado))
         {
             hoja.Cell(fila, 1).Value = etiqueta;
             hoja.Cell(fila, 2).Value = valor;
@@ -237,13 +231,7 @@ public class ExportacionService : IExportacionService
     {
         contenedor.Row(fila =>
         {
-            foreach (var (etiqueta, valor) in new[]
-                     {
-                         ("Total de casos", resultado.TotalCasos),
-                         ("Críticos", resultado.CasosCriticos),
-                         ("Terminados", resultado.CasosTerminados),
-                         ("En progreso", resultado.CasosEnProgreso)
-                     })
+            foreach (var (etiqueta, valor) in TotalesParaMostrar(resultado))
             {
                 fila.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten2)
                     .Padding(8).Column(col =>
@@ -340,6 +328,19 @@ public class ExportacionService : IExportacionService
         contenedor.BorderBottom(1).BorderColor(Colors.Grey.Lighten3)
             .PaddingVertical(4).PaddingHorizontal(6)
             .DefaultTextStyle(x => x.FontSize(9));
+
+    /// <summary>
+    /// Totales del encabezado: total, criticos y la cantidad en cada estado tal
+    /// como esta definido en la base. Excel y PDF usan la misma lista para que
+    /// los dos archivos muestren exactamente lo mismo que la pantalla.
+    /// </summary>
+    private static IEnumerable<(string Etiqueta, int Valor)> TotalesParaMostrar(ReporteResultadoDto resultado)
+    {
+        yield return ("Total de casos", resultado.TotalCasos);
+        yield return ("Casos críticos", resultado.CasosCriticos);
+        foreach (var estado in resultado.CasosPorEstado)
+            yield return (estado.Nombre, estado.Cantidad);
+    }
 
     private static string NombreMes(ConteoMesDto mes) =>
         new DateTime(mes.Anio, mes.Mes, 1).ToString("MMMM yyyy", Cultura);

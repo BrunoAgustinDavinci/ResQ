@@ -12,8 +12,13 @@ public class ExportacionServiceTests
     {
         TotalCasos = 8,
         CasosCriticos = 1,
-        CasosTerminados = 1,
-        CasosEnProgreso = 2,
+        CasosPorEstado = new()
+        {
+            new ConteoDto { Nombre = "Sin Asignación", Cantidad = 3, Color = "secondary" },
+            new ConteoDto { Nombre = "En Progreso", Cantidad = 2, Color = "primary" },
+            new ConteoDto { Nombre = "Demorado", Cantidad = 2, Color = "danger" },
+            new ConteoDto { Nombre = "Terminado", Cantidad = 1, Color = "success" }
+        },
         PorEstado = new()
         {
             new ConteoDto { Nombre = "Sin Asignación", Cantidad = 3 },

@@ -19,22 +19,6 @@ public class ReportesController : Controller
         _exportacionService = exportacionService;
     }
 
-    private static readonly Dictionary<string, string> _coloresEstado = new()
-    {
-        { "Sin Asignación", "secondary" },
-        { "En Progreso",    "primary" },
-        { "Demorado",       "danger" },
-        { "Terminado",      "success" }
-    };
-
-    private static readonly Dictionary<string, string> _coloresPrioridad = new()
-    {
-        { "Crítico", "danger" },
-        { "Alto",    "warning" },
-        { "Medio",   "info" },
-        { "Bajo",    "secondary" }
-    };
-
     public async Task<IActionResult> Index(ReportesFiltroViewModel filtro)
     {
         var resultado = await _reporteService.GenerarAsync(filtro.ToDto());
@@ -44,11 +28,11 @@ public class ReportesController : Controller
         {
             TotalCasos = resultado.TotalCasos,
             CasosCriticos = resultado.CasosCriticos,
-            CasosTerminados = resultado.CasosTerminados,
-            CasosEnProgreso = resultado.CasosEnProgreso,
-            PorEstado = MapearConteos(resultado.PorEstado, resultado.TotalCasos, _coloresEstado),
-            PorPrioridad = MapearConteos(resultado.PorPrioridad, resultado.TotalCasos, _coloresPrioridad),
-            PorResponsable = MapearConteos(resultado.PorResponsable, resultado.TotalCasos, null),
+            TarjetasEstado = MapearConteos(resultado.CasosPorEstado, resultado.TotalCasos),
+            // Los colores vienen de Estado/Prioridad en la base (DT-05).
+            PorEstado = MapearConteos(resultado.PorEstado, resultado.TotalCasos),
+            PorPrioridad = MapearConteos(resultado.PorPrioridad, resultado.TotalCasos),
+            PorResponsable = MapearConteos(resultado.PorResponsable, resultado.TotalCasos),
             PorMes = resultado.PorMes.Select(m => new EstadisticaMesViewModel
             {
                 Mes = new DateTime(m.Anio, m.Mes, 1).ToString("MMM yyyy", new CultureInfo("es-AR")),
@@ -129,13 +113,12 @@ public class ReportesController : Controller
         return (resultado, aplicados);
     }
 
-    private static List<EstadisticaItemViewModel> MapearConteos(
-        List<ConteoDto> conteos, int total, Dictionary<string, string>? colores) =>
+    private static List<EstadisticaItemViewModel> MapearConteos(List<ConteoDto> conteos, int total) =>
         conteos.Select(c => new EstadisticaItemViewModel
         {
             Nombre = c.Nombre,
             Cantidad = c.Cantidad,
             Porcentaje = total > 0 ? Math.Round((double)c.Cantidad / total * 100, 1) : 0,
-            Color = colores is null ? "primary" : colores.GetValueOrDefault(c.Nombre, "secondary")
+            Color = c.Color ?? "primary"
         }).ToList();
 }

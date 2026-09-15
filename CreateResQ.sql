@@ -38,6 +38,14 @@ BEGIN
     CREATE TABLE [dbo].[Estado](
         [Id] [int] IDENTITY(1,1) NOT NULL,
         [Nombre] [nvarchar](50) NOT NULL,
+        -- Orden de las columnas del tablero y colores de presentacion. Antes estaban
+        -- hardcodeados por nombre en los controllers: renombrar un estado rompia los colores.
+        [Orden] [int] NOT NULL DEFAULT 0,
+        [ColorHex] [nvarchar](7) NOT NULL DEFAULT '#cbd5e1',
+        [ColorBootstrap] [nvarchar](20) NOT NULL DEFAULT 'secondary',
+        -- Semantica: con que estado nace un caso y cual lo da por cerrado.
+        [EsInicial] [bit] NOT NULL DEFAULT 0,
+        [EsFinal] [bit] NOT NULL DEFAULT 0,
         CONSTRAINT [PK_Estado] PRIMARY KEY CLUSTERED ([Id] ASC)
     );
 END
@@ -50,6 +58,10 @@ BEGIN
         [Id] [int] IDENTITY(1,1) NOT NULL,
         [Nombre] [nvarchar](50) NOT NULL,
         [Descripcion] [nvarchar](255) NOT NULL,
+        [Orden] [int] NOT NULL DEFAULT 0,
+        [ColorBootstrap] [nvarchar](20) NOT NULL DEFAULT 'secondary',
+        -- Marca las prioridades que cuentan como criticas en los reportes.
+        [EsCritica] [bit] NOT NULL DEFAULT 0,
         CONSTRAINT [PK_Prioridad] PRIMARY KEY CLUSTERED ([Id] ASC)
     );
 END
@@ -175,11 +187,6 @@ BEGIN
         [Calle] [nvarchar](max) NULL,
         [Altura] [nvarchar](max) NOT NULL,
         [CodigoPostal] [nvarchar](max) NOT NULL,
-        [NombreEntidad] [nvarchar](100) NOT NULL,
-        [Identidad] [nvarchar](50) NOT NULL,
-        [DireccionEntidad] [nvarchar](100) NOT NULL,
-        [TelefonoEntidad] [nvarchar](20) NOT NULL,
-        [MailEntidad] [nvarchar](100) NOT NULL,
         [MesaArticulacion] [nvarchar](100) NULL,
         [Comentarios] [nvarchar](max) NULL,
         [FechaCarga] [datetime] NOT NULL DEFAULT GETDATE(),

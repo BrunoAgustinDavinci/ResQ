@@ -9,26 +9,37 @@ public class CatalogoService : ICatalogoService
 {
     private readonly ResQDbContext _context;
 
-    /// <summary>
-    /// Nombre del estado inicial. Sigue siendo una constante y no una columna
-    /// de la tabla: convertirlo en configurable es parte de DT-05 en el plan de
-    /// seguimiento, que implica cambio de esquema.
-    /// </summary>
-    private const string NombreEstadoInicial = "Sin Asignación";
-
     public CatalogoService(ResQDbContext context)
     {
         _context = context;
     }
 
-    public async Task<List<OpcionDto>> GetEstadosAsync() =>
+    public async Task<List<EstadoDto>> GetEstadosAsync() =>
         await _context.Estado
-            .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
+            .OrderBy(e => e.Orden).ThenBy(e => e.Id)
+            .Select(e => new EstadoDto
+            {
+                Id = e.Id,
+                Nombre = e.Nombre,
+                Orden = e.Orden,
+                ColorHex = e.ColorHex,
+                ColorBootstrap = e.ColorBootstrap,
+                EsInicial = e.EsInicial,
+                EsFinal = e.EsFinal
+            })
             .ToListAsync();
 
-    public async Task<List<OpcionDto>> GetPrioridadesAsync() =>
+    public async Task<List<PrioridadDto>> GetPrioridadesAsync() =>
         await _context.Prioridad
-            .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
+            .OrderBy(p => p.Orden).ThenBy(p => p.Id)
+            .Select(p => new PrioridadDto
+            {
+                Id = p.Id,
+                Nombre = p.Nombre,
+                Orden = p.Orden,
+                ColorBootstrap = p.ColorBootstrap,
+                EsCritica = p.EsCritica
+            })
             .ToListAsync();
 
     public async Task<List<OpcionDto>> GetEntidadesAsync(bool soloNoGenericas = true)
@@ -63,8 +74,12 @@ public class CatalogoService : ICatalogoService
 
     public async Task<OpcionDto?> GetEstadoInicialAsync()
     {
+        // Antes se buscaba por el nombre "Sin Asignación": renombrar el estado
+        // desde la base dejaba al sistema sin poder dar de alta casos.
         var estado = await _context.Estado
-            .FirstOrDefaultAsync(e => e.Nombre == NombreEstadoInicial);
+            .Where(e => e.EsInicial)
+            .OrderBy(e => e.Orden)
+            .FirstOrDefaultAsync();
 
         return estado is null ? null : new OpcionDto { Id = estado.Id, Nombre = estado.Nombre };
     }

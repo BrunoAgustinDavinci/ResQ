@@ -6,6 +6,21 @@ public class Estado : BaseEntity
 {
     public string Nombre { get; set; } = string.Empty;
 
+    /// <summary>Posición de la columna en el tablero, de izquierda a derecha.</summary>
+    public int Orden { get; set; }
+
+    /// <summary>Color de acento de la columna y las tarjetas (ej. "#4c8dff").</summary>
+    public string ColorHex { get; set; } = "#cbd5e1";
+
+    /// <summary>Variante de Bootstrap para badges y barras (ej. "primary", "danger").</summary>
+    public string ColorBootstrap { get; set; } = "secondary";
+
+    /// <summary>Estado con el que nace un caso nuevo. Debería haber exactamente uno.</summary>
+    public bool EsInicial { get; set; }
+
+    /// <summary>Estado que da el caso por cerrado.</summary>
+    public bool EsFinal { get; set; }
+
     // Navegación
     public virtual ICollection<Formulario> Formularios { get; set; } = new List<Formulario>();
 }

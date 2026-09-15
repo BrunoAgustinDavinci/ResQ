@@ -20,10 +20,10 @@ public class ReporteServiceTests
     private static async Task<(int estadoId, int estado2Id, int prioridadId, int prioridad2Id,
         int usuarioId, int usuario2Id, int entidadId, int entidad2Id)> SembrarMaestros(ResQDbContext context)
     {
-        var estado = new Estado { Nombre = "Sin Asignación" };
-        var estado2 = new Estado { Nombre = "Terminado" };
-        var prioridad = new Prioridad { Nombre = "Crítico", Descripcion = "-" };
-        var prioridad2 = new Prioridad { Nombre = "Bajo", Descripcion = "-" };
+        var estado = new Estado { Nombre = "Sin Asignación", EsInicial = true, ColorBootstrap = "secondary" };
+        var estado2 = new Estado { Nombre = "Terminado", EsFinal = true, ColorBootstrap = "success" };
+        var prioridad = new Prioridad { Nombre = "Crítico", Descripcion = "-", EsCritica = true, ColorBootstrap = "danger" };
+        var prioridad2 = new Prioridad { Nombre = "Bajo", Descripcion = "-", ColorBootstrap = "secondary" };
         var usuario = new Usuario
         {
             Nombre = "María", Apellido = "González", Mail = "m@resq.org",
@@ -245,10 +245,65 @@ public class ReporteServiceTests
 
         Assert.Equal(2, resultado.TotalCasos);
         Assert.Equal(0, resultado.CasosCriticos);   // el critico quedo fuera del filtro
-        Assert.Equal(2, resultado.CasosTerminados);
+        Assert.Equal(2, resultado.CasosPorEstado.Single(c => c.Nombre == "Terminado").Cantidad);
+        Assert.Equal(0, resultado.CasosPorEstado.Single(c => c.Nombre == "Sin Asignación").Cantidad);
         Assert.Single(resultado.PorEstado);
         Assert.Equal("Terminado", resultado.PorEstado[0].Nombre);
         Assert.Equal("Juan Pérez", resultado.PorResponsable[0].Nombre);
+    }
+
+    [Fact]
+    public async Task Las_metricas_dependen_de_las_marcas_y_no_de_los_nombres()
+    {
+        // Regresion de DT-05: antes CasosCriticos buscaba la prioridad "Crítico"
+        // y CasosTerminados el estado "Terminado" por nombre. Renombrarlos desde
+        // la base ponia los contadores en cero sin ningun aviso.
+        using var context = TestDbContextFactory.Create();
+        var enc = CrearEnc();
+        var abierto = new Estado { Nombre = "Otro nombre para el inicial", EsInicial = true };
+        var enCurso = new Estado { Nombre = "Esperando informe" };
+        var cerrado = new Estado { Nombre = "Archivado", EsFinal = true };
+        var urgente = new Prioridad { Nombre = "Urgentísimo", Descripcion = "-", EsCritica = true };
+        var normal = new Prioridad { Nombre = "Normal", Descripcion = "-" };
+        var usuario = new Usuario
+        {
+            Nombre = "A", Apellido = "B", Mail = "a@b.org", Contraseña = "h", FechaDeIngreso = DateTime.Now, IdRol = 1
+        };
+        var entidad = new Entidad { Nombre = "E" };
+        context.AddRange(abierto, enCurso, cerrado, urgente, normal, usuario, entidad);
+        await context.SaveChangesAsync();
+
+        context.Formulario.AddRange(
+            CrearFormulario(enc, abierto.Id, urgente.Id, usuario.Id, entidad.Id, "1704"),
+            CrearFormulario(enc, enCurso.Id, normal.Id, usuario.Id, entidad.Id, "1704"),
+            CrearFormulario(enc, enCurso.Id, normal.Id, usuario.Id, entidad.Id, "1704"),
+            CrearFormulario(enc, cerrado.Id, urgente.Id, usuario.Id, entidad.Id, "1704"));
+        await context.SaveChangesAsync();
+
+        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto());
+
+        Assert.Equal(2, resultado.CasosCriticos);    // por EsCritica, aunque se llame "Urgentísimo"
+
+        // Una entrada por estado de la base, con el nombre que tenga ahí.
+        Assert.Equal(
+            new[] { ("Otro nombre para el inicial", 1), ("Esperando informe", 2), ("Archivado", 1) },
+            resultado.CasosPorEstado.Select(c => (c.Nombre, c.Cantidad)));
+    }
+
+    [Fact]
+    public async Task Los_conteos_por_estado_traen_el_color_de_la_base()
+    {
+        using var context = TestDbContextFactory.Create();
+        var enc = CrearEnc();
+        var m = await SembrarMaestros(context);
+        context.Formulario.Add(CrearFormulario(enc, m.estado2Id, m.prioridadId, m.usuarioId, m.entidadId, "1704"));
+        await context.SaveChangesAsync();
+
+        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto());
+
+        Assert.Equal("success", resultado.PorEstado.Single().Color);
+        Assert.Equal("danger", resultado.PorPrioridad.Single().Color);
+        Assert.Null(resultado.PorResponsable.Single().Color);
     }
 
     [Fact]

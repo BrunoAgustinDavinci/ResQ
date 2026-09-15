@@ -34,8 +34,13 @@ public class ReporteResultadoDto
 {
     public int TotalCasos { get; set; }
     public int CasosCriticos { get; set; }
-    public int CasosTerminados { get; set; }
-    public int CasosEnProgreso { get; set; }
+    /// <summary>
+    /// Cantidad de casos en cada estado, tal como están definidos en la tabla
+    /// Estado: todos, en su Orden y con su color, incluidos los que tengan cero.
+    /// Coincide con las columnas del tablero, en lugar de agrupar estados en
+    /// categorías propias del reporte.
+    /// </summary>
+    public List<ConteoDto> CasosPorEstado { get; set; } = new();
 
     public List<ConteoDto> PorEstado { get; set; } = new();
     public List<ConteoDto> PorPrioridad { get; set; } = new();
@@ -47,6 +52,9 @@ public class ConteoDto
 {
     public string Nombre { get; set; } = string.Empty;
     public int Cantidad { get; set; }
+
+    /// <summary>Variante de Bootstrap tomada de la base; null si la agrupación no tiene color propio.</summary>
+    public string? Color { get; set; }
 }
 
 public class ConteoMesDto
