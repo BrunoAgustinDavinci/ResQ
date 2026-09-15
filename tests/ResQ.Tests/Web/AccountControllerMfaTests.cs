@@ -70,8 +70,12 @@ public class AccountControllerMfaTests
 
         var controllerContext = new ControllerContext { HttpContext = httpContext };
         var controller = new AccountController(
-            new UsuarioService(context), new EmailService(new SmtpSettings()), context,
-            NullLogger<AccountController>.Instance, new FakeWebHostEnvironment())
+            new UsuarioService(context),
+            new TokenAutenticacionService(context),
+            new AuditoriaService(context),
+            new EmailService(new SmtpSettings()),
+            NullLogger<AccountController>.Instance,
+            new FakeWebHostEnvironment())
         {
             ControllerContext = controllerContext,
             TempData = new TempDataDictionary(httpContext, new NoopTempDataProvider()),

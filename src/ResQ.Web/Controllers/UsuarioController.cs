@@ -1,12 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
 using ResQ.Application.Services;
 using ResQ.Domain.Common;
-using ResQ.Domain.Entities;
-using ResQ.Infrastructure.Data;
 using ResQ.Web.Models;
 using System.Security.Claims;
 
@@ -16,14 +13,23 @@ namespace ResQ.Web.Controllers;
 public class UsuarioController : Controller
 {
     private readonly IUsuarioService _usuarioService;
-    private readonly ResQDbContext _context;
+    private readonly ITokenAutenticacionService _tokenService;
+    private readonly IAuditoriaService _auditoriaService;
     private readonly EmailService _emailService;
+    private readonly ILogger<UsuarioController> _logger;
 
-    public UsuarioController(IUsuarioService usuarioService, ResQDbContext context, EmailService emailService)
+    public UsuarioController(
+        IUsuarioService usuarioService,
+        ITokenAutenticacionService tokenService,
+        IAuditoriaService auditoriaService,
+        EmailService emailService,
+        ILogger<UsuarioController> logger)
     {
         _usuarioService = usuarioService;
-        _context = context;
+        _tokenService = tokenService;
+        _auditoriaService = auditoriaService;
         _emailService = emailService;
+        _logger = logger;
     }
 
     private const int PageSize = 10;
@@ -77,25 +83,19 @@ public class UsuarioController : Controller
 
         var usuarioCreado = await _usuarioService.CreateAsync(dto, model.Contraseña);
 
-        // Generar código de verificación de 6 dígitos y guardarlo
-        var codigo = new Random().Next(100000, 999999).ToString();
-        _context.TokenAutenticacion.Add(new TokenAutenticacion
-        {
-            IdUsuario = usuarioCreado.Id,
-            Token = codigo,
-            TipoToken = "Verificacion",
-            FechaGeneracion = DateTime.Now,
-            FechaExpiracion = DateTime.Now.AddHours(24),
-            EsValido = true
-        });
-        await _context.SaveChangesAsync();
+        var codigo = await _tokenService.GenerarCodigoVerificacionAsync(usuarioCreado.Id);
 
-        // Enviar mail (no bloqueante: si falla el mail, igual se crea el usuario)
+        // El envío no bloquea la creación: si el correo falla, el usuario ya
+        // existe y el admin puede reenviar el código desde la pantalla de
+        // verificación. Pero el fallo se registra en el log, no se traga.
         try
         {
             await _emailService.EnviarCodigoVerificacionAsync(model.Mail, model.Nombre, codigo);
         }
-        catch { /* log silencioso — el admin puede reenviar */ }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo enviar el codigo de verificacion a {Mail}", model.Mail);
+        }
 
         TempData["SuccessMessage"] = $"Usuario creado. Se envió un código de verificación a {model.Mail}.";
         return RedirectToAction(nameof(Index));
@@ -158,16 +158,10 @@ public class UsuarioController : Controller
 
         if (aEliminar != null)
         {
-            int usuarioActualId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
-            _context.LogSistema.Add(new LogSistema
-            {
-                IdUsuario = usuarioActualId,
-                Accion = "EliminarUsuario",
-                TablaAfectada = "Usuario",
-                Fecha = DateTime.Now,
-                Detalle = $"Se eliminó a {aEliminar.NombreCompleto} ({aEliminar.Mail})."
-            });
-            await _context.SaveChangesAsync();
+            int usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actual) ? actual : 1;
+            await _auditoriaService.RegistrarAsync(
+                usuarioActualId, "EliminarUsuario", "Usuario",
+                $"Se eliminó a {aEliminar.NombreCompleto} ({aEliminar.Mail}).");
         }
 
         TempData["SuccessMessage"] = "Usuario eliminado";
@@ -176,7 +170,7 @@ public class UsuarioController : Controller
 
     private async Task CargarRoles(List<RolViewModel> roles)
     {
-        var rolesDb = await _context.Rol.ToListAsync();
-        roles.AddRange(rolesDb.Select(r => new RolViewModel { Id = r.Id, Nombre = r.Nombre }));
+        var rolesDisponibles = await _usuarioService.GetRolesAsync();
+        roles.AddRange(rolesDisponibles.Select(r => new RolViewModel { Id = r.Id, Nombre = r.Nombre }));
     }
 }

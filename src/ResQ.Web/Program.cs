@@ -24,6 +24,17 @@ builder.Services.AddScoped<IReporteService, ReporteService>();
 builder.Services.AddScoped<IExportacionService, ExportacionService>();
 builder.Services.AddScoped<IImportacionService, ImportacionService>();
 builder.Services.AddScoped<IEntidadService, EntidadService>();
+builder.Services.AddScoped<ICatalogoService, CatalogoService>();
+builder.Services.AddScoped<IHistorialService, HistorialService>();
+builder.Services.AddScoped<ITokenAutenticacionService, TokenAutenticacionService>();
+builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
+
+// AdjuntoService necesita la ruta fisica donde guardar los archivos. Se resuelve
+// aca (la capa Web es la que conoce el hosting) y se le pasa como string, para
+// que la capa Application no dependa de IWebHostEnvironment.
+builder.Services.AddScoped<IAdjuntoService>(sp => new AdjuntoService(
+    sp.GetRequiredService<ResQDbContext>(),
+    sp.GetRequiredService<IWebHostEnvironment>().WebRootPath));
 
 // Servicio de encriptación AES-256.
 // La clave nunca se guarda en appsettings.json porque ese archivo esta versionado.

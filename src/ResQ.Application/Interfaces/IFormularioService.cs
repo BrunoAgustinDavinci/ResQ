@@ -14,4 +14,14 @@ public interface IFormularioService
     Task DeleteAsync(int id);
     Task CambiarEstadoAsync(int id, int nuevoEstadoId, int usuarioId, string? comentario = null);
     Task AsignarResponsableAsync(int id, int usuarioId, int usuarioActualId);
+
+    /// <summary>Ids de los criterios asociados a un formulario.</summary>
+    Task<List<int>> GetCriteriosIdsAsync(int formularioId);
+
+    /// <summary>
+    /// Reemplaza por completo los criterios de un formulario: borra los
+    /// anteriores e inserta los nuevos. Es reemplazo y no merge porque el
+    /// formulario envía siempre el conjunto completo de checkboxes marcados.
+    /// </summary>
+    Task ReemplazarCriteriosAsync(int formularioId, IEnumerable<int> criterioIds);
 }

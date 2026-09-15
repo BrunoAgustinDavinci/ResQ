@@ -270,6 +270,26 @@ public class FormularioService : IFormularioService
         await _context.SaveChangesAsync();
     }
 
+    public async Task<List<int>> GetCriteriosIdsAsync(int formularioId) =>
+        await _context.FormularioCriterio
+            .Where(fc => fc.IdFormulario == formularioId)
+            .Select(fc => fc.IdCriterio)
+            .ToListAsync();
+
+    public async Task ReemplazarCriteriosAsync(int formularioId, IEnumerable<int> criterioIds)
+    {
+        var anteriores = _context.FormularioCriterio.Where(fc => fc.IdFormulario == formularioId);
+        _context.FormularioCriterio.RemoveRange(anteriores);
+
+        // Distinct por si el formulario manda un id repetido: la PK de
+        // FormularioCriterio es compuesta y un duplicado rompería el insert.
+        var nuevos = criterioIds.Distinct()
+            .Select(id => new FormularioCriterio { IdFormulario = formularioId, IdCriterio = id });
+
+        await _context.FormularioCriterio.AddRangeAsync(nuevos);
+        await _context.SaveChangesAsync();
+    }
+
     private FormularioDto MapToDto(Formulario formulario)
     {
         return new FormularioDto

@@ -101,7 +101,7 @@
                     <i class="bi bi-paperclip"></i> Adjuntos
                 </h6>
                 @{
-                    var adjuntos = ViewBag.Adjuntos as List<ResQ.Domain.Entities.Adjunto> ?? new();
+                    var adjuntos = ViewBag.Adjuntos as List<ResQ.Application.DTOs.AdjuntoDto> ?? new();
                 }
                 @if (adjuntos.Any())
                 {
@@ -188,7 +188,7 @@
 </form>
 
 @{
-    var historial = ViewBag.Historial as List<ResQ.Domain.Entities.Historial> ?? new();
+    var historial = ViewBag.Historial as List<ResQ.Application.DTOs.HistorialDto> ?? new();
 }
 @if (historial.Any())
 {
@@ -207,14 +207,14 @@
                     </div>
                     <div class="flex-grow-1 bg-light rounded p-2" style="font-size:0.85rem;">
                         <div class="d-flex justify-content-between align-items-start mb-1">
-                            <strong>@(h.Usuario != null ? $"{h.Usuario.Nombre} {h.Usuario.Apellido}" : "Sistema")</strong>
+                            <strong>@h.Autor</strong>
                             <span class="text-muted" style="font-size:0.75rem;">@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span>
                         </div>
                         <div class="text-muted">@h.Comentario</div>
-                        @if (h.HistorialDetalles.Any())
+                        @if (h.Detalles.Any())
                         {
                             <ul class="mb-0 mt-1 ps-3" style="font-size:0.78rem;">
-                                @foreach (var d in h.HistorialDetalles)
+                                @foreach (var d in h.Detalles)
                                 {
                                     <li><span class="fw-semibold">@d.CampoModificado</span>: <span class="text-danger">@(d.ValorAnterior ?? "—")</span> → <span class="text-success">@(d.ValorNuevo ?? "—")</span></li>
                                 }

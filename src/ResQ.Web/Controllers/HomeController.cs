@@ -1,10 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ResQ.Web.Models;
 using ResQ.Application.Interfaces;
-using ResQ.Domain.Entities;
-using ResQ.Infrastructure.Data;
+using ResQ.Web.Models;
 using System.Diagnostics;
 using System.Security.Claims;
 
@@ -15,25 +12,32 @@ public class HomeController : Controller
 {
     private readonly ILogger<HomeController> _logger;
     private readonly IFormularioService _formularioService;
-    private readonly ResQDbContext _context;
+    private readonly ICatalogoService _catalogoService;
+    private readonly IAdjuntoService _adjuntoService;
+    private readonly IHistorialService _historialService;
 
     public HomeController(
         ILogger<HomeController> logger,
         IFormularioService formularioService,
-        ResQDbContext context)
+        ICatalogoService catalogoService,
+        IAdjuntoService adjuntoService,
+        IHistorialService historialService)
     {
         _logger = logger;
         _formularioService = formularioService;
-        _context = context;
+        _catalogoService = catalogoService;
+        _adjuntoService = adjuntoService;
+        _historialService = historialService;
     }
+
+    private int UsuarioActualId =>
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 1;
 
     public async Task<IActionResult> Index(string? searchTerm, int? estadoId, int? prioridadId, int? responsableId)
     {
         try
         {
             var formularios = await _formularioService.GetAllAsync();
-
-            _logger.LogInformation($"Total formularios obtenidos: {formularios.Count()}");
 
             if (!string.IsNullOrEmpty(searchTerm))
             {
@@ -52,10 +56,8 @@ public class HomeController : Controller
             if (responsableId.HasValue)
                 formularios = formularios.Where(f => f.IdUsuarioResponsable == responsableId.Value);
 
-            var listaFormularios = formularios.ToList();
-
-            // Cards con IdEstado para agrupar en las columnas
-            var cards = listaFormularios.Select(f => (
+            // Se conserva el IdEstado junto a cada card para agruparlas por columna.
+            var cards = formularios.Select(f => (
                 Card: new SituacionCardViewModel
                 {
                     Id = f.Id,
@@ -69,28 +71,9 @@ public class HomeController : Controller
                 EstadoId: f.IdEstado
             )).ToList();
 
-            // Estados de la BD para armar columnas y filtros
-            var estadosDb = await _context.Estado.ToListAsync();
-
-            var columnas = estadosDb
-                .Select(e => CrearColumna(
-                    e.Id,
-                    e.Nombre,
-                    cards.Where(c => c.EstadoId == e.Id).Select(c => c.Card)
-                ))
-                .ToList();
-
-            var prioridades = await _context.Prioridad
-                .Select(p => new PrioridadViewModel { Id = p.Id, Nombre = p.Nombre })
-                .ToListAsync();
-
-            var usuarios = await _context.Usuario
-                .Select(u => new UsuarioViewModel
-                {
-                    Id = u.Id,
-                    NombreCompleto = u.Nombre + " " + u.Apellido
-                })
-                .ToListAsync();
+            var estados = await _catalogoService.GetEstadosAsync();
+            var prioridades = await _catalogoService.GetPrioridadesAsync();
+            var usuarios = await _catalogoService.GetUsuariosAsync();
 
             var viewModel = new HomeIndexViewModel
             {
@@ -98,10 +81,13 @@ public class HomeController : Controller
                 EstadoId = estadoId,
                 PrioridadId = prioridadId,
                 ResponsableId = responsableId,
-                Columnas = columnas,
-                Estados = estadosDb.Select(e => new EstadoViewModel { Id = e.Id, Nombre = e.Nombre }).ToList(),
-                Prioridades = prioridades,
-                Usuarios = usuarios
+                Columnas = estados
+                    .Select(e => CrearColumna(e.Id, e.Nombre,
+                        cards.Where(c => c.EstadoId == e.Id).Select(c => c.Card)))
+                    .ToList(),
+                Estados = estados.Select(e => new EstadoViewModel { Id = e.Id, Nombre = e.Nombre }).ToList(),
+                Prioridades = prioridades.Select(p => new PrioridadViewModel { Id = p.Id, Nombre = p.Nombre }).ToList(),
+                Usuarios = usuarios.Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre }).ToList()
             };
 
             return View(viewModel);
@@ -118,14 +104,11 @@ public class HomeController : Controller
     {
         try
         {
-            int usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
-
             await _formularioService.CambiarEstadoAsync(
                 request.FormularioId,
                 request.NuevoEstadoId,
-                usuarioId,
-                "Estado cambiado desde el tablero Kanban"
-            );
+                UsuarioActualId,
+                "Estado cambiado desde el tablero Kanban");
 
             return Json(new { success = true });
         }
@@ -141,30 +124,21 @@ public class HomeController : Controller
         try
         {
             var formulario = await _formularioService.GetByIdAsync(id);
+            if (formulario == null) return NotFound();
 
-            if (formulario == null)
-                return NotFound();
+            var usuarios = await _catalogoService.GetUsuariosAsync();
 
-            ViewBag.Usuarios = await _context.Usuario
-                .Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre + " " + u.Apellido })
-                .ToListAsync();
-
-            ViewBag.Adjuntos = await _context.Adjunto
-                .Where(a => a.IdFormulario == id)
-                .ToListAsync();
-
-            ViewBag.Historial = await _context.Historial
-                .Include(h => h.Usuario)
-                .Include(h => h.HistorialDetalles)
-                .Where(h => h.IdFormulario == id)
-                .OrderByDescending(h => h.FechaCambio)
-                .ToListAsync();
+            ViewBag.Usuarios = usuarios
+                .Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre })
+                .ToList();
+            ViewBag.Adjuntos = await _adjuntoService.GetPorFormularioAsync(id);
+            ViewBag.Historial = await _historialService.GetPorFormularioAsync(id);
 
             return PartialView("_SituacionDetalle", formulario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"Error al cargar detalle de situación {id}");
+            _logger.LogError(ex, "Error al cargar detalle de situación {Id}", id);
             return StatusCode(500, "Error al cargar los detalles");
         }
     }
@@ -174,8 +148,8 @@ public class HomeController : Controller
     {
         try
         {
-            int usuarioActualId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
-            await _formularioService.AsignarResponsableAsync(request.FormularioId, request.UsuarioId, usuarioActualId);
+            await _formularioService.AsignarResponsableAsync(
+                request.FormularioId, request.UsuarioId, UsuarioActualId);
             return Json(new { success = true });
         }
         catch (Exception ex)
@@ -185,49 +159,24 @@ public class HomeController : Controller
         }
     }
 
-    private static readonly string[] _tiposPermitidos = { ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".doc", ".docx" };
-    private const long _tamanoMaximoBytes = 5 * 1024 * 1024; // 5 MB
-
     [HttpPost]
-    public async Task<IActionResult> SubirAdjunto(int formularioId, IFormFile archivo)
+    public async Task<IActionResult> SubirAdjunto(int formularioId, IFormFile? archivo)
     {
         try
         {
-            if (archivo == null || archivo.Length == 0)
+            if (archivo is null || archivo.Length == 0)
                 return Json(new { success = false, message = "Archivo vacío." });
 
-            if (archivo.Length > _tamanoMaximoBytes)
-                return Json(new { success = false, message = "El archivo supera el tamaño máximo de 5 MB." });
+            using var contenido = archivo.OpenReadStream();
+            var resultado = await _adjuntoService.GuardarAsync(
+                formularioId, archivo.FileName, archivo.Length, contenido);
 
-            var extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
-            if (!_tiposPermitidos.Contains(extension))
-                return Json(new { success = false, message = "Solo se permiten archivos PDF, imágenes (JPG, PNG, GIF) y documentos Word." });
-
-            var nombreSeguro = Path.GetFileNameWithoutExtension(archivo.FileName)
-                .Replace(" ", "_") + extension;
-
-            var carpeta = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", formularioId.ToString());
-            Directory.CreateDirectory(carpeta);
-
-            var ruta = Path.Combine(carpeta, nombreSeguro);
-
-            using (var stream = new FileStream(ruta, FileMode.Create))
-                await archivo.CopyToAsync(stream);
-
-            _context.Adjunto.Add(new Adjunto
-            {
-                IdFormulario = formularioId,
-                Nombre = nombreSeguro,
-                Ruta = $"/uploads/{formularioId}/{nombreSeguro}"
-            });
-            await _context.SaveChangesAsync();
-
-            return Json(new { success = true });
+            return Json(new { success = resultado.Exito, message = resultado.Motivo });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al subir adjunto");
-            return Json(new { success = false, message = ex.Message });
+            return Json(new { success = false, message = "No se pudo guardar el archivo." });
         }
     }
 
@@ -236,22 +185,13 @@ public class HomeController : Controller
     {
         try
         {
-            var adjunto = await _context.Adjunto.FindAsync(adjuntoId);
-            if (adjunto == null) return Json(new { success = false });
-
-            var rutaFisica = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", adjunto.Ruta.TrimStart('/'));
-            if (System.IO.File.Exists(rutaFisica))
-                System.IO.File.Delete(rutaFisica);
-
-            _context.Adjunto.Remove(adjunto);
-            await _context.SaveChangesAsync();
-
-            return Json(new { success = true });
+            var resultado = await _adjuntoService.EliminarAsync(adjuntoId);
+            return Json(new { success = resultado.Exito, message = resultado.Motivo });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al eliminar adjunto");
-            return Json(new { success = false, message = ex.Message });
+            return Json(new { success = false, message = "No se pudo eliminar el adjunto." });
         }
     }
 
@@ -261,15 +201,22 @@ public class HomeController : Controller
     public IActionResult Error() =>
         View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
 
-    private static KanbanColumnaViewModel CrearColumna(int estadoId, string estadoNombre, IEnumerable<SituacionCardViewModel> situaciones)
+    /// <summary>
+    /// Color y badge de cada columna del tablero, mapeados por nombre de estado.
+    /// Sigue acá y no en la base porque moverlo es DT-05 en el plan de
+    /// seguimiento, que requiere cambio de esquema. Es presentación pura, así
+    /// que la capa Web es el lugar correcto mientras siga hardcodeado.
+    /// </summary>
+    private static KanbanColumnaViewModel CrearColumna(
+        int estadoId, string estadoNombre, IEnumerable<SituacionCardViewModel> situaciones)
     {
         var (color, badge, esFinal) = estadoNombre switch
         {
             "Sin Asignación" => ("#cbd5e1", "secondary", false),
             "En Progreso"    => ("#4c8dff", "primary",   false),
-            "Demorado"       => ("#ba1a1a", "danger",     false),
-            "Terminado"      => ("#198754", "success",    true),
-            _                => ("#cbd5e1", "secondary",  false)
+            "Demorado"       => ("#ba1a1a", "danger",    false),
+            "Terminado"      => ("#198754", "success",   true),
+            _                => ("#cbd5e1", "secondary", false)
         };
 
         return new KanbanColumnaViewModel

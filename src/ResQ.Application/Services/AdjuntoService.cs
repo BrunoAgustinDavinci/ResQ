@@ -1,0 +1,124 @@
+using Microsoft.EntityFrameworkCore;
+using ResQ.Application.DTOs;
+using ResQ.Application.Interfaces;
+using ResQ.Domain.Entities;
+using ResQ.Infrastructure.Data;
+
+namespace ResQ.Application.Services;
+
+/// <summary>
+/// Adjuntos de una situación: validación, guardado en disco y registro en base.
+///
+/// La ruta física base se recibe por constructor (no se deduce con
+/// Directory.GetCurrentDirectory) para que la capa Application no dependa del
+/// entorno de hosting y para que los tests puedan apuntar a un directorio temporal.
+/// </summary>
+public class AdjuntoService : IAdjuntoService
+{
+    private readonly ResQDbContext _context;
+    private readonly string _rutaBase;
+
+    private const string CarpetaUploads = "uploads";
+
+    private static readonly string[] _extensionesPermitidas =
+        { ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".doc", ".docx" };
+
+    public IReadOnlyCollection<string> ExtensionesPermitidas => _extensionesPermitidas;
+    public long TamanoMaximoBytes => 5 * 1024 * 1024;
+
+    public AdjuntoService(ResQDbContext context, string rutaBase)
+    {
+        _context = context;
+        _rutaBase = rutaBase;
+    }
+
+    public async Task<List<AdjuntoDto>> GetPorFormularioAsync(int formularioId) =>
+        await _context.Adjunto
+            .Where(a => a.IdFormulario == formularioId)
+            .OrderBy(a => a.Id)
+            .Select(a => new AdjuntoDto
+            {
+                Id = a.Id,
+                IdFormulario = a.IdFormulario,
+                Nombre = a.Nombre,
+                Ruta = a.Ruta
+            })
+            .ToListAsync();
+
+    public async Task<ResultadoOperacionDto> GuardarAsync(
+        int formularioId, string nombreArchivo, long tamanoBytes, Stream contenido)
+    {
+        if (tamanoBytes <= 0)
+            return ResultadoOperacionDto.Error("El archivo está vacío.");
+
+        if (tamanoBytes > TamanoMaximoBytes)
+            return ResultadoOperacionDto.Error("El archivo supera el tamaño máximo de 5 MB.");
+
+        var extension = Path.GetExtension(nombreArchivo).ToLowerInvariant();
+        if (!_extensionesPermitidas.Contains(extension))
+            return ResultadoOperacionDto.Error(
+                "Solo se permiten archivos PDF, imágenes (JPG, PNG, GIF) y documentos Word.");
+
+        // GetFileNameWithoutExtension descarta cualquier componente de directorio,
+        // asi que un nombre como "..\..\algo.pdf" queda en "algo".
+        var baseNombre = Path.GetFileNameWithoutExtension(nombreArchivo).Replace(" ", "_");
+        if (string.IsNullOrWhiteSpace(baseNombre))
+            baseNombre = "adjunto";
+
+        var nombreSeguro = baseNombre + extension;
+
+        var carpeta = Path.Combine(_rutaBase, CarpetaUploads, formularioId.ToString());
+        Directory.CreateDirectory(carpeta);
+
+        var rutaFisica = Path.Combine(carpeta, nombreSeguro);
+
+        using (var destino = new FileStream(rutaFisica, FileMode.Create))
+            await contenido.CopyToAsync(destino);
+
+        _context.Adjunto.Add(new Adjunto
+        {
+            IdFormulario = formularioId,
+            Nombre = nombreSeguro,
+            Ruta = $"/{CarpetaUploads}/{formularioId}/{nombreSeguro}"
+        });
+        await _context.SaveChangesAsync();
+
+        return ResultadoOperacionDto.Ok();
+    }
+
+    public async Task<ResultadoOperacionDto> EliminarAsync(int adjuntoId)
+    {
+        var adjunto = await _context.Adjunto.FindAsync(adjuntoId);
+        if (adjunto is null)
+            return ResultadoOperacionDto.Error("El adjunto no existe.");
+
+        var rutaFisica = ResolverRutaFisicaSegura(adjunto.Ruta);
+
+        // El registro se borra igual aunque el archivo físico ya no esté: dejar
+        // la fila apuntando a un archivo inexistente es peor que perder el archivo.
+        if (rutaFisica is not null && File.Exists(rutaFisica))
+            File.Delete(rutaFisica);
+
+        _context.Adjunto.Remove(adjunto);
+        await _context.SaveChangesAsync();
+
+        return ResultadoOperacionDto.Ok();
+    }
+
+    /// <summary>
+    /// Traduce la ruta web guardada a una ruta física, verificando que el
+    /// resultado quede dentro de la carpeta de uploads. Sin esta verificación,
+    /// un valor manipulado en la columna Ruta permitiría borrar archivos
+    /// arbitrarios del servidor.
+    /// </summary>
+    private string? ResolverRutaFisicaSegura(string rutaWeb)
+    {
+        var raizUploads = Path.GetFullPath(Path.Combine(_rutaBase, CarpetaUploads));
+        var candidata = Path.GetFullPath(Path.Combine(_rutaBase, rutaWeb.TrimStart('/', '\\')));
+
+        var dentroDeUploads = candidata.StartsWith(
+            raizUploads + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+        return dentroDeUploads ? candidata : null;
+    }
+}

@@ -135,6 +135,12 @@ public class UsuarioService : IUsuarioService
         return usuario.Contraseña == password;
     }
 
+    public async Task<List<OpcionDto>> GetRolesAsync() =>
+        await _context.Rol
+            .OrderBy(r => r.Id)
+            .Select(r => new OpcionDto { Id = r.Id, Nombre = r.Nombre })
+            .ToListAsync();
+
     public async Task MarcarEmailVerificadoAsync(int id)
     {
         var usuario = await _context.Usuario.FindAsync(id);

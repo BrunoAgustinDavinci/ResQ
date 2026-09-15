@@ -1,12 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 using ResQ.Web.Models;
 using ResQ.Application.Interfaces;
 using ResQ.Application.DTOs;
-using ResQ.Domain.Entities;
-using ResQ.Infrastructure.Data;
 using System.Security.Claims;
 
 namespace ResQ.Web.Controllers;
@@ -17,19 +14,22 @@ public class FormularioController : Controller
     private readonly ILogger<FormularioController> _logger;
     private readonly IFormularioService _formularioService;
     private readonly IImportacionService _importacionService;
-    private readonly ResQDbContext _context;
+    private readonly ICatalogoService _catalogoService;
 
     public FormularioController(
         ILogger<FormularioController> logger,
         IFormularioService formularioService,
         IImportacionService importacionService,
-        ResQDbContext context)
+        ICatalogoService catalogoService)
     {
         _logger = logger;
         _formularioService = formularioService;
         _importacionService = importacionService;
-        _context = context;
+        _catalogoService = catalogoService;
     }
+
+    private int UsuarioActualId =>
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 1;
 
     public async Task<IActionResult> Create()
     {
@@ -53,10 +53,7 @@ public class FormularioController : Controller
 
         try
         {
-            int usuarioActualId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
-
-            var estadoInicial = await _context.Estado
-                .FirstOrDefaultAsync(e => e.Nombre == "Sin Asignación");
+            var estadoInicial = await _catalogoService.GetEstadoInicialAsync();
 
             if (estadoInicial == null)
             {
@@ -81,7 +78,7 @@ public class FormularioController : Controller
                 MesaArticulacion = model.RequiereMesaArticulacion ? model.MesaArticulacion : null,
                 EntidadId = model.EntidadId,
                 IdEstado = estadoInicial.Id,
-                IdUsuarioResponsable = usuarioActualId,
+                IdUsuarioResponsable = UsuarioActualId,
                 IdPrioridad = model.PrioridadId,
                 FechaCarga = DateTime.Now
             };
@@ -90,13 +87,8 @@ public class FormularioController : Controller
 
             if (model.CriteriosSeleccionados.Any())
             {
-                var criterios = model.CriteriosSeleccionados.Select(criterioId => new FormularioCriterio
-                {
-                    IdFormulario = formularioCreado.Id,
-                    IdCriterio = criterioId
-                });
-                await _context.FormularioCriterio.AddRangeAsync(criterios);
-                await _context.SaveChangesAsync();
+                await _formularioService.ReemplazarCriteriosAsync(
+                    formularioCreado.Id, model.CriteriosSeleccionados);
             }
 
             TempData["SuccessMessage"] = "Formulario creado correctamente";
@@ -113,39 +105,28 @@ public class FormularioController : Controller
 
     private async Task CargarDatosFormulario(FormularioCreateViewModel model)
     {
-        // ✅ Cargar Entidades desde la BD
-        model.Entidades = await _context.Entidad
-            .Where(e => !e.EsGenerica)
-            .Select(e => new EntidadViewModel
-            {
-                Id = e.Id,
-                Nombre = e.Nombre
-            })
-            .ToListAsync();
+        var entidades = await _catalogoService.GetEntidadesAsync();
+        var prioridades = await _catalogoService.GetPrioridadesAsync();
+        var grupos = await _catalogoService.GetGruposConCriteriosAsync();
 
-        // ✅ Cargar Prioridades desde la BD
-        model.Prioridades = await _context.Prioridad
-            .Select(p => new PrioridadViewModel
-            {
-                Id = p.Id,
-                Nombre = p.Nombre
-            })
-            .ToListAsync();
+        model.Entidades = entidades
+            .Select(e => new EntidadViewModel { Id = e.Id, Nombre = e.Nombre })
+            .ToList();
 
-        // ✅ Cargar Grupos con sus Criterios desde la BD
-        model.Grupos = await _context.Grupo
-            .Include(g => g.Criterios)
+        model.Prioridades = prioridades
+            .Select(p => new PrioridadViewModel { Id = p.Id, Nombre = p.Nombre })
+            .ToList();
+
+        model.Grupos = grupos
             .Select(g => new GrupoViewModel
             {
                 Id = g.Id,
                 Nombre = g.Nombre,
-                Criterios = g.Criterios.Select(c => new CriterioViewModel
-                {
-                    Id = c.Id,
-                    Descripcion = c.Descripcion
-                }).ToList()
+                Criterios = g.Criterios
+                    .Select(c => new CriterioViewModel { Id = c.Id, Descripcion = c.Nombre })
+                    .ToList()
             })
-            .ToListAsync();
+            .ToList();
 
         model.AreasSolicitante = AreasSolicitanteDisponibles.ToList();
     }
@@ -173,10 +154,7 @@ public class FormularioController : Controller
         var formulario = await _formularioService.GetByIdAsync(id);
         if (formulario == null) return NotFound();
 
-        var criteriosActuales = await _context.FormularioCriterio
-            .Where(fc => fc.IdFormulario == id)
-            .Select(fc => fc.IdCriterio)
-            .ToListAsync();
+        var criteriosActuales = await _formularioService.GetCriteriosIdsAsync(id);
 
         var viewModel = new FormularioCreateViewModel
         {
@@ -235,25 +213,8 @@ public class FormularioController : Controller
                 IdPrioridad = model.PrioridadId
             };
 
-            int usuarioActualId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
-            await _formularioService.UpdateAsync(dto, usuarioActualId);
-
-            // Actualizar criterios: eliminar los anteriores e insertar los nuevos
-            var criteriosAnteriores = _context.FormularioCriterio.Where(fc => fc.IdFormulario == model.Id);
-            _context.FormularioCriterio.RemoveRange(criteriosAnteriores);
-
-            if (model.CriteriosSeleccionados.Any())
-            {
-                await _context.FormularioCriterio.AddRangeAsync(
-                    model.CriteriosSeleccionados.Select(cId => new FormularioCriterio
-                    {
-                        IdFormulario = model.Id,
-                        IdCriterio = cId
-                    })
-                );
-            }
-
-            await _context.SaveChangesAsync();
+            await _formularioService.UpdateAsync(dto, UsuarioActualId);
+            await _formularioService.ReemplazarCriteriosAsync(model.Id, model.CriteriosSeleccionados);
 
             TempData["SuccessMessage"] = "Formulario actualizado correctamente";
             return RedirectToAction("Index", "Home");
@@ -321,33 +282,30 @@ public class FormularioController : Controller
         }
     }
 
-    private async Task<DatosMaestrosDto> CargarDatosMaestros() => new()
+    private async Task<DatosMaestrosDto> CargarDatosMaestros()
     {
-        Entidades = await _context.Entidad
-            .Where(e => !e.EsGenerica)
-            .OrderBy(e => e.Nombre)
-            .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
-            .ToListAsync(),
+        var grupos = await _catalogoService.GetGruposConCriteriosAsync();
 
-        Prioridades = await _context.Prioridad
-            .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
-            .ToListAsync(),
+        return new DatosMaestrosDto
+        {
+            Entidades = await _catalogoService.GetEntidadesAsync(),
+            Prioridades = await _catalogoService.GetPrioridadesAsync(),
 
-        // El area es un valor de texto en el formulario, no una tabla. Se reusa
-        // la misma lista que alimenta el desplegable para que plantilla y
-        // pantalla no puedan desincronizarse.
-        AreasSolicitante = AreasSolicitanteDisponibles
-            .Select(a => new OpcionTextoDto { Valor = a.Value, Nombre = a.Text })
-            .ToList(),
+            // El area es un valor de texto en el formulario, no una tabla. Se reusa
+            // la misma lista que alimenta el desplegable para que plantilla y
+            // pantalla no puedan desincronizarse.
+            AreasSolicitante = AreasSolicitanteDisponibles
+                .Select(a => new OpcionTextoDto { Valor = a.Value, Nombre = a.Text })
+                .ToList(),
 
-        Criterios = await _context.Criterio
-            .Include(c => c.Grupo)
-            .Select(c => new CriterioConGrupoDto
-            {
-                Id = c.Id,
-                Grupo = c.Grupo!.Nombre,
-                Descripcion = c.Descripcion
-            })
-            .ToListAsync()
-    };
+            Criterios = grupos
+                .SelectMany(g => g.Criterios.Select(c => new CriterioConGrupoDto
+                {
+                    Id = c.Id,
+                    Grupo = g.Nombre,
+                    Descripcion = c.Nombre
+                }))
+                .ToList()
+        };
+    }
 }

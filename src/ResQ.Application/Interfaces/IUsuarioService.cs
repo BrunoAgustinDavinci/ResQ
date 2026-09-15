@@ -18,4 +18,7 @@ public interface IUsuarioService
     Task<(bool Exito, string? Motivo)> DeleteAsync(int id);
     Task<bool> ValidateCredentialsAsync(string email, string password);
     Task MarcarEmailVerificadoAsync(int id);
+
+    /// <summary>Roles disponibles, para el desplegable del ABM de usuarios.</summary>
+    Task<List<OpcionDto>> GetRolesAsync();
 }

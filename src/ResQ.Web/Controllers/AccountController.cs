@@ -1,11 +1,8 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using ResQ.Application.Interfaces;
 using ResQ.Application.Services;
-using ResQ.Domain.Entities;
-using ResQ.Infrastructure.Data;
 using ResQ.Web.Models;
 using System.Security.Claims;
 
@@ -14,21 +11,24 @@ namespace ResQ.Web.Controllers;
 public class AccountController : Controller
 {
     private readonly IUsuarioService _usuarioService;
+    private readonly ITokenAutenticacionService _tokenService;
+    private readonly IAuditoriaService _auditoriaService;
     private readonly EmailService _emailService;
-    private readonly ResQDbContext _context;
     private readonly ILogger<AccountController> _logger;
     private readonly IWebHostEnvironment _env;
 
     public AccountController(
         IUsuarioService usuarioService,
+        ITokenAutenticacionService tokenService,
+        IAuditoriaService auditoriaService,
         EmailService emailService,
-        ResQDbContext context,
         ILogger<AccountController> logger,
         IWebHostEnvironment env)
     {
         _usuarioService = usuarioService;
+        _tokenService = tokenService;
+        _auditoriaService = auditoriaService;
         _emailService = emailService;
-        _context = context;
         _logger = logger;
         _env = env;
     }
@@ -68,24 +68,7 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Verificar), new { email = usuario.Mail });
         }
 
-        // Invalidar tokens MFA anteriores
-        var tokensViejos = await _context.TokenAutenticacion
-            .Where(t => t.IdUsuario == usuario!.Id && t.TipoToken == "MFA" && t.EsValido)
-            .ToListAsync();
-        tokensViejos.ForEach(t => t.EsValido = false);
-
-        // Generar nuevo código MFA
-        var codigo = new Random().Next(100000, 999999).ToString();
-        _context.TokenAutenticacion.Add(new TokenAutenticacion
-        {
-            IdUsuario = usuario!.Id,
-            Token = codigo,
-            TipoToken = "MFA",
-            FechaGeneracion = DateTime.Now,
-            FechaExpiracion = DateTime.Now.AddMinutes(10),
-            EsValido = true
-        });
-        await _context.SaveChangesAsync();
+        var codigo = await _tokenService.GenerarCodigoMfaAsync(usuario.Id);
 
         // Guardar datos temporales en sesión para usarlos en VerificarMFA
         HttpContext.Session.SetString("MFA_UserId", usuario.Id.ToString());
@@ -139,19 +122,12 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Login));
         }
 
-        var token = await _context.TokenAutenticacion
-            .Where(t => t.IdUsuario == usuario.Id && t.TipoToken == "Verificacion" && t.EsValido
-                        && t.Token == model.Codigo && t.FechaExpiracion > DateTime.Now)
-            .FirstOrDefaultAsync();
-
-        if (token == null)
+        if (!await _tokenService.ConsumirCodigoVerificacionAsync(usuario.Id, model.Codigo))
         {
             ModelState.AddModelError(string.Empty, "Código incorrecto o expirado.");
             return View(model);
         }
 
-        token.EsValido = false;
-        await _context.SaveChangesAsync();
         await _usuarioService.MarcarEmailVerificadoAsync(usuario.Id);
 
         TempData["SuccessMessage"] = "Cuenta verificada. Ya podés iniciar sesión.";
@@ -176,22 +152,7 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Login));
         }
 
-        var tokensViejos = await _context.TokenAutenticacion
-            .Where(t => t.IdUsuario == usuario.Id && t.TipoToken == "Verificacion" && t.EsValido)
-            .ToListAsync();
-        tokensViejos.ForEach(t => t.EsValido = false);
-
-        var codigo = new Random().Next(100000, 999999).ToString();
-        _context.TokenAutenticacion.Add(new TokenAutenticacion
-        {
-            IdUsuario = usuario.Id,
-            Token = codigo,
-            TipoToken = "Verificacion",
-            FechaGeneracion = DateTime.Now,
-            FechaExpiracion = DateTime.Now.AddHours(24),
-            EsValido = true
-        });
-        await _context.SaveChangesAsync();
+        var codigo = await _tokenService.GenerarCodigoVerificacionAsync(usuario.Id);
 
         try
         {
@@ -232,21 +193,14 @@ public class AccountController : Controller
         if (userIdStr == null) return RedirectToAction(nameof(Login));
 
         var userId = int.Parse(userIdStr);
-        var token = await _context.TokenAutenticacion
-            .Where(t => t.IdUsuario == userId && t.TipoToken == "MFA" && t.EsValido
-                        && t.Token == codigo && t.FechaExpiracion > DateTime.Now)
-            .FirstOrDefaultAsync();
 
-        if (token == null)
+        if (!await _tokenService.ConsumirCodigoMfaAsync(userId, codigo))
         {
             ViewBag.Error = "Código incorrecto o expirado.";
             TempData.Keep("MfaAviso");
             TempData.Keep("MfaCodigoDev");
             return View();
         }
-
-        token.EsValido = false;
-        await _context.SaveChangesAsync();
 
         var usuario = await _usuarioService.GetByIdAsync(userId);
         var recordarMe = bool.Parse(HttpContext.Session.GetString("MFA_RecordarMe") ?? "false");
@@ -275,15 +229,8 @@ public class AccountController : Controller
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, authProps);
 
-        _context.LogSistema.Add(new LogSistema
-        {
-            IdUsuario = usuario.Id,
-            Accion = "Login",
-            TablaAfectada = "Usuario",
-            Fecha = DateTime.Now,
-            Detalle = "Inicio de sesión exitoso (MFA verificado)."
-        });
-        await _context.SaveChangesAsync();
+        await _auditoriaService.RegistrarAsync(
+            usuario.Id, "Login", "Usuario", "Inicio de sesión exitoso (MFA verificado).");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
