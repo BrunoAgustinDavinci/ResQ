@@ -7,6 +7,13 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Los User Secrets solo se cargan automaticamente cuando el entorno es Development.
+// Si la consola quedo con ASPNETCORE_ENVIRONMENT en otro valor, la clave parecia
+// no existir y la app no arrancaba. Se agregan siempre: en el servidor el archivo
+// de secretos no existe (optional) y la clave llega por la variable Encryption__Key,
+// que ademas pisa a este origen por tener mayor precedencia.
+builder.Configuration.AddUserSecrets<Program>(optional: true);
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
@@ -48,7 +55,8 @@ if (string.IsNullOrWhiteSpace(encryptionKey))
         "Falta la clave de encriptacion (Encryption:Key).\n" +
         "En desarrollo, configurala con User Secrets:\n" +
         "  dotnet user-secrets set \"Encryption:Key\" \"<clave de 32 caracteres>\" --project src/ResQ.Web\n" +
-        "En produccion, definila como variable de entorno Encryption__Key.");
+        "En produccion, definila como variable de entorno Encryption__Key.\n" +
+        $"Entorno actual: {builder.Environment.EnvironmentName}.");
 }
 builder.Services.AddSingleton(new ResQ.Application.Services.EncryptionService(encryptionKey));
 
