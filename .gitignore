@@ -89,3 +89,6 @@ orleans.codegen.cs
 node_modules/
 npm-debug.log
 yarn-error.log
+
+# Clave de encriptacion local: NUNCA se versiona
+appsettings.Local.json

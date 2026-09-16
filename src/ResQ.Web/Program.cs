@@ -14,6 +14,11 @@ var builder = WebApplication.CreateBuilder(args);
 // que ademas pisa a este origen por tener mayor precedencia.
 builder.Configuration.AddUserSecrets<Program>(optional: true);
 
+// Respaldo local: si por cualquier motivo la consola no encuentra el archivo de
+// User Secrets (perfil distinto, APPDATA redirigido), la clave se puede dejar en
+// appsettings.Local.json, que esta en .gitignore y nunca se sube al repositorio.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
