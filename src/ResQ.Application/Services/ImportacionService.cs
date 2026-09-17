@@ -35,7 +35,6 @@ public class ImportacionService : IImportacionService
         ("Nombre del solicitante",      nameof(FormularioImportadoDto.NombreSolicitante)),
         ("Email del solicitante",       nameof(FormularioImportadoDto.MailSolicitante)),
         ("Teléfono del solicitante",    nameof(FormularioImportadoDto.TelefonoSolicitante)),
-        ("Área solicitante",            nameof(FormularioImportadoDto.AreaSolicitante)),
         ("Institución (entidad)",       nameof(FormularioImportadoDto.EntidadId)),
         ("Prioridad",                   nameof(FormularioImportadoDto.PrioridadId)),
         ("¿Requiere mesa de articulación? (Sí/No)", nameof(FormularioImportadoDto.RequiereMesaArticulacion)),
@@ -143,7 +142,6 @@ public class ImportacionService : IImportacionService
 
         Columna(1, "Institución (entidad)", maestros.Entidades.Select(e => e.Nombre));
         Columna(2, "Prioridad", maestros.Prioridades.Select(p => p.Nombre));
-        Columna(3, "Área solicitante", maestros.AreasSolicitante.Select(a => a.Nombre));
     }
 
     public ImportacionResultadoDto Leer(Stream archivo, DatosMaestrosDto maestros)
@@ -246,17 +244,6 @@ public class ImportacionService : IImportacionService
 
         var mesaTexto = Texto(nameof(FormularioImportadoDto.RequiereMesaArticulacion));
         datos.RequiereMesaArticulacion = EsAfirmativo(mesaTexto);
-
-        var areaTexto = Texto(nameof(FormularioImportadoDto.AreaSolicitante));
-        if (areaTexto is not null)
-        {
-            var buscada = Normalizar(areaTexto);
-            var area = maestros.AreasSolicitante
-                .FirstOrDefault(a => Normalizar(a.Nombre) == buscada || Normalizar(a.Valor) == buscada);
-
-            if (area is not null) datos.AreaSolicitante = area.Valor;
-            else resultado.Advertencias.Add($"El área \"{areaTexto}\" no está en la lista; quedó sin seleccionar.");
-        }
 
         var entidadTexto = Texto(nameof(FormularioImportadoDto.EntidadId));
         if (entidadTexto is not null)

@@ -25,7 +25,7 @@ public class ModeloRelacionesTests
             .SelectMany(e => e.GetForeignKeys())
             .SelectMany(fk => fk.Properties)
             .Where(p => p.IsShadowProperty())
-            .Select(p => $"{p.DeclaringEntityType.ClrType.Name}.{p.Name}")
+            .Select(p => $"{((Microsoft.EntityFrameworkCore.Metadata.IEntityType)p.DeclaringType).ClrType.Name}.{p.Name}")
             .Distinct()
             .OrderBy(n => n)
             .ToList();
@@ -46,7 +46,7 @@ public class ModeloRelacionesTests
         var enLaSombra = context.Model.GetEntityTypes()
             .SelectMany(e => e.GetProperties())
             .Where(p => p.IsShadowProperty())
-            .Select(p => $"{p.DeclaringEntityType.ClrType.Name}.{p.Name}")
+            .Select(p => $"{((Microsoft.EntityFrameworkCore.Metadata.IEntityType)p.DeclaringType).ClrType.Name}.{p.Name}")
             .OrderBy(n => n)
             .ToList();
 

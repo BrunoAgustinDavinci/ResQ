@@ -67,7 +67,8 @@ INSERT INTO Usuario (Id, Nombre, Apellido, Mail, Contraseña, FechaDeIngreso, Id
 (2, 'María', 'González', 'mgonzalez@resq.org', '123r', '2025-02-01 08:00:00', 2, 1),
 (3, 'Juan', 'Pérez', 'jperez@resq.org', '123', '2025-02-15 08:00:00', 3, 1),
 (4, 'Ana', 'López', 'alopez@resq.org', '123', '2025-03-01 08:00:00', 3, 1),
-(5, 'Carlos', 'Martínez', 'cmartinez@resq.org', '123', '2025-03-10 08:00:00', 3, 1);
+(5, 'Carlos', 'Martínez', 'cmartinez@resq.org', '123', '2025-03-10 08:00:00', 3, 1),
+(6, 'Admin', 'Admin', 'admin@resq.org', '123', '2025-03-10 08:00:00', 1, 1);
 SET IDENTITY_INSERT Usuario OFF;
 
 -- Criterios de evaluación por grupo

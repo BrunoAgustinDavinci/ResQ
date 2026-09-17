@@ -60,9 +60,6 @@ public class FormularioCreateViewModel
     [Display(Name = "Mesa de Articulación")]
     public string? MesaArticulacion { get; set; }
 
-    [Display(Name = "Área Solicitante")]
-    public string? AreaSolicitante { get; set; }
-
     // IDs de relaciones
     [Required(ErrorMessage = "Debe seleccionar una entidad")]
     [Display(Name = "Entidad")]
@@ -79,7 +76,6 @@ public class FormularioCreateViewModel
     public List<EntidadViewModel> Entidades { get; set; } = new();
     public List<PrioridadViewModel> Prioridades { get; set; } = new();
     public List<GrupoViewModel> Grupos { get; set; } = new();
-    public List<SelectListItem> AreasSolicitante { get; set; } = new();
 }
 
 // ViewModels auxiliares

@@ -128,25 +128,7 @@ public class FormularioController : Controller
             })
             .ToList();
 
-        model.AreasSolicitante = AreasSolicitanteDisponibles.ToList();
     }
-
-    /// <summary>
-    /// Unica definicion de las areas solicitantes. La usan el desplegable del
-    /// formulario y la plantilla de importacion: si estuvieran duplicadas, una
-    /// plantilla podria ofrecer un area que la pantalla no acepta.
-    /// </summary>
-    private static readonly SelectListItem[] AreasSolicitanteDisponibles =
-    {
-        new("Escuela (Primaria)", "escuela"),
-        new("Escuela (Secundaria)", "secundaria"),
-        new("Juzgado", "juzgado"),
-        new("Hospital", "hospital"),
-        new("Comisaría", "comisaria"),
-        new("Centro de Salud", "centro_salud"),
-        new("Desarrollo Social", "desarrollo_social"),
-        new("Otro", "otro"),
-    };
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
@@ -291,13 +273,6 @@ public class FormularioController : Controller
             Entidades = await _catalogoService.GetEntidadesAsync(),
             Prioridades = (await _catalogoService.GetPrioridadesAsync())
                 .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
-                .ToList(),
-
-            // El area es un valor de texto en el formulario, no una tabla. Se reusa
-            // la misma lista que alimenta el desplegable para que plantilla y
-            // pantalla no puedan desincronizarse.
-            AreasSolicitante = AreasSolicitanteDisponibles
-                .Select(a => new OpcionTextoDto { Valor = a.Value, Nombre = a.Text })
                 .ToList(),
 
             Criterios = grupos

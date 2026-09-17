@@ -9,19 +9,6 @@ public class DatosMaestrosDto
     public List<OpcionDto> Entidades { get; set; } = new();
     public List<OpcionDto> Prioridades { get; set; } = new();
     public List<CriterioConGrupoDto> Criterios { get; set; } = new();
-
-    /// <summary>
-    /// El area solicitante no es una tabla: el formulario guarda un valor de
-    /// texto ("escuela") y muestra una etiqueta ("Escuela (Primaria)"). En la
-    /// plantilla se escribe la etiqueta y hay que traducirla al valor.
-    /// </summary>
-    public List<OpcionTextoDto> AreasSolicitante { get; set; } = new();
-}
-
-public class OpcionTextoDto
-{
-    public string Valor { get; set; } = string.Empty;
-    public string Nombre { get; set; } = string.Empty;
 }
 
 public class CriterioConGrupoDto
@@ -55,7 +42,6 @@ public class FormularioImportadoDto
     public string? Comentarios { get; set; }
     public bool RequiereMesaArticulacion { get; set; }
     public string? MesaArticulacion { get; set; }
-    public string? AreaSolicitante { get; set; }
 
     public int? EntidadId { get; set; }
     public int? PrioridadId { get; set; }

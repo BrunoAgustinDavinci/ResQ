@@ -20,11 +20,6 @@ public class ImportacionServiceTests
             new OpcionDto { Id = 1, Nombre = "Crítico" },
             new OpcionDto { Id = 3, Nombre = "Medio" }
         },
-        AreasSolicitante = new()
-        {
-            new OpcionTextoDto { Valor = "escuela", Nombre = "Escuela (Primaria)" },
-            new OpcionTextoDto { Valor = "hospital", Nombre = "Hospital" }
-        },
         Criterios = new()
         {
             new CriterioConGrupoDto { Id = 11, Grupo = "Vulnerabilidad Familiar", Descripcion = "Ausentismo escolar reiterado" },
@@ -93,7 +88,6 @@ public class ImportacionServiceTests
 
         Assert.Contains("Escuela Primaria N° 5", ayuda);
         Assert.Contains("Crítico", ayuda);
-        Assert.Contains("Escuela (Primaria)", ayuda);
     }
 
     [Fact]
@@ -128,7 +122,6 @@ public class ImportacionServiceTests
             ["Nombre del solicitante"] = "Carlos Gómez",
             ["Email del solicitante"] = "cgomez@gmail.com",
             ["Teléfono del solicitante"] = "011-6734-2210",
-            ["Área solicitante"] = "Escuela (Primaria)",
             ["Institución (entidad)"] = "Escuela Primaria N° 5",
             ["Prioridad"] = "Crítico",
             ["Comentarios"] = "Detectado por la docente."
@@ -145,7 +138,6 @@ public class ImportacionServiceTests
         Assert.Equal("2015-07-22", d.FechaNacimiento);   // normalizado para un input date
         Assert.Equal(10, d.Edad);
         Assert.Equal("1704", d.CodigoPostal);
-        Assert.Equal("escuela", d.AreaSolicitante);       // etiqueta traducida a valor
         Assert.Equal(5, d.EntidadId);                     // nombre traducido a id
         Assert.Equal(1, d.PrioridadId);
         Assert.Equal(new[] { 11 }, d.CriteriosSeleccionados);
