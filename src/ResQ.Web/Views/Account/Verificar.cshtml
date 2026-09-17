@@ -110,7 +110,12 @@
         }
 
         <form asp-action="Verificar" method="post">
-            <div asp-validation-summary="All" class="alert alert-danger py-2" style="font-size: 0.875rem;"></div>
+            @* Estas vistas no usan _Layout: el resumen se renderiza solo si hay errores,
+               si no quedaba un alert rojo vacio al entrar. *@
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="alert alert-danger py-2" style="font-size: 0.875rem;"></div>
+            }
 
             <div class="mb-3">
                 <label asp-for="Email" class="form-label fw-semibold small"></label>

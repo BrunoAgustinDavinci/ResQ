@@ -1,0 +1,79 @@
+@model PerfilViewModel
+@{
+    ViewData["Title"] = "Mi perfil";
+}
+
+<div class="container-fluid p-4" style="max-width: 720px;">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    <div class="bg-white rounded-4 shadow-sm border p-4">
+        <form asp-action="Index" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                @if (!string.IsNullOrEmpty(Model.FotoPerfil))
+                {
+                    <img src="@Model.FotoPerfil" alt="Foto de @Model.Nombre @Model.Apellido"
+                         style="width:72px;height:72px;border-radius:50%;object-fit:cover;" />
+                }
+                else
+                {
+                    <div style="width:72px;height:72px;border-radius:50%;background:#1e293b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.25rem;"
+                         aria-hidden="true">@Model.Iniciales</div>
+                }
+                <div style="min-width:0;">
+                    <div class="fw-bold">@Model.Nombre @Model.Apellido</div>
+                    <div class="text-muted small">
+                        @Model.NombreRol · en ResQ desde @Model.FechaDeIngreso.ToString("MM/yyyy")
+                    </div>
+                    @if (!Model.EmailVerificado)
+                    {
+                        <span class="badge bg-warning-subtle text-warning-emphasis mt-1">Email sin verificar</span>
+                    }
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Nombre" class="form-label fw-semibold"></label>
+                    <input asp-for="Nombre" class="form-control" />
+                    <span asp-validation-for="Nombre" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Apellido" class="form-label fw-semibold"></label>
+                    <input asp-for="Apellido" class="form-control" />
+                    <span asp-validation-for="Apellido" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Mail" class="form-label fw-semibold"></label>
+                    <input asp-for="Mail" class="form-control" />
+                    <span asp-validation-for="Mail" class="text-danger small"></span>
+                    <div class="form-text">Si cambiás el email vas a tener que volver a verificarlo.</div>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Foto" class="form-label fw-semibold"></label>
+                    <input asp-for="Foto" type="file" class="form-control"
+                           accept=".jpg,.jpeg,.png,.gif,.webp" />
+                    <span asp-validation-for="Foto" class="text-danger small"></span>
+                    <div class="form-text">JPG, PNG, GIF o WEBP, hasta 2 MB. Si no elegís ninguna, se mantiene la actual.</div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -203,7 +203,8 @@ dotnet restore
 
 ```bash
 sqlcmd -S "TU-SERVIDOR\SQLEXPRESS" -E -f 65001 -i CreateResQ.sql
-sqlcmd -S "TU-SERVIDOR\SQLEXPRESS" -E -d ResQ -f 65001 -i Inserts.sql
+sqlcmd -S "TU-SERVIDOR\SQLEXPRESS" -E -d ResQ -f 65001 -i INSERT_RESQ.sql
+sqlcmd -S "TU-SERVIDOR\SQLEXPRESS" -E -d ResQ -f 65001 -i INSERT_CASOS.sql
 ```
 
 Verificación rápida de que el esquema quedó bien:
@@ -261,7 +262,7 @@ La aplicación queda en `https://localhost:7001`.
 
 ## Usuarios de prueba
 
-Los datos semilla de `Inserts.sql` incluyen cinco usuarias. Las contraseñas están
+Los datos semilla de `INSERT_RESQ.sql` incluyen cinco usuarias. Las contraseñas están
 en texto plano a propósito, para poder entrar durante el desarrollo:
 `ValidateCredentialsAsync` detecta si la contraseña guardada es un hash BCrypt
 (empieza con `$2`) y, si no lo es, compara en texto plano.
@@ -338,6 +339,7 @@ ResQ/
 ├── tests/
 │   └── ResQ.Tests/            Tests unitarios y de integración
 ├── CreateResQ.sql             Esquema de la base
-├── Inserts.sql                Datos semilla
+├── INSERT_RESQ.sql            Datos semilla: maestros y usuarias
+├── INSERT_CASOS.sql           Datos semilla: casos de ejemplo
 └── ResQ.sln
 ```

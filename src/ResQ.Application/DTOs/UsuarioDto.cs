@@ -10,5 +10,6 @@ public class UsuarioDto
     public int IdRol { get; set; }
     public string NombreRol { get; set; } = string.Empty;
     public bool EmailVerificado { get; set; }
+    public string? FotoPerfil { get; set; }
     public string NombreCompleto => $"{Nombre} {Apellido}";
 }

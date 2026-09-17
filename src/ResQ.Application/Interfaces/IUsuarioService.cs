@@ -19,6 +19,14 @@ public interface IUsuarioService
     Task<bool> ValidateCredentialsAsync(string email, string password);
     Task MarcarEmailVerificadoAsync(int id);
 
+    /// <summary>
+    /// Actualiza los datos que el propio usuario puede cambiar desde su perfil.
+    /// No toca el rol: eso es del ABM y solo lo hace un administrador.
+    /// fotoPerfil en null deja la foto actual como esta.
+    /// </summary>
+    Task<(bool Exito, string? Motivo)> ActualizarPerfilAsync(
+        int id, string nombre, string apellido, string mail, string? fotoPerfil);
+
     /// <summary>Roles disponibles, para el desplegable del ABM de usuarios.</summary>
     Task<List<OpcionDto>> GetRolesAsync();
 }

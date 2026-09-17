@@ -141,6 +141,30 @@ public class UsuarioService : IUsuarioService
             .Select(r => new OpcionDto { Id = r.Id, Nombre = r.Nombre })
             .ToListAsync();
 
+    public async Task<(bool Exito, string? Motivo)> ActualizarPerfilAsync(
+        int id, string nombre, string apellido, string mail, string? fotoPerfil)
+    {
+        var usuario = await _context.Usuario.FindAsync(id);
+        if (usuario == null) return (false, "No se encontro el usuario.");
+
+        // El mail es la identidad con la que se inicia sesion: si se repite, dos
+        // cuentas quedarian compitiendo por el mismo login.
+        var mailEnUso = await _context.Usuario.AnyAsync(u => u.Id != id && u.Mail == mail);
+        if (mailEnUso) return (false, "Ese email ya esta usado por otra cuenta.");
+
+        // Cambiar el mail invalida la verificacion: el nuevo todavia no se probo.
+        if (!string.Equals(usuario.Mail, mail, StringComparison.OrdinalIgnoreCase))
+            usuario.EmailVerificado = false;
+
+        usuario.Nombre = nombre;
+        usuario.Apellido = apellido;
+        usuario.Mail = mail;
+        if (fotoPerfil is not null) usuario.FotoPerfil = fotoPerfil;
+
+        await _context.SaveChangesAsync();
+        return (true, null);
+    }
+
     public async Task MarcarEmailVerificadoAsync(int id)
     {
         var usuario = await _context.Usuario.FindAsync(id);
@@ -159,6 +183,7 @@ public class UsuarioService : IUsuarioService
         FechaDeIngreso = usuario.FechaDeIngreso,
         IdRol = usuario.IdRol,
         NombreRol = usuario.Rol?.Nombre ?? string.Empty,
-        EmailVerificado = usuario.EmailVerificado
+        EmailVerificado = usuario.EmailVerificado,
+        FotoPerfil = usuario.FotoPerfil
     };
 }

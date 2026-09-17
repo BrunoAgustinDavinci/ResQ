@@ -12,6 +12,9 @@ public class Usuario : BaseEntity
     public int IdRol { get; set; }
     public bool EmailVerificado { get; set; }
 
+    /// <summary>Ruta relativa dentro de wwwroot; null si no cargo foto.</summary>
+    public string? FotoPerfil { get; set; }
+
     // Navegación
     public virtual Rol? Rol { get; set; }
     public virtual ICollection<Formulario> FormulariosResponsable { get; set; } = new List<Formulario>();
