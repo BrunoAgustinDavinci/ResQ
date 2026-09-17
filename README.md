@@ -1,7 +1,7 @@
 # ResQ
 
 Sistema de gestión de situaciones de vulnerabilidad infantil para la Dirección de
-Derechos de la Adolescencia (DDA) del Municipio de Moreno, Buenos Aires.
+Derechos de la Adolescencia (DDA) del Municipio de San Miguel, Buenos Aires.
 
 Trabajo de tesis.
 
