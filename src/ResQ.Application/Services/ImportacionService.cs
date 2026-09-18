@@ -17,7 +17,8 @@ public class ImportacionService : IImportacionService
     private const string HojaFormulario = "Formulario";
     private const string HojaCriterios = "Criterios";
     private const string HojaAyuda = "Valores válidos";
-    private const string MarcaSi = "X";
+    private const string ListaSiNo = "\"Sí,No\"";
+    private const string HojaAyudaRef = "'Valores válidos'";
 
     private static readonly CultureInfo Cultura = new("es-AR");
 
@@ -46,7 +47,7 @@ public class ImportacionService : IImportacionService
     {
         using var workbook = new XLWorkbook();
 
-        ArmarHojaFormulario(workbook);
+        ArmarHojaFormulario(workbook, maestros);
         ArmarHojaCriterios(workbook, maestros);
         ArmarHojaAyuda(workbook, maestros);
 
@@ -55,7 +56,7 @@ public class ImportacionService : IImportacionService
         return stream.ToArray();
     }
 
-    private static void ArmarHojaFormulario(XLWorkbook workbook)
+    private static void ArmarHojaFormulario(XLWorkbook workbook, DatosMaestrosDto maestros)
     {
         var hoja = workbook.Worksheets.Add(HojaFormulario);
 
@@ -81,8 +82,17 @@ public class ImportacionService : IImportacionService
             fila++;
         }
 
+        // Desplegables en vez de texto libre: quien completa elige de la lista y
+        // Excel rechaza lo que no esta. Las listas largas salen de la hoja de
+        // ayuda (se mantienen sincronizadas con la base); Si/No va en linea.
+        Desplegable(hoja, FilaDe(nameof(FormularioImportadoDto.EntidadId)),
+            $"={HojaAyudaRef}!$A$2:$A${maestros.Entidades.Count + 1}");
+        Desplegable(hoja, FilaDe(nameof(FormularioImportadoDto.PrioridadId)),
+            $"={HojaAyudaRef}!$B$2:$B${maestros.Prioridades.Count + 1}");
+        Desplegable(hoja, FilaDe(nameof(FormularioImportadoDto.RequiereMesaArticulacion)), ListaSiNo);
+
         hoja.Cell(fila + 1, 1).Value =
-            "Los valores válidos para Área, Institución y Prioridad están en la hoja \"Valores válidos\".";
+            "Institución, Prioridad y Mesa de articulación se eligen de la lista desplegable de cada celda.";
         hoja.Cell(fila + 1, 1).Style.Font.SetItalic().Font.SetFontColor(XLColor.Gray);
 
         hoja.Column(1).Width = 42;
@@ -93,7 +103,7 @@ public class ImportacionService : IImportacionService
     {
         var hoja = workbook.Worksheets.Add(HojaCriterios);
 
-        hoja.Cell(1, 1).Value = $"Marcá con una {MarcaSi} los criterios que apliquen.";
+        hoja.Cell(1, 1).Value = "Elegí Sí en los criterios que apliquen.";
         hoja.Cell(1, 1).Style.Font.SetBold();
 
         hoja.Cell(3, 1).Value = "Grupo";
@@ -109,6 +119,7 @@ public class ImportacionService : IImportacionService
             hoja.Cell(fila, 2).Value = criterio.Descripcion;
             hoja.Cell(fila, 3).Style.Fill.SetBackgroundColor(XLColor.LightYellow);
             hoja.Cell(fila, 3).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            Desplegable(hoja, fila, ListaSiNo, columna: 3);
             // El id viaja en una columna oculta: si alguien edita la descripcion,
             // el criterio se sigue reconociendo.
             hoja.Cell(fila, 4).Value = criterio.Id;
@@ -142,6 +153,20 @@ public class ImportacionService : IImportacionService
 
         Columna(1, "Institución (entidad)", maestros.Entidades.Select(e => e.Nombre));
         Columna(2, "Prioridad", maestros.Prioridades.Select(p => p.Nombre));
+    }
+
+    /// <summary>Fila de la hoja Formulario donde queda un campo (empiezan en la 5).</summary>
+    private static int FilaDe(string propiedad) =>
+        5 + Array.FindIndex(Campos, c => c.Campo == propiedad);
+
+    private static void Desplegable(IXLWorksheet hoja, int fila, string lista, int columna = 2)
+    {
+        var validacion = hoja.Cell(fila, columna).CreateDataValidation();
+        validacion.List(lista, true);
+        validacion.IgnoreBlanks = true;
+        validacion.ErrorTitle = "Valor no válido";
+        validacion.ErrorMessage = "Elegí una opción de la lista.";
+        validacion.ShowErrorMessage = true;
     }
 
     public ImportacionResultadoDto Leer(Stream archivo, DatosMaestrosDto maestros)
@@ -285,8 +310,9 @@ public class ImportacionService : IImportacionService
 
         foreach (var fila in usado.Rows())
         {
-            var marca = fila.Cell(3).GetFormattedString().Trim();
-            if (!string.Equals(marca, MarcaSi, StringComparison.OrdinalIgnoreCase)) continue;
+            // "Sí" es lo que ofrece el desplegable; la X sigue valiendo para
+            // plantillas descargadas antes de que existiera.
+            if (!EsAfirmativo(fila.Cell(3).GetFormattedString().Trim())) continue;
 
             // Primero el id de la columna oculta; si no esta, se cae a la descripcion.
             var idTexto = fila.Cell(4).GetFormattedString().Trim();

@@ -91,6 +91,53 @@ public class ImportacionServiceTests
     }
 
     [Fact]
+    public void GenerarPlantilla_ofrece_desplegables_en_los_campos_de_valores_cerrados()
+    {
+        // FUN-02: quien completa elige de una lista en vez de escribir a mano.
+        var bytes = _sut.GenerarPlantilla(Maestros());
+
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+
+        var hoja = workbook.Worksheet("Formulario");
+        string? ListaDe(string etiqueta)
+        {
+            var fila = hoja.RangeUsed()!.Rows().First(r => r.Cell(1).GetFormattedString() == etiqueta);
+            var celda = hoja.Cell(fila.RowNumber(), 2);
+            return hoja.DataValidations.FirstOrDefault(v => v.Ranges.Any(r => r.Contains(celda)))?.Value;
+        }
+
+        Assert.Contains("Valores válidos", ListaDe("Institución (entidad)"));
+        Assert.Contains("Valores válidos", ListaDe("Prioridad"));
+        Assert.Equal("\"Sí,No\"", ListaDe("¿Requiere mesa de articulación? (Sí/No)"));
+
+        var criterios = workbook.Worksheet("Criterios");
+        Assert.Contains(criterios.DataValidations,
+            v => v.Value == "\"Sí,No\"" && v.Ranges.Any(r => r.Contains(criterios.Cell(4, 3))));
+    }
+
+    [Fact]
+    public void Leer_toma_como_marcado_el_Si_del_desplegable_y_la_X_de_plantillas_viejas()
+    {
+        // CompletarPlantilla marca con X (plantillas viejas); se reemplaza por el
+        // "Sí" que ofrece el desplegable y ambos tienen que contar.
+        using var completada = CompletarPlantilla(new() { ["Nombre del menor"] = "Test" },
+            "Ausentismo escolar reiterado", "Ausencia de controles médicos");
+
+        using var workbook = new XLWorkbook(completada);
+        foreach (var fila in workbook.Worksheet("Criterios").RangeUsed()!.Rows())
+            if (fila.Cell(2).GetFormattedString() == "Ausentismo escolar reiterado")
+                fila.Cell(3).Value = "Sí";
+
+        using var archivo = new MemoryStream();
+        workbook.SaveAs(archivo);
+        archivo.Position = 0;
+
+        var seleccionados = _sut.Leer(archivo, Maestros()).Datos.CriteriosSeleccionados;
+        Assert.Equal(new[] { 11, 22 }, seleccionados.OrderBy(x => x));
+    }
+
+    [Fact]
     public void GenerarPlantilla_incluye_todos_los_criterios_agrupados()
     {
         var bytes = _sut.GenerarPlantilla(Maestros());
