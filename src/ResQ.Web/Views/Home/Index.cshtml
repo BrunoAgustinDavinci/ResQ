@@ -46,7 +46,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <div style="width:8px; height:8px; border-radius:50%; background:@columna.Color;"></div>
                         <h6 class="mb-0 fw-bold text-secondary">@columna.Titulo</h6>
-                        <span class="badge rounded-pill bg-@columna.Badge-subtle text-@columna.Badge small">@columna.Situaciones.Count</span>
+                        <span class="badge rounded-pill bg-@columna.Badge-subtle text-@columna.Badge small" data-contador>@columna.Situaciones.Count</span>
                     </div>
                 </div>
                 <div data-estado="@columna.EstadoId">
@@ -97,6 +97,15 @@
 
 @section Scripts {
     <script>
+        // El contador de cada columna se recalcula en el cliente: antes quedaba con el
+        // numero que vino del servidor hasta recargar la pagina.
+        function actualizarContadores() {
+            document.querySelectorAll('.kanban-column').forEach(col => {
+                const contador = col.querySelector('[data-contador]');
+                if (contador) contador.textContent = col.querySelectorAll('[data-estado] > .kanban-card').length;
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             const columns = document.querySelectorAll('[data-estado]');
             columns.forEach(column => {
@@ -105,6 +114,7 @@
                     animation: 150,
                     onEnd: function(evt) {
                         if (evt.from === evt.to) return; // reordenar dentro de la columna no cambia el estado
+                        actualizarContadores();
 
                         const situacionId = evt.item.dataset.id;
                         const nuevoEstadoId = evt.to.dataset.estado;
@@ -112,6 +122,7 @@
                         // el tablero nunca debe mostrar un estado que no quedo guardado.
                         const revertir = mensaje => {
                             evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+                            actualizarContadores();
                             resqAviso(mensaje);
                         };
                         resqFetchJson('/Home/CambiarEstado', {
@@ -160,14 +171,23 @@
 
         const camposDetalle = () => [...document.querySelectorAll('#modalBodyContent [form="situationForm"]')];
         const valoresDetalle = () => JSON.stringify(camposDetalle().map(c => c.value));
+        const datosCambiaron = () => valoresDetalle() !== valoresOriginales;
         let valoresOriginales = null;
 
         // Guardar solo se habilita cuando lo que hay en pantalla difiere de lo cargado.
         function iniciarDetalle() {
             valoresOriginales = valoresDetalle();
+            // Guardar se habilita si cambio algun dato o hay archivos elegidos para subir.
             const actualizar = () => {
-                document.getElementById('btnGuardarDetalle').disabled = valoresDetalle() === valoresOriginales;
+                document.getElementById('btnGuardarDetalle').disabled = !datosCambiaron() && archivosPendientes().length === 0;
             };
+            document.getElementById('inputAdjunto')?.addEventListener('change', () => {
+                const error = validarArchivos(archivosPendientes());
+                if (error) mensajeAdjunto('text-danger', error);
+                else if (archivosPendientes().length) mensajeAdjunto('text-muted', `${archivosPendientes().length} archivo(s) listo(s) para subir al guardar.`);
+                else mensajeAdjunto('', '');
+                actualizar();
+            });
             camposDetalle().forEach(c => {
                 c.addEventListener('input', () => { c.setCustomValidity(''); actualizar(); });
                 c.addEventListener('change', actualizar);
@@ -175,7 +195,9 @@
         }
 
         const hayCambiosSinGuardar = () =>
-            valoresOriginales !== null && !!document.getElementById('situationForm') && valoresDetalle() !== valoresOriginales;
+            valoresOriginales !== null && !!document.getElementById('situationForm')
+            && (datosCambiaron() || archivosPendientes().length > 0);
+        window.resqCambiosPendientes.push(hayCambiosSinGuardar);   // aviso al salir de la pagina
 
         document.addEventListener('DOMContentLoaded', () => {
             modalDetalle().addEventListener('hide.bs.modal', e => {
@@ -187,45 +209,61 @@
             });
         });
 
-        function guardarDetalle(evento) {
+        async function guardarDetalle(evento) {
             evento.preventDefault();
             const form = document.getElementById('situationForm');
             const panel = document.getElementById('tabDetalle');
+            const id = parseInt(form.querySelector('[name=Id]').value);
+            const archivos = archivosPendientes();
 
             // Front: validacion HTML5 (required, pattern, min/max). El back vuelve a validar.
             panel.classList.add('was-validated');
             const invalido = camposDetalle().find(c => !c.checkValidity());
             if (invalido) { invalido.focus(); return; }
-
-            const datos = Object.fromEntries(camposDetalle().map(c => [c.name, c.value]));
-            datos.Id = parseInt(form.querySelector('[name=Id]').value);
-            datos.IdUsuarioResponsable = parseInt(datos.IdUsuarioResponsable) || 0;
-            datos.FechaNacimiento = datos.FechaNacimiento || null;
+            const errorArchivos = validarArchivos(archivos);
+            if (errorArchivos) { mensajeAdjunto('text-danger', errorArchivos); return; }
 
             const boton = document.getElementById('btnGuardarDetalle');
             boton.disabled = true;
-            resqFetchJson('/Home/GuardarDetalle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(datos)
-            })
-            .then(res => {
-                if (res.success) {
+            try {
+                if (datosCambiaron()) {
+                    const datos = Object.fromEntries(camposDetalle().map(c => [c.name, c.value]));
+                    datos.Id = id;
+                    ['IdUsuarioResponsable', 'IdEstado', 'IdPrioridad'].forEach(k => datos[k] = parseInt(datos[k]) || 0);
+                    datos.FechaNacimiento = datos.FechaNacimiento || null;
+
+                    const res = await resqFetchJson('/Home/GuardarDetalle', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datos)
+                    });
+                    if (!res.success) {
+                        // Errores del servidor: se marcan en el campo que corresponde.
+                        Object.entries(res.errores || {}).forEach(([campo, mensaje]) => {
+                            const input = camposDetalle().find(c => c.name.toLowerCase() === campo.toLowerCase());
+                            const feedback = input && document.querySelector(`#modalBodyContent [data-error-for="${input.name}"]`);
+                            if (input) input.setCustomValidity(mensaje);
+                            if (feedback) feedback.textContent = mensaje;
+                        });
+                        resqAviso(res.message || 'No se pudieron guardar los cambios.');
+                        boton.disabled = false;
+                        return;
+                    }
                     detalleGuardado = true;
-                    resqAviso('Cambios guardados.', 'success');
-                    return cargarDetalle(datos.Id, 'detalle');
                 }
-                // Errores del servidor: se marcan en el campo que corresponde.
-                Object.entries(res.errores || {}).forEach(([campo, mensaje]) => {
-                    const input = camposDetalle().find(c => c.name.toLowerCase() === campo.toLowerCase());
-                    const feedback = input && document.querySelector(`#modalBodyContent [data-error-for="${input.name}"]`);
-                    if (input) input.setCustomValidity(mensaje);
-                    if (feedback) feedback.textContent = mensaje;
-                });
-                resqAviso(res.message || 'No se pudieron guardar los cambios.');
+
+                if (archivos.length) {
+                    mensajeAdjunto('text-muted', 'Subiendo...');
+                    await subirArchivos(id, archivos);
+                    detalleGuardado = true;
+                }
+
+                resqAviso('Cambios guardados.', 'success');
+                await cargarDetalle(id, 'detalle');
+            } catch (e) {
+                resqAviso(e.message && !e.message.startsWith('HTTP') ? e.message : 'No se pudieron guardar los cambios.');
                 boton.disabled = false;
-            })
-            .catch(() => { resqAviso('No se pudieron guardar los cambios.'); boton.disabled = false; });
+            }
         }
 
         // ---------------------------------------------------------------
@@ -243,12 +281,15 @@
                 body: JSON.stringify({ formularioId, texto })
             })
             .then(res => {
-                if (res.success) return cargarDetalle(formularioId, 'comentarios');
+                if (res.success) return cargarDetalle(formularioId, 'detalle').then(irAComentarios);
                 resqAviso(res.message || 'No se pudo publicar el comentario.');
                 boton.disabled = false;
             })
             .catch(() => { resqAviso('No se pudo publicar el comentario.'); boton.disabled = false; });
         }
+
+        const irAComentarios = () =>
+            document.getElementById('seccionComentarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         function editarComentario(boton) {
             const tarjeta = boton.closest('[data-comentario]');
@@ -277,7 +318,7 @@
                 body: JSON.stringify({ comentarioId, texto })
             })
             .then(res => {
-                if (res.success) return cargarDetalle(formularioId, 'comentarios');
+                if (res.success) return cargarDetalle(formularioId, 'detalle').then(irAComentarios);
                 resqAviso(res.message || 'No se pudo editar el comentario.');
             })
             .catch(() => resqAviso('No se pudo editar el comentario.'));
@@ -287,50 +328,40 @@
         // Estan aca y no en el parcial porque el parcial se carga con innerHTML,
         // que no ejecuta scripts.
 
-        const TIPOS_PERMITIDOS = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.doc', '.docx'];
-        const TAMANO_MAXIMO = 5 * 1024 * 1024; // 5 MB
+        const TAMANO_MAXIMO = 5 * 1024 * 1024; // 5 MB por archivo, igual que AdjuntoService
 
-        function subirAdjunto() {
-            const form = document.getElementById('formAdjunto');
-            const input = document.getElementById('inputAdjunto');
+        const archivosPendientes = () => [...(document.getElementById('inputAdjunto')?.files || [])];
+
+        function mensajeAdjunto(clase, texto) {
             const msg = document.getElementById('adjuntoMsg');
-            const mostrar = (clase, texto) => {
-                msg.innerHTML = '';
-                const span = document.createElement('span');
-                span.className = clase;
-                span.textContent = texto;
-                msg.appendChild(span);
-            };
+            if (!msg) return;
+            msg.innerHTML = '';
+            const span = document.createElement('span');
+            span.className = clase;
+            span.textContent = texto;
+            msg.appendChild(span);
+        }
 
-            if (!input.files || input.files.length === 0) {
-                mostrar('text-danger', 'Seleccioná un archivo.');
-                return;
+        // Front: misma lista de extensiones que el servidor (viaja en el accept del input).
+        function validarArchivos(archivos) {
+            const permitidas = (document.getElementById('inputAdjunto')?.accept || '').split(',');
+            for (const archivo of archivos) {
+                const ext = '.' + archivo.name.split('.').pop().toLowerCase();
+                if (!permitidas.includes(ext)) return `"${archivo.name}": tipo no permitido. Solo imágenes, PDF, Word o Excel.`;
+                if (archivo.size > TAMANO_MAXIMO) return `"${archivo.name}" supera los 5 MB.`;
             }
+            return null;
+        }
 
-            const archivo = input.files[0];
-            const ext = '.' + archivo.name.split('.').pop().toLowerCase();
-
-            if (!TIPOS_PERMITIDOS.includes(ext)) {
-                mostrar('text-danger', 'Tipo de archivo no permitido. Solo PDF, imágenes (JPG, PNG, GIF) y documentos Word.');
-                return;
+        // Sube de a uno con el endpoint existente; el servidor vuelve a validar cada archivo.
+        async function subirArchivos(formularioId, archivos) {
+            for (const archivo of archivos) {
+                const datos = new FormData();
+                datos.append('formularioId', formularioId);
+                datos.append('archivo', archivo);
+                const res = await resqFetchJson('/Home/SubirAdjunto', { method: 'POST', body: datos });
+                if (!res.success) throw new Error(res.message || `No se pudo subir "${archivo.name}".`);
             }
-
-            if (archivo.size > TAMANO_MAXIMO) {
-                mostrar('text-danger', 'El archivo supera el tamaño máximo de 5 MB.');
-                return;
-            }
-
-            mostrar('text-muted', 'Subiendo...');
-            resqFetchJson('/Home/SubirAdjunto', { method: 'POST', body: new FormData(form) })
-                .then(res => {
-                    if (res.success) {
-                        mostrar('text-success', 'Archivo subido. Recargando...');
-                        setTimeout(() => location.reload(), 800);
-                    } else {
-                        mostrar('text-danger', res.message || 'No se pudo guardar el archivo.');
-                    }
-                })
-                .catch(() => mostrar('text-danger', 'No se pudo subir el archivo.'));
         }
 
         function eliminarAdjunto(adjuntoId, btn) {

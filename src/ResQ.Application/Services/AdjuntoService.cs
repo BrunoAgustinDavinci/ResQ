@@ -20,8 +20,15 @@ public class AdjuntoService : IAdjuntoService
 
     private const string CarpetaUploads = "uploads";
 
+    // Imagenes, PDF, Word y Excel. SVG queda afuera a proposito: es XML con
+    // posible JavaScript y se sirve desde wwwroot, seria un XSS almacenado.
     private static readonly string[] _extensionesPermitidas =
-        { ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".doc", ".docx" };
+    {
+        ".pdf",
+        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic",
+        ".doc", ".docx",
+        ".xls", ".xlsx"
+    };
 
     public IReadOnlyCollection<string> ExtensionesPermitidas => _extensionesPermitidas;
     public long TamanoMaximoBytes => 5 * 1024 * 1024;

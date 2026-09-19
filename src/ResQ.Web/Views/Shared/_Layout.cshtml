@@ -23,6 +23,7 @@
             if (tema !== 'dark' && tema !== 'light')
                 tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             document.documentElement.setAttribute('data-bs-theme', tema);
+            try { if (localStorage.getItem('resq-sidebar') === 'colapsado') document.documentElement.classList.add('sidebar-colapsado'); } catch (e) { }
         })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -299,6 +300,13 @@
             border: none;
         }
 
+        /* Panel lateral achicado a pedido (boton del navbar): mismo aspecto que en pantallas angostas. */
+        .sidebar-colapsado .sidebar { width: 80px; }
+        .sidebar-colapsado .main-content { margin-left: 80px; }
+        .sidebar-colapsado .sidebar-brand > div:not(.brand-logo),
+        .sidebar-colapsado .nav-link-custom span:not(.material-symbols-outlined) { display: none !important; }
+        .sidebar, .main-content { transition: width .2s, margin-left .2s; }
+
         @@media (max-width: 992px) {
             .sidebar {
                 width: 80px;
@@ -357,7 +365,11 @@
     </aside>
     <main class="main-content">
         <header class="top-navbar d-flex align-items-center justify-content-between">
-            <div class="d-flex align-items-center gap-4">
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="btn btn-link text-muted p-1 d-none d-lg-inline-flex" onclick="resqAlternarSidebar()"
+                        aria-label="Achicar o agrandar el panel lateral" title="Achicar / agrandar panel">
+                    <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+                </button>
                 <h5 class="mb-0 fw-bold">@ViewData["Title"]</h5>
             </div>
             <div class="d-flex align-items-center gap-3">
@@ -431,6 +443,45 @@
             el.addEventListener('hidden.bs.toast', () => el.remove());
             new bootstrap.Toast(el, { delay: 6000 }).show();
         }
+
+        function resqAlternarSidebar() {
+            const colapsado = document.documentElement.classList.toggle('sidebar-colapsado');
+            try { localStorage.setItem('resq-sidebar', colapsado ? 'colapsado' : 'abierto'); } catch (e) { }
+        }
+
+        // ---------------------------------------------------------------
+        // Aviso de cambios sin guardar al salir de la pagina
+        // ---------------------------------------------------------------
+        // Cualquier form POST con campos editables queda vigilado sin tocar las
+        // vistas: se compara contra como estaba al cargar. Los forms de borrar o
+        // cerrar sesion no tienen campos editables, asi que nunca "cambian".
+        // Las pantallas con estado propio (el modal de detalle) registran su
+        // propia funcion en resqCambiosPendientes.
+        window.resqCambiosPendientes = [];
+        (function () {
+            let enviando = false;
+            const foto = f => JSON.stringify([...new FormData(f)]
+                .filter(([k]) => k !== '__RequestVerificationToken')
+                .map(([k, v]) => [k, v instanceof File ? v.name : v]));
+            const forms = () => [...document.querySelectorAll('form')]
+                .filter(f => (f.method || '').toLowerCase() === 'post' && f.dataset.fotoInicial !== undefined);
+
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('form').forEach(f => {
+                    if ((f.method || '').toLowerCase() !== 'post') return;
+                    f.dataset.fotoInicial = foto(f);
+                    // Solo cuenta como envio si la validacion no lo cancelo.
+                    f.addEventListener('submit', e => setTimeout(() => { if (!e.defaultPrevented) enviando = true; }));
+                });
+            });
+
+            window.addEventListener('beforeunload', e => {
+                if (enviando) return;
+                const hayCambios = forms().some(f => foto(f) !== f.dataset.fotoInicial)
+                    || window.resqCambiosPendientes.some(fn => fn());
+                if (hayCambios) { e.preventDefault(); e.returnValue = ''; }
+            });
+        })();
 
         function resqPintarOpcionTema() {
             const oscuro = document.documentElement.getAttribute('data-bs-theme') === 'dark';

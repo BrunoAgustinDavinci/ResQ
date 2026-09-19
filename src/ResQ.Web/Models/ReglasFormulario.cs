@@ -20,7 +20,7 @@ public static class ReglasFormulario
 
     // Altura: numero de hasta 5 cifras, o S/N para domicilios sin numeracion.
     public const string Altura = @"^(\d{1,5}|[Ss]/?[Nn])$";
-    public const string AlturaMensaje = "La altura debe ser un número (o S/N).";
+    public const string AlturaMensaje = "El número de calle debe ser numérico (o S/N).";
 
     public const string Telefono = @"^[\d\s\-\+\(\)]{6,20}$";
     public const string TelefonoMensaje = "Teléfono inválido: solo números, espacios, guiones, + y paréntesis.";

@@ -13,12 +13,14 @@ public class FormularioCreateViewModel
     [Display(Name = "Nombre del menor")]
     public string NombreMenor { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "El DNI es obligatorio")]
     [RegularExpression(ReglasFormulario.Dni, ErrorMessage = ReglasFormulario.DniMensaje)]
     [Display(Name = "DNI")]
     public string? DNI { get; set; }
 
+    [Required(ErrorMessage = "La fecha de nacimiento es obligatoria")]
     [FechaNacimientoMenor]
-    [Display(Name = "Fecha de Nacimiento")]
+    [Display(Name = "Fecha de nacimiento")]
     public DateTime? FechaNacimiento { get; set; }
 
     [Display(Name = "Edad")]
@@ -29,34 +31,34 @@ public class FormularioCreateViewModel
     [Display(Name = "Calle")]
     public string? Calle { get; set; }
 
-    [Required(ErrorMessage = "La altura es obligatoria")]
+    [Required(ErrorMessage = "El número es obligatorio")]
     [RegularExpression(ReglasFormulario.Altura, ErrorMessage = ReglasFormulario.AlturaMensaje)]
-    [Display(Name = "Altura")]
+    [Display(Name = "Número")]
     public string Altura { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El código postal es obligatorio")]
     [RegularExpression(ReglasFormulario.CodigoPostal, ErrorMessage = ReglasFormulario.CodigoPostalMensaje)]
-    [Display(Name = "Código Postal")]
+    [Display(Name = "CP")]
     public string CodigoPostal { get; set; } = string.Empty;
 
-    [Display(Name = "Institución Educativa")]
+    [Display(Name = "Institución educativa")]
     public string? InstitucionEducativa { get; set; }
 
     // Información del Solicitante
     [Required(ErrorMessage = "El nombre del solicitante es obligatorio")]
     [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
-    [Display(Name = "Nombre del Solicitante")]
+    [Display(Name = "Nombre del solicitante")]
     public string NombreSolicitante { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El email es obligatorio")]
     [EmailAddress(ErrorMessage = "Email inválido")]
     [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
-    [Display(Name = "Email del Solicitante")]
+    [Display(Name = "Email del solicitante")]
     public string MailSolicitante { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El teléfono es obligatorio")]
     [RegularExpression(ReglasFormulario.Telefono, ErrorMessage = ReglasFormulario.TelefonoMensaje)]
-    [Display(Name = "Teléfono del Solicitante")]
+    [Display(Name = "Teléfono del solicitante")]
     public string TelefonoSolicitante { get; set; } = string.Empty;
 
     // Información Adicional
@@ -68,7 +70,7 @@ public class FormularioCreateViewModel
     public bool RequiereMesaArticulacion { get; set; }
 
     [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
-    [Display(Name = "Mesa de Articulación")]
+    [Display(Name = "Mesa de articulación")]
     public string? MesaArticulacion { get; set; }
 
     // IDs de relaciones

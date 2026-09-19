@@ -6,6 +6,9 @@
     var comentarios = ViewBag.Comentarios as List<ResQ.Application.DTOs.ComentarioDto> ?? new();
     var usuarioActualId = ViewBag.UsuarioActualId as int? ?? 0;
     var hoy = DateTime.Today;
+    var estados = ViewBag.Estados as List<ResQ.Application.Interfaces.EstadoDto> ?? new();
+    var prioridades = ViewBag.Prioridades as List<ResQ.Application.Interfaces.PrioridadDto> ?? new();
+    var extensiones = ViewBag.ExtensionesAdjunto as string ?? "";
 }
 
 @* Las funciones de este parcial viven en Home/Index.cshtml: el parcial se inserta
@@ -16,11 +19,6 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDetalle" type="button" role="tab" data-tab="detalle">
                 Detalle
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabComentarios" type="button" role="tab" data-tab="comentarios">
-                Comentarios <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@comentarios.Count</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -56,11 +54,11 @@
             <div class="col-md-8">
                 <div class="mb-4">
                     <h6 class="text-primary border-bottom pb-2 mb-3">
-                        <i class="bi bi-person-fill"></i> Información Personal del Menor
+                        <i class="bi bi-person-fill"></i> Información personal del menor
                     </h6>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold" for="detNombreMenor">Nombre del menor *</label>
+                            <label class="form-label fw-semibold" for="detNombreMenor">Nombre del menor</label>
                             <input type="text" class="form-control" id="detNombreMenor" name="NombreMenor" form="situationForm"
                                    value="@Model.NombreMenor" required maxlength="100">
                             <div class="invalid-feedback" data-error-for="NombreMenor">El nombre del menor es obligatorio.</div>
@@ -68,13 +66,13 @@
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" for="detDni">DNI</label>
                             <input type="text" class="form-control" id="detDni" name="DNI" form="situationForm"
-                                   value="@Model.DNI" pattern="@ReglasFormulario.Dni" placeholder="12.345.678">
+                                   value="@Model.DNI" required pattern="@ReglasFormulario.Dni" placeholder="12.345.678">
                             <div class="invalid-feedback" data-error-for="DNI">@ReglasFormulario.DniMensaje</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold" for="detFechaNacimiento">Fecha de Nacimiento</label>
+                            <label class="form-label fw-semibold" for="detFechaNacimiento">Fecha de nacimiento</label>
                             <input type="date" class="form-control" id="detFechaNacimiento" name="FechaNacimiento" form="situationForm"
-                                   value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")"
+                                   value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")" required
                                    max="@hoy.ToString("yyyy-MM-dd")" min="@hoy.AddYears(-(ReglasFormulario.EdadMaxima + 1)).AddDays(1).ToString("yyyy-MM-dd")">
                             <div class="invalid-feedback" data-error-for="FechaNacimiento">Tiene que ser una fecha pasada, de un menor de @(ReglasFormulario.EdadMaxima + 1) años.</div>
                         </div>
@@ -90,13 +88,13 @@
                             <div class="invalid-feedback" data-error-for="Calle">Máximo 100 caracteres.</div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold" for="situationNumber">Altura *</label>
+                            <label class="form-label fw-semibold" for="situationNumber">Número</label>
                             <input type="text" class="form-control" id="situationNumber" name="Altura" form="situationForm"
                                    value="@Model.Altura" required pattern="@ReglasFormulario.Altura">
                             <div class="invalid-feedback" data-error-for="Altura">@ReglasFormulario.AlturaMensaje</div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold" for="situationPostalCode">Código Postal *</label>
+                            <label class="form-label fw-semibold" for="situationPostalCode">CP</label>
                             <input type="text" class="form-control" id="situationPostalCode" name="CodigoPostal" form="situationForm"
                                    value="@Model.CodigoPostal" required pattern="@ReglasFormulario.CodigoPostal">
                             <div class="invalid-feedback" data-error-for="CodigoPostal">@ReglasFormulario.CodigoPostalMensaje</div>
@@ -113,7 +111,7 @@
                 {
                     <div class="mb-4">
                         <h6 class="text-primary border-bottom pb-2 mb-3">
-                            <i class="bi bi-list-check"></i> Criterios de Evaluación
+                            <i class="bi bi-list-check"></i> Criterios de evaluación
                         </h6>
                         @foreach (var grupo in Model.CriteriosPorGrupo)
                         {
@@ -149,15 +147,28 @@
                     <div class="invalid-feedback" data-error-for="IdUsuarioResponsable">Elegí un responsable.</div>
                 </div>
 
-                <div class="mb-4 d-flex flex-wrap gap-3">
-                    <div>
-                        <div class="small fw-semibold text-muted mb-1">Estado</div>
-                        <span class="badge bg-primary">@Model.NombreEstado</span>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small mb-1" for="detEstado">Estado</label>
+                        <select id="detEstado" name="IdEstado" form="situationForm" class="form-select form-select-sm" required>
+                            @foreach (var e in estados)
+                            {
+                                <option value="@e.Id" selected="@(e.Id == Model.IdEstado)">@e.Nombre</option>
+                            }
+                        </select>
                     </div>
-                    <div>
-                        <div class="small fw-semibold text-muted mb-1">Prioridad</div>
-                        <span class="badge bg-danger">@Model.NombrePrioridad</span>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small mb-1" for="detPrioridad">Prioridad</label>
+                        <select id="detPrioridad" name="IdPrioridad" form="situationForm" class="form-select form-select-sm" required>
+                            @foreach (var pr in prioridades)
+                            {
+                                <option value="@pr.Id" selected="@(pr.Id == Model.IdPrioridad)">@pr.Nombre</option>
+                            }
+                        </select>
                     </div>
+                </div>
+
+                <div class="mb-4">
                     <div>
                         <div class="small fw-semibold text-muted mb-1">Creado</div>
                         <span class="small">@Model.FechaCarga.ToString("dd/MM/yyyy HH:mm")</span>
@@ -191,22 +202,19 @@
                     }
                     <form id="formAdjunto" enctype="multipart/form-data">
                         <input type="hidden" name="formularioId" value="@Model.Id" />
-                        <div class="input-group input-group-sm">
-                            <input type="file" class="form-control" name="archivo" id="inputAdjunto"
-                                   accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx" aria-label="Archivo a adjuntar" aria-describedby="adjuntoMsg" />
-                            <button type="button" class="btn btn-outline-primary" onclick="subirAdjunto()" aria-label="Subir adjunto" title="Subir">
-                                <i class="bi bi-upload" aria-hidden="true"></i>
-                            </button>
-                        </div>
+                        @* Los archivos elegidos quedan pendientes y se suben con el Guardar general. *@
+                        <input type="file" class="form-control form-control-sm" name="archivo" id="inputAdjunto" multiple
+                               accept="@extensiones" aria-label="Archivos a adjuntar" aria-describedby="adjuntoMsg" />
+                        <div class="form-text">Imágenes, PDF, Word o Excel. Hasta 5 MB cada uno. Se suben al guardar.</div>
                         <div id="adjuntoMsg" class="small mt-1" role="status" aria-live="polite"></div>
                     </form>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- ================= COMENTARIOS ================= -->
-    <div class="tab-pane fade" id="tabComentarios" role="tabpanel">
+        <!-- Comentarios (foro), al final del detalle -->
+        <div class="border-top pt-3 mt-2" id="seccionComentarios">
+            <h6 class="text-primary pb-2 mb-3"><i class="bi bi-chat-text"></i> Comentarios</h6>
         @if (!string.IsNullOrWhiteSpace(Model.Comentarios))
         {
             <div class="border rounded-3 p-3 mb-3 small">
@@ -278,6 +286,7 @@
                 </button>
             </div>
         </div>
+    </div>
     </div>
 
     <!-- ================= HISTORIAL ================= -->

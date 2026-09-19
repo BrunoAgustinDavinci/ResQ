@@ -148,6 +148,9 @@ public class HomeController : Controller
             ViewBag.Historial = await _historialService.GetPorFormularioAsync(id);
             ViewBag.Comentarios = await _comentarioService.GetPorFormularioAsync(id);
             ViewBag.UsuarioActualId = UsuarioActualId;
+            ViewBag.Estados = await _catalogoService.GetEstadosAsync();
+            ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
+            ViewBag.ExtensionesAdjunto = string.Join(",", _adjuntoService.ExtensionesPermitidas);
 
             return PartialView("_SituacionDetalle", formulario);
         }
@@ -238,8 +241,14 @@ public class HomeController : Controller
             formulario.Calle = string.IsNullOrWhiteSpace(request.Calle) ? null : request.Calle.Trim();
             formulario.Altura = request.Altura.Trim();
             formulario.CodigoPostal = request.CodigoPostal.Trim().ToUpperInvariant();
+            var estadoAnterior = formulario.IdEstado;
+            formulario.IdPrioridad = request.IdPrioridad;   // UpdateAsync lo registra en el historial
 
             await _formularioService.UpdateAsync(formulario, UsuarioActualId);
+
+            if (request.IdEstado != estadoAnterior)
+                await _formularioService.CambiarEstadoAsync(request.Id, request.IdEstado, UsuarioActualId,
+                    "Estado cambiado desde el detalle");
 
             if (request.IdUsuarioResponsable != formulario.IdUsuarioResponsable)
                 await _formularioService.AsignarResponsableAsync(request.Id, request.IdUsuarioResponsable, UsuarioActualId);
@@ -314,16 +323,18 @@ public class DetalleSituacionRequest
     [System.ComponentModel.DataAnnotations.StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
     public string NombreMenor { get; set; } = string.Empty;
 
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "El DNI es obligatorio")]
     [System.ComponentModel.DataAnnotations.RegularExpression(ReglasFormulario.Dni, ErrorMessage = ReglasFormulario.DniMensaje)]
     public string? DNI { get; set; }
 
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "La fecha de nacimiento es obligatoria")]
     [FechaNacimientoMenor]
     public DateTime? FechaNacimiento { get; set; }
 
     [System.ComponentModel.DataAnnotations.StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
     public string? Calle { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "La altura es obligatoria")]
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "El número es obligatorio")]
     [System.ComponentModel.DataAnnotations.RegularExpression(ReglasFormulario.Altura, ErrorMessage = ReglasFormulario.AlturaMensaje)]
     public string Altura { get; set; } = string.Empty;
 
@@ -334,6 +345,12 @@ public class DetalleSituacionRequest
     // La columna es NOT NULL: todo caso tiene responsable.
     [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí un responsable")]
     public int IdUsuarioResponsable { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí un estado")]
+    public int IdEstado { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí una prioridad")]
+    public int IdPrioridad { get; set; }
 }
 
 public class ComentarioRequest
