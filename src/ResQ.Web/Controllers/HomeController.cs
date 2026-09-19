@@ -15,19 +15,22 @@ public class HomeController : Controller
     private readonly ICatalogoService _catalogoService;
     private readonly IAdjuntoService _adjuntoService;
     private readonly IHistorialService _historialService;
+    private readonly IComentarioService _comentarioService;
 
     public HomeController(
         ILogger<HomeController> logger,
         IFormularioService formularioService,
         ICatalogoService catalogoService,
         IAdjuntoService adjuntoService,
-        IHistorialService historialService)
+        IHistorialService historialService,
+        IComentarioService comentarioService)
     {
         _logger = logger;
         _formularioService = formularioService;
         _catalogoService = catalogoService;
         _adjuntoService = adjuntoService;
         _historialService = historialService;
+        _comentarioService = comentarioService;
     }
 
     private int UsuarioActualId =>
@@ -143,6 +146,8 @@ public class HomeController : Controller
                 .ToList();
             ViewBag.Adjuntos = await _adjuntoService.GetPorFormularioAsync(id);
             ViewBag.Historial = await _historialService.GetPorFormularioAsync(id);
+            ViewBag.Comentarios = await _comentarioService.GetPorFormularioAsync(id);
+            ViewBag.UsuarioActualId = UsuarioActualId;
 
             return PartialView("_SituacionDetalle", formulario);
         }
@@ -205,6 +210,72 @@ public class HomeController : Controller
         }
     }
 
+    /// <summary>
+    /// Guarda lo editado en el modal de detalle. Las mismas reglas que el alta
+    /// (ReglasFormulario) se validan aca: el modal tiene validacion HTML5, pero
+    /// el servidor no puede confiar en que el pedido venga de esa pantalla.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> GuardarDetalle([FromBody] DetalleSituacionRequest request)
+    {
+        if (!ModelState.IsValid)
+        {
+            var errores = ModelState
+                .Where(e => e.Value?.Errors.Count > 0)
+                .ToDictionary(e => e.Key, e => e.Value!.Errors.First().ErrorMessage);
+            return Json(new { success = false, message = "Revisá los campos marcados.", errores });
+        }
+
+        try
+        {
+            var formulario = await _formularioService.GetByIdAsync(request.Id);
+            if (formulario == null) return Json(new { success = false, message = "El caso no existe." });
+
+            formulario.NombreMenor = request.NombreMenor.Trim();
+            formulario.DNI = string.IsNullOrWhiteSpace(request.DNI) ? null : request.DNI.Trim();
+            formulario.FechaNacimiento = request.FechaNacimiento;
+            formulario.Edad = CalcularEdad(request.FechaNacimiento) ?? formulario.Edad;
+            formulario.Calle = string.IsNullOrWhiteSpace(request.Calle) ? null : request.Calle.Trim();
+            formulario.Altura = request.Altura.Trim();
+            formulario.CodigoPostal = request.CodigoPostal.Trim().ToUpperInvariant();
+
+            await _formularioService.UpdateAsync(formulario, UsuarioActualId);
+
+            if (request.IdUsuarioResponsable != formulario.IdUsuarioResponsable)
+                await _formularioService.AsignarResponsableAsync(request.Id, request.IdUsuarioResponsable, UsuarioActualId);
+
+            return Json(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al guardar el detalle del caso {Id}", request.Id);
+            return Json(new { success = false, message = "No se pudieron guardar los cambios." });
+        }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PublicarComentario([FromBody] ComentarioRequest request)
+    {
+        var resultado = await _comentarioService.PublicarAsync(request.FormularioId, UsuarioActualId, request.Texto ?? "");
+        return Json(new { success = resultado.Exito, message = resultado.Motivo });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EditarComentario([FromBody] ComentarioRequest request)
+    {
+        var resultado = await _comentarioService.EditarAsync(request.ComentarioId, UsuarioActualId, request.Texto ?? "");
+        return Json(new { success = resultado.Exito, message = resultado.Motivo });
+    }
+
+    private static int? CalcularEdad(DateTime? nacimiento)
+    {
+        if (nacimiento is not DateTime fecha) return null;
+        var hoy = DateTime.Today;
+        var edad = hoy.Year - fecha.Year;
+        if (fecha.Date > hoy.AddYears(-edad)) edad--;
+        return edad;
+    }
+
     public IActionResult Privacy() => View();
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
@@ -233,4 +304,41 @@ public class AsignarResponsableRequest
 {
     public int FormularioId { get; set; }
     public int UsuarioId { get; set; }
+}
+
+public class DetalleSituacionRequest
+{
+    public int Id { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "El nombre del menor es obligatorio")]
+    [System.ComponentModel.DataAnnotations.StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
+    public string NombreMenor { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.RegularExpression(ReglasFormulario.Dni, ErrorMessage = ReglasFormulario.DniMensaje)]
+    public string? DNI { get; set; }
+
+    [FechaNacimientoMenor]
+    public DateTime? FechaNacimiento { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
+    public string? Calle { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "La altura es obligatoria")]
+    [System.ComponentModel.DataAnnotations.RegularExpression(ReglasFormulario.Altura, ErrorMessage = ReglasFormulario.AlturaMensaje)]
+    public string Altura { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "El código postal es obligatorio")]
+    [System.ComponentModel.DataAnnotations.RegularExpression(ReglasFormulario.CodigoPostal, ErrorMessage = ReglasFormulario.CodigoPostalMensaje)]
+    public string CodigoPostal { get; set; } = string.Empty;
+
+    // La columna es NOT NULL: todo caso tiene responsable.
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí un responsable")]
+    public int IdUsuarioResponsable { get; set; }
+}
+
+public class ComentarioRequest
+{
+    public int FormularioId { get; set; }
+    public int ComentarioId { get; set; }
+    public string? Texto { get; set; }
 }

@@ -22,6 +22,7 @@ public class ResQDbContext : DbContext
     public DbSet<Adjunto> Adjunto { get; set; }
     public DbSet<Historial> Historial { get; set; }
     public DbSet<HistorialDetalle> HistorialDetalle { get; set; }
+    public DbSet<Comentario> Comentario { get; set; }
     // El nombre de la propiedad DbSet define el nombre de la tabla cuando no hay
     // un ToTable() explicito. Van en singular como el resto del modelo.
     public DbSet<LogSistema> LogSistema { get; set; }
@@ -83,6 +84,18 @@ public class ResQDbContext : DbContext
             .HasOne(h => h.Usuario)
             .WithMany(u => u.Historiales)
             .HasForeignKey(h => h.IdUsuario)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Comentario>()
+            .HasOne(c => c.Formulario)
+            .WithMany()
+            .HasForeignKey(c => c.IdFormulario)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Comentario>()
+            .HasOne(c => c.Usuario)
+            .WithMany()
+            .HasForeignKey(c => c.IdUsuario)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<HistorialDetalle>()

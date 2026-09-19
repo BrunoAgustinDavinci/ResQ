@@ -27,18 +27,23 @@
                     <div class="col-md-4">
                         <label asp-for="DNI" class="form-label fw-semibold"></label>
                         <input asp-for="DNI" class="form-control" placeholder="12.345.678" />
+                        <span asp-validation-for="DNI" class="text-danger small"></span>
                     </div>
                     <div class="col-md-4">
                         <label asp-for="FechaNacimiento" class="form-label fw-semibold"></label>
-                        <input asp-for="FechaNacimiento" type="date" class="form-control" id="fechaNacimiento" />
+                        <input asp-for="FechaNacimiento" type="date" class="form-control" id="fechaNacimiento"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")" min="@DateTime.Today.AddYears(-(ReglasFormulario.EdadMaxima + 1)).AddDays(1).ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
                     </div>
                     <div class="col-md-4">
                         <label asp-for="Edad" class="form-label fw-semibold"></label>
                         <input asp-for="Edad" type="number" class="form-control" id="edad" min="0" max="18" readonly />
+                        <span asp-validation-for="Edad" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
                         <label asp-for="Calle" class="form-label fw-semibold"></label>
                         <input asp-for="Calle" class="form-control" />
+                        <span asp-validation-for="Calle" class="text-danger small"></span>
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Altura" class="form-label fw-semibold"></label>
@@ -107,6 +112,7 @@
                     <div class="col-12">
                         <label asp-for="Comentarios" class="form-label fw-semibold"></label>
                         <textarea asp-for="Comentarios" class="form-control" rows="4" placeholder="Observaciones adicionales..."></textarea>
+                        <span asp-validation-for="Comentarios" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">¿Requiere mesa de articulación?</label>
@@ -124,6 +130,7 @@
                     <div class="col-md-6" id="mesaArticulacionContainer" style="display:@(Model.RequiereMesaArticulacion ? "block" : "none");">
                         <label asp-for="MesaArticulacion" class="form-label fw-semibold"></label>
                         <input asp-for="MesaArticulacion" class="form-control" />
+                        <span asp-validation-for="MesaArticulacion" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
                         <label asp-for="EntidadId" class="form-label fw-semibold"></label>

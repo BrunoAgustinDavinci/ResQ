@@ -30,8 +30,9 @@
             @if (Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
                  || !string.IsNullOrWhiteSpace(Model.SearchTerm))
             {
-                <a asp-action="Index" class="btn btn-outline-secondary ms-auto px-3 d-flex align-items-center gap-2">
-                    <span class="material-symbols-outlined fs-6" aria-hidden="true">filter_alt_off</span> Limpiar filtros
+                <a asp-action="Index" class="btn btn-outline-secondary ms-auto px-2 d-flex align-items-center"
+                   aria-label="Limpiar filtros" title="Limpiar filtros">
+                    <span class="material-symbols-outlined fs-6" aria-hidden="true">filter_alt_off</span>
                 </a>
             }
         </form>
@@ -125,40 +126,166 @@
             });
         });
 
+        // ---------------------------------------------------------------
+        // Modal de detalle
+        // ---------------------------------------------------------------
+        const modalDetalle = () => document.getElementById('situationDetailModal');
+        let detalleGuardado = false;     // si hubo cambios, el tablero se refresca al cerrar
+
         function openSituationDetail(id) {
-            fetch(`/Home/GetSituacionDetalle/${id}`)
+            cargarDetalle(id).then(ok => {
+                if (ok) bootstrap.Modal.getOrCreateInstance(modalDetalle()).show();
+            });
+        }
+
+        // Trae el parcial y lo vuelve a armar; tab permite volver a la solapa
+        // en la que estaba el usuario (por ejemplo despues de publicar).
+        function cargarDetalle(id, tab) {
+            return fetch(`/Home/GetSituacionDetalle/${id}`)
                 .then(response => {
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     return response.text();
                 })
                 .then(html => {
                     document.getElementById('modalBodyContent').innerHTML = html;
-                    new bootstrap.Modal(document.getElementById('situationDetailModal')).show();
+                    iniciarDetalle();
+                    if (tab) {
+                        const boton = document.querySelector(`#modalBodyContent [data-tab="${tab}"]`);
+                        if (boton) bootstrap.Tab.getOrCreateInstance(boton).show();
+                    }
+                    return true;
                 })
-                .catch(() => resqAviso('No se pudo abrir el detalle del caso.'));
+                .catch(() => { resqAviso('No se pudo abrir el detalle del caso.'); return false; });
         }
 
-        // --- Acciones del modal de detalle (_SituacionDetalle) ---
-        // Estan aca y no en el parcial porque el parcial se carga con innerHTML,
-        // que no ejecuta scripts: definidas alla, los botones del modal no funcionaban.
+        const camposDetalle = () => [...document.querySelectorAll('#modalBodyContent [form="situationForm"]')];
+        const valoresDetalle = () => JSON.stringify(camposDetalle().map(c => c.value));
+        let valoresOriginales = null;
 
-        function guardarResponsable(formularioId) {
-            const usuarioId = parseInt(document.getElementById('selectResponsable').value) || 0;
-            resqFetchJson('/Home/AsignarResponsable', {
+        // Guardar solo se habilita cuando lo que hay en pantalla difiere de lo cargado.
+        function iniciarDetalle() {
+            valoresOriginales = valoresDetalle();
+            const actualizar = () => {
+                document.getElementById('btnGuardarDetalle').disabled = valoresDetalle() === valoresOriginales;
+            };
+            camposDetalle().forEach(c => {
+                c.addEventListener('input', () => { c.setCustomValidity(''); actualizar(); });
+                c.addEventListener('change', actualizar);
+            });
+        }
+
+        const hayCambiosSinGuardar = () =>
+            valoresOriginales !== null && !!document.getElementById('situationForm') && valoresDetalle() !== valoresOriginales;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            modalDetalle().addEventListener('hide.bs.modal', e => {
+                if (hayCambiosSinGuardar() && !confirm('Hay cambios sin guardar. ¿Cerrar igual?')) e.preventDefault();
+            });
+            modalDetalle().addEventListener('hidden.bs.modal', () => {
+                valoresOriginales = null;
+                if (detalleGuardado) location.reload();
+            });
+        });
+
+        function guardarDetalle(evento) {
+            evento.preventDefault();
+            const form = document.getElementById('situationForm');
+            const panel = document.getElementById('tabDetalle');
+
+            // Front: validacion HTML5 (required, pattern, min/max). El back vuelve a validar.
+            panel.classList.add('was-validated');
+            const invalido = camposDetalle().find(c => !c.checkValidity());
+            if (invalido) { invalido.focus(); return; }
+
+            const datos = Object.fromEntries(camposDetalle().map(c => [c.name, c.value]));
+            datos.Id = parseInt(form.querySelector('[name=Id]').value);
+            datos.IdUsuarioResponsable = parseInt(datos.IdUsuarioResponsable) || 0;
+            datos.FechaNacimiento = datos.FechaNacimiento || null;
+
+            const boton = document.getElementById('btnGuardarDetalle');
+            boton.disabled = true;
+            resqFetchJson('/Home/GuardarDetalle', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ formularioId, usuarioId })
+                body: JSON.stringify(datos)
             })
-            .then(data => {
-                if (data.success) {
-                    bootstrap.Modal.getInstance(document.getElementById('situationDetailModal')).hide();
-                    location.reload();
-                } else {
-                    resqAviso(data.message || 'No se pudo asignar el responsable.');
+            .then(res => {
+                if (res.success) {
+                    detalleGuardado = true;
+                    resqAviso('Cambios guardados.', 'success');
+                    return cargarDetalle(datos.Id, 'detalle');
                 }
+                // Errores del servidor: se marcan en el campo que corresponde.
+                Object.entries(res.errores || {}).forEach(([campo, mensaje]) => {
+                    const input = camposDetalle().find(c => c.name.toLowerCase() === campo.toLowerCase());
+                    const feedback = input && document.querySelector(`#modalBodyContent [data-error-for="${input.name}"]`);
+                    if (input) input.setCustomValidity(mensaje);
+                    if (feedback) feedback.textContent = mensaje;
+                });
+                resqAviso(res.message || 'No se pudieron guardar los cambios.');
+                boton.disabled = false;
             })
-            .catch(() => resqAviso('No se pudo asignar el responsable.'));
+            .catch(() => { resqAviso('No se pudieron guardar los cambios.'); boton.disabled = false; });
         }
+
+        // ---------------------------------------------------------------
+        // Comentarios (foro): se publican de a uno y solo el autor edita
+        // ---------------------------------------------------------------
+        function publicarComentario(formularioId) {
+            const caja = document.getElementById('nuevoComentario');
+            const texto = caja.value.trim();
+            if (!texto) return;
+            const boton = document.getElementById('btnPublicar');
+            boton.disabled = true;
+            resqFetchJson('/Home/PublicarComentario', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ formularioId, texto })
+            })
+            .then(res => {
+                if (res.success) return cargarDetalle(formularioId, 'comentarios');
+                resqAviso(res.message || 'No se pudo publicar el comentario.');
+                boton.disabled = false;
+            })
+            .catch(() => { resqAviso('No se pudo publicar el comentario.'); boton.disabled = false; });
+        }
+
+        function editarComentario(boton) {
+            const tarjeta = boton.closest('[data-comentario]');
+            tarjeta.querySelector('.comentario-texto').hidden = true;
+            tarjeta.querySelector('.comentario-edicion').hidden = false;
+            boton.hidden = true;
+            tarjeta.querySelector('.comentario-edicion textarea').focus();
+        }
+
+        function cancelarEdicionComentario(boton) {
+            const tarjeta = boton.closest('[data-comentario]');
+            tarjeta.querySelector('.comentario-edicion textarea').value = tarjeta.querySelector('.comentario-texto').textContent;
+            tarjeta.querySelector('.comentario-texto').hidden = false;
+            tarjeta.querySelector('.comentario-edicion').hidden = true;
+            tarjeta.querySelector('.comentario-btn-editar').hidden = false;
+        }
+
+        function guardarEdicionComentario(comentarioId, boton) {
+            const tarjeta = boton.closest('[data-comentario]');
+            const texto = tarjeta.querySelector('.comentario-edicion textarea').value.trim();
+            if (!texto) { resqAviso('El comentario no puede quedar vacío.', 'warning'); return; }
+            const formularioId = parseInt(document.querySelector('#modalBodyContent [data-caso]').dataset.caso);
+            resqFetchJson('/Home/EditarComentario', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ comentarioId, texto })
+            })
+            .then(res => {
+                if (res.success) return cargarDetalle(formularioId, 'comentarios');
+                resqAviso(res.message || 'No se pudo editar el comentario.');
+            })
+            .catch(() => resqAviso('No se pudo editar el comentario.'));
+        }
+
+        // --- Otras acciones del modal (adjuntos, mapa) ---
+        // Estan aca y no en el parcial porque el parcial se carga con innerHTML,
+        // que no ejecuta scripts.
 
         const TIPOS_PERMITIDOS = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.doc', '.docx'];
         const TAMANO_MAXIMO = 5 * 1024 * 1024; // 5 MB

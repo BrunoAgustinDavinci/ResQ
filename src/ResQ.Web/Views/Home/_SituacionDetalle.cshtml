@@ -1,232 +1,316 @@
-﻿@model ResQ.Application.DTOs.FormularioDto
+@model ResQ.Application.DTOs.FormularioDto
+@{
+    var usuarios = ViewBag.Usuarios as List<ResQ.Web.Models.UsuarioViewModel> ?? new();
+    var adjuntos = ViewBag.Adjuntos as List<ResQ.Application.DTOs.AdjuntoDto> ?? new();
+    var historial = ViewBag.Historial as List<ResQ.Application.DTOs.HistorialDto> ?? new();
+    var comentarios = ViewBag.Comentarios as List<ResQ.Application.DTOs.ComentarioDto> ?? new();
+    var usuarioActualId = ViewBag.UsuarioActualId as int? ?? 0;
+    var hoy = DateTime.Today;
+}
 
-<div class="d-flex justify-content-end mb-3">
-    <a asp-controller="Formulario" asp-action="Edit" asp-route-id="@Model.Id"
-       class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
-        <span class="material-symbols-outlined" style="font-size:1rem;">edit</span> Editar
-    </a>
+@* Las funciones de este parcial viven en Home/Index.cshtml: el parcial se inserta
+   con innerHTML y el navegador no ejecuta los <script> que llegan de esa forma. *@
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" data-caso="@Model.Id">
+    <ul class="nav nav-tabs border-0" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDetalle" type="button" role="tab" data-tab="detalle">
+                Detalle
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabComentarios" type="button" role="tab" data-tab="comentarios">
+                Comentarios <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@comentarios.Count</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabHistorial" type="button" role="tab" data-tab="historial">
+                Historial <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@historial.Count</span>
+            </button>
+        </li>
+    </ul>
+    <div class="d-flex gap-2">
+        <a asp-controller="Formulario" asp-action="Edit" asp-route-id="@Model.Id"
+           class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+           title="Abrir el formulario completo (solicitante, criterios, entidad, prioridad)">
+            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span> Editar
+        </a>
+        <button type="submit" form="situationForm" id="btnGuardarDetalle" class="btn btn-sm btn-primary d-flex align-items-center gap-1" disabled
+                title="Se habilita cuando hay cambios sin guardar">
+            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">save</span> Guardar
+        </button>
+    </div>
 </div>
-<form id="situationForm">
-    <input type="hidden" name="Id" value="@Model.Id" />
 
-    <div class="row">
-        <!-- Columna Principal -->
-        <div class="col-md-8">
-            <!-- Información Personal del Menor -->
-            <div class="mb-4">
-                <h6 class="text-primary border-bottom pb-2 mb-3">
-                    <i class="bi bi-person-fill"></i> Información Personal del Menor
-                </h6>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Nombre del menor *</label>
-                        <input type="text" class="form-control" name="NombreMenor" value="@Model.NombreMenor" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">DNI</label>
-                        <input type="text" class="form-control" name="DNI" value="@Model.DNI">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Fecha de Nacimiento</label>
-                        <input type="date" class="form-control" name="FechaNacimiento" value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Edad</label>
-                        <input type="number" class="form-control" name="Edad" value="@Model.Edad" readonly>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Calle</label>
-                        <input type="text" class="form-control" id="situationStreet" name="Calle" value="@Model.Calle">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Altura</label>
-                        <input type="text" class="form-control" id="situationNumber" name="Altura" value="@Model.Altura">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Código Postal</label>
-                        <input type="text" class="form-control" id="situationPostalCode" name="CodigoPostal" value="@Model.CodigoPostal">
-                    </div>
-                    <div class="col-12 mt-3">
-                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="verEnMapa()">
-                            <i class="bi bi-geo-alt-fill me-2"></i>Ver ubicación en Google Maps
-                        </button>
-                    </div>
-                </div>
-            </div>
+<div class="tab-content">
+    <!-- ================= DETALLE ================= -->
+    <div class="tab-pane fade show active" id="tabDetalle" role="tabpanel">
+        @* Un solo form con validacion HTML5; el responsable vive en la columna
+           lateral y se asocia con form="situationForm" para no anidar forms
+           (el de adjuntos es otro form y los forms anidados son HTML invalido). *@
+        <form id="situationForm" onsubmit="guardarDetalle(event)">
+            <input type="hidden" name="Id" value="@Model.Id" />
+        </form>
 
-            <!-- Criterios de evaluación -->
-            @if (Model.CriteriosPorGrupo.Any())
-            {
+        <div class="row">
+            <div class="col-md-8">
                 <div class="mb-4">
                     <h6 class="text-primary border-bottom pb-2 mb-3">
-                        <i class="bi bi-list-check"></i> Criterios de Evaluación
+                        <i class="bi bi-person-fill"></i> Información Personal del Menor
                     </h6>
-                    @foreach (var grupo in Model.CriteriosPorGrupo)
-                    {
-                        <div class="mb-3">
-                            <p class="fw-semibold small text-muted mb-1">@grupo.Key</p>
-                            <ul class="list-unstyled mb-0 ps-2">
-                                @foreach (var criterio in grupo.Value)
-                                {
-                                    <li class="small d-flex align-items-start gap-2 mb-1">
-                                        <span class="material-symbols-outlined text-success" style="font-size:1rem;margin-top:1px;">check_circle</span>
-                                        @criterio
-                                    </li>
-                                }
-                            </ul>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="detNombreMenor">Nombre del menor *</label>
+                            <input type="text" class="form-control" id="detNombreMenor" name="NombreMenor" form="situationForm"
+                                   value="@Model.NombreMenor" required maxlength="100">
+                            <div class="invalid-feedback" data-error-for="NombreMenor">El nombre del menor es obligatorio.</div>
                         </div>
-                    }
-                </div>
-            }
-
-            <!-- Información Adicional -->
-            <div class="mb-4">
-                <h6 class="text-primary border-bottom pb-2 mb-3">
-                    <i class="bi bi-chat-text"></i> Información Adicional
-                </h6>
-                <div class="row g-3">
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">Comentarios</label>
-                        <textarea class="form-control" name="Comentarios" rows="3">@Model.Comentarios</textarea>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="detDni">DNI</label>
+                            <input type="text" class="form-control" id="detDni" name="DNI" form="situationForm"
+                                   value="@Model.DNI" pattern="@ReglasFormulario.Dni" placeholder="12.345.678">
+                            <div class="invalid-feedback" data-error-for="DNI">@ReglasFormulario.DniMensaje</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="detFechaNacimiento">Fecha de Nacimiento</label>
+                            <input type="date" class="form-control" id="detFechaNacimiento" name="FechaNacimiento" form="situationForm"
+                                   value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")"
+                                   max="@hoy.ToString("yyyy-MM-dd")" min="@hoy.AddYears(-(ReglasFormulario.EdadMaxima + 1)).AddDays(1).ToString("yyyy-MM-dd")">
+                            <div class="invalid-feedback" data-error-for="FechaNacimiento">Tiene que ser una fecha pasada, de un menor de @(ReglasFormulario.EdadMaxima + 1) años.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Edad</label>
+                            <input type="number" class="form-control" value="@Model.Edad" readonly tabindex="-1"
+                                   title="Se calcula a partir de la fecha de nacimiento">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="situationStreet">Calle</label>
+                            <input type="text" class="form-control" id="situationStreet" name="Calle" form="situationForm"
+                                   value="@Model.Calle" maxlength="100">
+                            <div class="invalid-feedback" data-error-for="Calle">Máximo 100 caracteres.</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold" for="situationNumber">Altura *</label>
+                            <input type="text" class="form-control" id="situationNumber" name="Altura" form="situationForm"
+                                   value="@Model.Altura" required pattern="@ReglasFormulario.Altura">
+                            <div class="invalid-feedback" data-error-for="Altura">@ReglasFormulario.AlturaMensaje</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold" for="situationPostalCode">Código Postal *</label>
+                            <input type="text" class="form-control" id="situationPostalCode" name="CodigoPostal" form="situationForm"
+                                   value="@Model.CodigoPostal" required pattern="@ReglasFormulario.CodigoPostal">
+                            <div class="invalid-feedback" data-error-for="CodigoPostal">@ReglasFormulario.CodigoPostalMensaje</div>
+                        </div>
+                        <div class="col-12">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="verEnMapa()">
+                                <i class="bi bi-geo-alt-fill me-2"></i>Ver ubicación en Google Maps
+                            </button>
+                        </div>
                     </div>
+                </div>
+
+                @if (Model.CriteriosPorGrupo.Any())
+                {
+                    <div class="mb-4">
+                        <h6 class="text-primary border-bottom pb-2 mb-3">
+                            <i class="bi bi-list-check"></i> Criterios de Evaluación
+                        </h6>
+                        @foreach (var grupo in Model.CriteriosPorGrupo)
+                        {
+                            <div class="mb-3">
+                                <p class="fw-semibold small text-muted mb-1">@grupo.Key</p>
+                                <ul class="list-unstyled mb-0 ps-2">
+                                    @foreach (var criterio in grupo.Value)
+                                    {
+                                        <li class="small d-flex align-items-start gap-2 mb-1">
+                                            <span class="material-symbols-outlined text-success" style="font-size:1rem;margin-top:1px;" aria-hidden="true">check_circle</span>
+                                            @criterio
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="col-md-4">
+                <div class="mb-4">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-person-check"></i> Responsable
+                    </h6>
+                    <select id="selectResponsable" name="IdUsuarioResponsable" form="situationForm" class="form-select form-select-sm" required
+                            aria-label="Responsable del caso">
+                        @foreach (var u in usuarios)
+                        {
+                            <option value="@u.Id" selected="@(u.Id == Model.IdUsuarioResponsable)">@u.NombreCompleto</option>
+                        }
+                    </select>
+                    <div class="invalid-feedback" data-error-for="IdUsuarioResponsable">Elegí un responsable.</div>
+                </div>
+
+                <div class="mb-4 d-flex flex-wrap gap-3">
+                    <div>
+                        <div class="small fw-semibold text-muted mb-1">Estado</div>
+                        <span class="badge bg-primary">@Model.NombreEstado</span>
+                    </div>
+                    <div>
+                        <div class="small fw-semibold text-muted mb-1">Prioridad</div>
+                        <span class="badge bg-danger">@Model.NombrePrioridad</span>
+                    </div>
+                    <div>
+                        <div class="small fw-semibold text-muted mb-1">Creado</div>
+                        <span class="small">@Model.FechaCarga.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-paperclip"></i> Adjuntos
+                    </h6>
+                    @if (adjuntos.Any())
+                    {
+                        <ul class="list-group list-group-flush mb-2">
+                            @foreach (var adj in adjuntos)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
+                                    <a href="@adj.Ruta" target="_blank" class="text-decoration-none text-truncate me-2" style="max-width:160px;" title="@adj.Nombre">
+                                        <i class="bi bi-file-earmark me-1"></i>@adj.Nombre
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1"
+                                            onclick="eliminarAdjunto(@adj.Id, this)" aria-label="Eliminar adjunto @adj.Nombre" title="Eliminar">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="text-muted small">Sin archivos adjuntos.</p>
+                    }
+                    <form id="formAdjunto" enctype="multipart/form-data">
+                        <input type="hidden" name="formularioId" value="@Model.Id" />
+                        <div class="input-group input-group-sm">
+                            <input type="file" class="form-control" name="archivo" id="inputAdjunto"
+                                   accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx" aria-label="Archivo a adjuntar" aria-describedby="adjuntoMsg" />
+                            <button type="button" class="btn btn-outline-primary" onclick="subirAdjunto()" aria-label="Subir adjunto" title="Subir">
+                                <i class="bi bi-upload" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div id="adjuntoMsg" class="small mt-1" role="status" aria-live="polite"></div>
+                    </form>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Columna Lateral -->
-        <div class="col-md-4">
-            <!-- Adjuntos -->
-            <div class="mb-4">
-                <h6 class="text-primary border-bottom pb-2 mb-3">
-                    <i class="bi bi-paperclip"></i> Adjuntos
-                </h6>
-                @{
-                    var adjuntos = ViewBag.Adjuntos as List<ResQ.Application.DTOs.AdjuntoDto> ?? new();
-                }
-                @if (adjuntos.Any())
-                {
-                    <ul class="list-group list-group-flush mb-2">
-                        @foreach (var adj in adjuntos)
-                        {
-                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
-                                <a href="@adj.Ruta" target="_blank" class="text-decoration-none text-truncate me-2" style="max-width:160px;" title="@adj.Nombre">
-                                    <i class="bi bi-file-earmark me-1"></i>@adj.Nombre
-                                </a>
-                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1"
-                                        onclick="eliminarAdjunto(@adj.Id, this)" aria-label="Eliminar adjunto @adj.Nombre" title="Eliminar">
-                                    <i class="bi bi-trash" aria-hidden="true"></i>
-                                </button>
-                            </li>
-                        }
-                    </ul>
-                }
-                else
-                {
-                    <p class="text-muted small">Sin archivos adjuntos.</p>
-                }
-                <form id="formAdjunto" enctype="multipart/form-data">
-                    <input type="hidden" name="formularioId" value="@Model.Id" />
-                    <div class="input-group input-group-sm">
-                        <input type="file" class="form-control" name="archivo" id="inputAdjunto"
-                           accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx" aria-label="Archivo a adjuntar" aria-describedby="adjuntoMsg" />
-                        <button type="button" class="btn btn-outline-primary" onclick="subirAdjunto()" aria-label="Subir adjunto" title="Subir">
-                            <i class="bi bi-upload" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <div id="adjuntoMsg" class="small mt-1" role="status" aria-live="polite"></div>
-                </form>
+    <!-- ================= COMENTARIOS ================= -->
+    <div class="tab-pane fade" id="tabComentarios" role="tabpanel">
+        @if (!string.IsNullOrWhiteSpace(Model.Comentarios))
+        {
+            <div class="border rounded-3 p-3 mb-3 small">
+                <div class="fw-semibold text-muted mb-1">Descripción inicial del caso</div>
+                <div style="white-space:pre-wrap;">@Model.Comentarios</div>
             </div>
+        }
 
-            <!-- Fechas -->
-            <div class="mb-4">
-                <h6 class="text-primary border-bottom pb-2 mb-3">
-                    <i class="bi bi-calendar-event"></i> Fechas
-                </h6>
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Fecha de Creación</label>
-                    <input type="text" class="form-control" value="@Model.FechaCarga.ToString("dd/MM/yyyy HH:mm")" readonly>
+        @if (!comentarios.Any())
+        {
+            <p class="text-muted small">Todavía no hay comentarios. Escribí el primero abajo.</p>
+        }
+
+        @foreach (var c in comentarios)
+        {
+            var esPropio = c.IdUsuario == usuarioActualId;
+            <div class="d-flex gap-3 mb-3" data-comentario="@c.Id">
+                <div class="flex-shrink-0">
+                    @if (!string.IsNullOrEmpty(c.FotoAutor))
+                    {
+                        <img src="@c.FotoAutor" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />
+                    }
+                    else
+                    {
+                        <div style="width:32px;height:32px;border-radius:50%;background:#1e293b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;" aria-hidden="true">
+                            @(c.Autor.Length > 0 ? c.Autor[0].ToString().ToUpper() : "?")
+                        </div>
+                    }
+                </div>
+                <div class="flex-grow-1 border rounded-3 p-2" style="min-width:0;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                        <strong class="small">@c.Autor</strong>
+                        <span class="text-muted" style="font-size:0.75rem;">
+                            @c.FechaCreacion.ToString("dd/MM/yyyy HH:mm")
+                            @if (c.FechaEdicion.HasValue)
+                            {
+                                <span title="Editado el @c.FechaEdicion.Value.ToString("dd/MM/yyyy HH:mm")">· editado</span>
+                            }
+                        </span>
+                    </div>
+                    <div class="small comentario-texto" style="white-space:pre-wrap;word-break:break-word;">@c.Texto</div>
+                    @if (esPropio)
+                    {
+                        <div class="comentario-edicion" hidden>
+                            <textarea class="form-control form-control-sm mb-2" rows="3" maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
+                                      aria-label="Editar comentario">@c.Texto</textarea>
+                            <div class="d-flex gap-2 justify-content-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelarEdicionComentario(this)">Cancelar</button>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="guardarEdicionComentario(@c.Id, this)">Guardar</button>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <button type="button" class="btn btn-link btn-sm p-0 comentario-btn-editar" onclick="editarComentario(this)">Editar</button>
+                        </div>
+                    }
                 </div>
             </div>
+        }
 
-            <!-- Estado -->
-            <div class="mb-4">
-                <h6 class="text-primary border-bottom pb-2 mb-3">
-                    <i class="bi bi-flag"></i> Estado Actual
-                </h6>
-                <p class="badge bg-primary">@Model.NombreEstado</p>
-            </div>
-
-            <!-- Prioridad -->
-            <div class="mb-4">
-                <h6 class="text-primary border-bottom pb-2 mb-3">
-                    <i class="bi bi-exclamation-triangle"></i> Prioridad
-                </h6>
-                <p class="badge bg-danger">@Model.NombrePrioridad</p>
-            </div>
-
-            <!-- Responsable -->
-            <div class="mb-4">
-                <h6 class="text-primary border-bottom pb-2 mb-3">
-                    <i class="bi bi-person-check"></i> Responsable
-                </h6>
-                @{
-                    var usuarios = ViewBag.Usuarios as List<ResQ.Web.Models.UsuarioViewModel> ?? new();
-                }
-                <select id="selectResponsable" class="form-select form-select-sm mb-2">
-                    <option value="">Sin asignar</option>
-                    @foreach (var u in usuarios)
-                    {
-                        <option value="@u.Id" selected="@(u.Id == Model.IdUsuarioResponsable)">@u.NombreCompleto</option>
-                    }
-                </select>
-                <button type="button" class="btn btn-sm btn-primary w-100" onclick="guardarResponsable(@Model.Id)">
-                    Guardar responsable
+        <div class="border-top pt-3 mt-2">
+            <label for="nuevoComentario" class="form-label fw-semibold small">Nuevo comentario</label>
+            <textarea id="nuevoComentario" class="form-control mb-2" rows="3"
+                      maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
+                      placeholder="Escribí una novedad del caso..."
+                      oninput="document.getElementById('btnPublicar').disabled = !this.value.trim()"></textarea>
+            <div class="d-flex justify-content-end">
+                <button type="button" id="btnPublicar" class="btn btn-sm btn-primary" onclick="publicarComentario(@Model.Id)" disabled>
+                    Publicar
                 </button>
             </div>
         </div>
     </div>
-</form>
 
-@{
-    var historial = ViewBag.Historial as List<ResQ.Application.DTOs.HistorialDto> ?? new();
-}
-@if (historial.Any())
-{
-    <div class="mt-4">
-        <h6 class="text-primary border-bottom pb-2 mb-3">
-            <i class="bi bi-clock-history"></i> Historial de cambios
-        </h6>
-        <div class="timeline">
-            @foreach (var h in historial)
-            {
-                <div class="d-flex gap-3 mb-3">
-                    <div class="flex-shrink-0 text-center" style="width:36px;">
-                        <div style="width:32px;height:32px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;">
-                            <i class="bi bi-person-fill text-secondary" style="font-size:0.8rem;"></i>
-                        </div>
-                    </div>
-                    <div class="flex-grow-1 bg-light rounded p-2" style="font-size:0.85rem;">
-                        <div class="d-flex justify-content-between align-items-start mb-1">
-                            <strong>@h.Autor</strong>
-                            <span class="text-muted" style="font-size:0.75rem;">@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span>
-                        </div>
-                        <div class="text-muted">@h.Comentario</div>
-                        @if (h.Detalles.Any())
-                        {
-                            <ul class="mb-0 mt-1 ps-3" style="font-size:0.78rem;">
-                                @foreach (var d in h.Detalles)
-                                {
-                                    <li><span class="fw-semibold">@d.CampoModificado</span>: <span class="text-danger">@(d.ValorAnterior ?? "—")</span> → <span class="text-success">@(d.ValorNuevo ?? "—")</span></li>
-                                }
-                            </ul>
-                        }
+    <!-- ================= HISTORIAL ================= -->
+    <div class="tab-pane fade" id="tabHistorial" role="tabpanel">
+        @if (!historial.Any())
+        {
+            <p class="text-muted small">Sin cambios registrados.</p>
+        }
+        @foreach (var h in historial)
+        {
+            <div class="d-flex gap-3 mb-3">
+                <div class="flex-shrink-0 text-center" style="width:36px;">
+                    <div style="width:32px;height:32px;border-radius:50%;background:var(--surface-muted);display:flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-person-fill text-secondary" style="font-size:0.8rem;"></i>
                     </div>
                 </div>
-            }
-        </div>
+                <div class="flex-grow-1 border rounded-3 p-2" style="font-size:0.85rem;">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <strong>@h.Autor</strong>
+                        <span class="text-muted" style="font-size:0.75rem;">@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <div class="text-muted">@h.Comentario</div>
+                    @if (h.Detalles.Any())
+                    {
+                        <ul class="mb-0 mt-1 ps-3" style="font-size:0.78rem;">
+                            @foreach (var d in h.Detalles)
+                            {
+                                <li><span class="fw-semibold">@d.CampoModificado</span>: <span class="text-danger">@(d.ValorAnterior ?? "—")</span> → <span class="text-success">@(d.ValorNuevo ?? "—")</span></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        }
     </div>
-}
-
-@* Las funciones de este parcial (guardarResponsable, subirAdjunto, eliminarAdjunto,
-   verEnMapa) viven en Home/Index.cshtml: el parcial se inserta con innerHTML y el
-   navegador no ejecuta los <script> que llegan de esa forma. *@
+</div>

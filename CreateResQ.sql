@@ -277,5 +277,26 @@ BEGIN
 END
 GO
 
+-- Tabla: Comentario
+-- Comentarios tipo foro sobre un caso. Texto encriptado en la aplicacion
+-- (puede nombrar al menor o a su familia), por eso nvarchar(max).
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Comentario]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Comentario](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdFormulario] [int] NOT NULL,
+        [IdUsuario] [int] NOT NULL,
+        [Texto] [nvarchar](max) NOT NULL,
+        [FechaCreacion] [datetime] NOT NULL DEFAULT GETDATE(),
+        [FechaEdicion] [datetime] NULL,
+        CONSTRAINT [PK_Comentario] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Comentario_Formulario] FOREIGN KEY([IdFormulario])
+            REFERENCES [dbo].[Formulario] ([Id]),
+        CONSTRAINT [FK_Comentario_Usuario] FOREIGN KEY([IdUsuario])
+            REFERENCES [dbo].[Usuario] ([Id])
+    );
+END
+GO
+
 PRINT 'Base de datos ResQ creada exitosamente';
 GO
