@@ -90,7 +90,7 @@ public class AdjuntoService : IAdjuntoService
         });
         await _context.SaveChangesAsync();
 
-        return ResultadoOperacionDto.Ok();
+        return new ResultadoOperacionDto { Exito = true, IdFormulario = formularioId, Descripcion = nombreSeguro };
     }
 
     public async Task<ResultadoOperacionDto> EliminarAsync(int adjuntoId)
@@ -109,7 +109,7 @@ public class AdjuntoService : IAdjuntoService
         _context.Adjunto.Remove(adjunto);
         await _context.SaveChangesAsync();
 
-        return ResultadoOperacionDto.Ok();
+        return new ResultadoOperacionDto { Exito = true, IdFormulario = adjunto.IdFormulario, Descripcion = adjunto.Nombre };
     }
 
     /// <summary>

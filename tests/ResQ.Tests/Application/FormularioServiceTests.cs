@@ -126,7 +126,7 @@ public class FormularioServiceTests
 
         await sut.UpdateAsync(creado, usuarioActualId: 1); // mismos valores, nada cambio
 
-        Assert.Empty(context.Historial);
+        Assert.Empty(context.Historial.Where(h => h.Comentario != "Alta del caso"));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class FormularioServiceTests
         creado.Comentarios = "Seguimiento mensual acordado con la familia";
         await sut.UpdateAsync(creado, usuarioActualId: 7);
 
-        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id);
+        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id && h.Comentario != "Alta del caso");
         Assert.Equal(7, historial.IdUsuario);
 
         var detalle = context.HistorialDetalle.Single(d => d.IdHistorial == historial.Id && d.CampoModificado == "Comentarios");
@@ -161,7 +161,7 @@ public class FormularioServiceTests
         creado.DNI = "11223344";
         await sut.UpdateAsync(creado, usuarioActualId: 1);
 
-        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id);
+        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id && h.Comentario != "Alta del caso");
         var detalle = context.HistorialDetalle.Single(d => d.IdHistorial == historial.Id && d.CampoModificado == "DNI");
 
         Assert.DoesNotContain("11223344", detalle.ValorNuevo);
@@ -182,7 +182,7 @@ public class FormularioServiceTests
         var actualizado = context.Formulario.Single(f => f.Id == creado.Id);
         Assert.Equal(creado.IdEstado + 1, actualizado.IdEstado);
 
-        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id);
+        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id && h.Comentario != "Alta del caso");
         Assert.Equal(5, historial.IdUsuario);
         Assert.Equal("Pasa a en progreso", historial.Comentario);
 
@@ -213,7 +213,7 @@ public class FormularioServiceTests
         var actualizado = context.Formulario.Single(f => f.Id == creado.Id);
         Assert.Equal(nuevoResponsable.Id, actualizado.IdUsuarioResponsable);
 
-        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id);
+        var historial = context.Historial.Single(h => h.IdFormulario == creado.Id && h.Comentario != "Alta del caso");
         Assert.Equal(1, historial.IdUsuario); // quien hizo el cambio, no el nuevo responsable
         Assert.Equal("Reasignación de responsable", historial.Comentario);
 
@@ -233,7 +233,7 @@ public class FormularioServiceTests
 
         await sut.AsignarResponsableAsync(creado.Id, creado.IdUsuarioResponsable, usuarioActualId: 1);
 
-        Assert.Empty(context.Historial);
+        Assert.Empty(context.Historial.Where(h => h.Comentario != "Alta del caso"));
     }
 
     [Fact]
@@ -263,5 +263,60 @@ public class FormularioServiceTests
         Assert.Equal("Vulnerabilidad Familiar", conCriterios!.TipoGrupo);
         Assert.True(conCriterios.CriteriosPorGrupo.ContainsKey("Vulnerabilidad Familiar"));
         Assert.Contains("Ausentismo escolar reiterado", conCriterios.CriteriosPorGrupo["Vulnerabilidad Familiar"]);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_registra_el_cambio_de_fecha_de_nacimiento()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+        dto.FechaNacimiento = new DateTime(2015, 7, 22);
+        var creado = await sut.CreateAsync(dto);
+
+        creado.FechaNacimiento = new DateTime(2016, 1, 10);
+        await sut.UpdateAsync(creado, usuarioActualId: 1);
+
+        var detalle = Assert.Single(context.HistorialDetalle.ToList());
+        Assert.Equal("FechaNacimiento", detalle.CampoModificado);
+        Assert.Equal("22/07/2015", detalle.ValorAnterior);
+        Assert.Equal("10/01/2016", detalle.ValorNuevo);
+    }
+
+    [Fact]
+    public async Task CreateAsync_deja_el_alta_como_primera_entrada_del_historial()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+
+        var creado = await sut.CreateAsync(dto);
+
+        var alta = Assert.Single(context.Historial.Where(h => h.IdFormulario == creado.Id));
+        Assert.Equal("Alta del caso", alta.Comentario);
+        Assert.Equal(dto.IdUsuarioResponsable, alta.IdUsuario);
+    }
+
+    [Fact]
+    public async Task ReemplazarCriterios_con_usuario_registra_agregados_y_quitados()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var creado = await sut.CreateAsync(await SembrarDtoDeAlta(context));
+        var grupo = new Grupo { Nombre = "Salud" };
+        context.Add(grupo);
+        await context.SaveChangesAsync();
+        var a = new Criterio { IdGrupo = grupo.Id, Descripcion = "Ausentismo" };
+        var b = new Criterio { IdGrupo = grupo.Id, Descripcion = "Desnutricion" };
+        context.AddRange(a, b);
+        await context.SaveChangesAsync();
+        await sut.ReemplazarCriteriosAsync(creado.Id, new[] { a.Id });            // alta: sin usuario, sin historial
+
+        await sut.ReemplazarCriteriosAsync(creado.Id, new[] { b.Id }, usuarioActualId: 1);
+
+        var historial = context.Historial.Single(h => h.Comentario == "Criterios de evaluación modificados");
+        var detalles = context.HistorialDetalle.Where(d => d.IdHistorial == historial.Id).ToList();
+        Assert.Contains(detalles, d => d.CampoModificado == "Criterio agregado" && d.ValorNuevo == "Desnutricion");
+        Assert.Contains(detalles, d => d.CampoModificado == "Criterio quitado" && d.ValorAnterior == "Ausentismo");
     }
 }

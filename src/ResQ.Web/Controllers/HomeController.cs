@@ -188,6 +188,9 @@ public class HomeController : Controller
             using var contenido = archivo.OpenReadStream();
             var resultado = await _adjuntoService.GuardarAsync(
                 formularioId, archivo.FileName, archivo.Length, contenido);
+            if (resultado.Exito)
+                await _historialService.RegistrarAsync(formularioId, UsuarioActualId, "Adjunto agregado",
+                    "Adjunto", null, resultado.Descripcion);
 
             return Json(new { success = resultado.Exito, message = resultado.Motivo });
         }
@@ -204,6 +207,9 @@ public class HomeController : Controller
         try
         {
             var resultado = await _adjuntoService.EliminarAsync(adjuntoId);
+            if (resultado.Exito)
+                await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Adjunto eliminado",
+                    "Adjunto", resultado.Descripcion, null);
             return Json(new { success = resultado.Exito, message = resultado.Motivo });
         }
         catch (Exception ex)
@@ -266,6 +272,9 @@ public class HomeController : Controller
     public async Task<IActionResult> PublicarComentario([FromBody] ComentarioRequest request)
     {
         var resultado = await _comentarioService.PublicarAsync(request.FormularioId, UsuarioActualId, request.Texto ?? "");
+        // Solo la constancia: el texto no se copia al historial porque puede tener datos sensibles.
+        if (resultado.Exito)
+            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario publicado");
         return Json(new { success = resultado.Exito, message = resultado.Motivo });
     }
 
@@ -273,6 +282,8 @@ public class HomeController : Controller
     public async Task<IActionResult> EditarComentario([FromBody] ComentarioRequest request)
     {
         var resultado = await _comentarioService.EditarAsync(request.ComentarioId, UsuarioActualId, request.Texto ?? "");
+        if (resultado.Exito)
+            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario editado");
         return Json(new { success = resultado.Exito, message = resultado.Motivo });
     }
 

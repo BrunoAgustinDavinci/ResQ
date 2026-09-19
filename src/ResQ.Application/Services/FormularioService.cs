@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
 using ResQ.Domain.Entities;
@@ -114,6 +114,16 @@ public class FormularioService : IFormularioService
         _context.Formulario.Add(formulario);
         await _context.SaveChangesAsync();
 
+        // Primera entrada del historial: quien cargo el caso y cuando.
+        _context.Historial.Add(new Historial
+        {
+            IdFormulario = formulario.Id,
+            IdUsuario = formulario.IdUsuarioResponsable,
+            FechaCambio = DateTime.Now,
+            Comentario = "Alta del caso"
+        });
+        await _context.SaveChangesAsync();
+
         return await GetByIdAsync(formulario.Id) ?? formularioDto;
     }
 
@@ -153,6 +163,7 @@ public class FormularioService : IFormularioService
         Registrar("TelefonoSolicitante", _enc.Decrypt(formulario.TelefonoSolicitante), formularioDto.TelefonoSolicitante);
         Registrar("NombreMenor", _enc.Decrypt(formulario.NombreMenor), formularioDto.NombreMenor);
         Registrar("DNI", _enc.Decrypt(formulario.DNI), formularioDto.DNI);
+        Registrar("FechaNacimiento", formulario.FechaNacimiento?.ToString("dd/MM/yyyy"), formularioDto.FechaNacimiento?.ToString("dd/MM/yyyy"));
         Registrar("Calle", _enc.Decrypt(formulario.Calle), formularioDto.Calle);
         Registrar("Altura", _enc.Decrypt(formulario.Altura), formularioDto.Altura);
         Registrar("CodigoPostal", _enc.Decrypt(formulario.CodigoPostal), formularioDto.CodigoPostal);
@@ -276,17 +287,44 @@ public class FormularioService : IFormularioService
             .Select(fc => fc.IdCriterio)
             .ToListAsync();
 
-    public async Task ReemplazarCriteriosAsync(int formularioId, IEnumerable<int> criterioIds)
+    public async Task ReemplazarCriteriosAsync(int formularioId, IEnumerable<int> criterioIds, int? usuarioActualId = null)
     {
-        var anteriores = _context.FormularioCriterio.Where(fc => fc.IdFormulario == formularioId);
+        var anteriores = await _context.FormularioCriterio.Where(fc => fc.IdFormulario == formularioId).ToListAsync();
+        var idsAnteriores = anteriores.Select(fc => fc.IdCriterio).ToHashSet();
         _context.FormularioCriterio.RemoveRange(anteriores);
 
         // Distinct por si el formulario manda un id repetido: la PK de
         // FormularioCriterio es compuesta y un duplicado rompería el insert.
-        var nuevos = criterioIds.Distinct()
+        var idsNuevos = criterioIds.Distinct().ToList();
+        var nuevos = idsNuevos
             .Select(id => new FormularioCriterio { IdFormulario = formularioId, IdCriterio = id });
 
         await _context.FormularioCriterio.AddRangeAsync(nuevos);
+        await _context.SaveChangesAsync();
+
+        // Con usuario (edicion) se deja constancia de que criterios se sumaron o quitaron.
+        if (usuarioActualId is null) return;
+        var agregados = idsNuevos.Where(id => !idsAnteriores.Contains(id)).ToList();
+        var quitados = idsAnteriores.Where(id => !idsNuevos.Contains(id)).ToList();
+        if (agregados.Count == 0 && quitados.Count == 0) return;
+
+        var nombres = await _context.Criterio
+            .Where(c => agregados.Contains(c.Id) || quitados.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Descripcion);
+
+        var historial = new Historial
+        {
+            IdFormulario = formularioId,
+            IdUsuario = usuarioActualId.Value,
+            FechaCambio = DateTime.Now,
+            Comentario = "Criterios de evaluación modificados"
+        };
+        _context.Historial.Add(historial);
+        await _context.SaveChangesAsync();
+
+        _context.HistorialDetalle.AddRange(
+            agregados.Select(id => new HistorialDetalle { IdHistorial = historial.Id, CampoModificado = "Criterio agregado", ValorNuevo = nombres.GetValueOrDefault(id) })
+            .Concat(quitados.Select(id => new HistorialDetalle { IdHistorial = historial.Id, CampoModificado = "Criterio quitado", ValorAnterior = nombres.GetValueOrDefault(id) })));
         await _context.SaveChangesAsync();
     }
 

@@ -22,6 +22,7 @@ public interface IFormularioService
     /// Reemplaza por completo los criterios de un formulario: borra los
     /// anteriores e inserta los nuevos. Es reemplazo y no merge porque el
     /// formulario envía siempre el conjunto completo de checkboxes marcados.
+    /// Con usuarioActualId (edicion) deja en el historial los criterios agregados y quitados.
     /// </summary>
-    Task ReemplazarCriteriosAsync(int formularioId, IEnumerable<int> criterioIds);
+    Task ReemplazarCriteriosAsync(int formularioId, IEnumerable<int> criterioIds, int? usuarioActualId = null);
 }

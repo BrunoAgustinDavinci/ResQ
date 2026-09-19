@@ -283,22 +283,7 @@
             font-size: 0.875rem;
         }
 
-        .floating-fab {
-            position: fixed;
-            bottom: 2rem;
-            right: 2rem;
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            background: var(--slate-primary);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-            z-index: 1050;
-            border: none;
-        }
+
 
         /* Panel lateral achicado a pedido (boton del navbar): mismo aspecto que en pantallas angostas. */
         .sidebar-colapsado .sidebar { width: 80px; }
@@ -333,21 +318,21 @@
             </div>
         </div>
         <nav class="flex-grow-1">
-            <a asp-controller="Home" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")">
+            <a asp-controller="Home" asp-action="Index" title="Situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")">
                 <span class="material-symbols-outlined">view_kanban</span>
                 <span>Situaciones</span>
             </a>
-            <a asp-controller="Reportes" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Reportes" ? "active" : "")">
+            <a asp-controller="Reportes" asp-action="Index" title="Reportes" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Reportes" ? "active" : "")">
                 <span class="material-symbols-outlined">assessment</span>
                 <span>Reportes</span>
             </a>
-            <a asp-controller="Formulario" asp-action="Create" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Formulario" ? "active" : "")">
+            <a asp-controller="Formulario" asp-action="Create" title="Formularios" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Formulario" ? "active" : "")">
                 <span class="material-symbols-outlined">description</span>
                 <span>Formularios</span>
             </a>
             @if (User.IsInRole(RolesSistema.Administrador))
             {
-                <a asp-controller="Usuario" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Usuario" ? "active" : "")">
+                <a asp-controller="Usuario" asp-action="Index" title="ABM de trabajadoras sociales" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Usuario" ? "active" : "")">
                     <span class="material-symbols-outlined">group</span>
                     <span>ABM TS</span>
                 </a>
@@ -356,7 +341,7 @@
         <div class="px-3 mb-4">
             @if (User.IsInRole(RolesSistema.Administrador))
             {
-                <a asp-controller="Configuraciones" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Configuraciones" ? "active" : "")">
+                <a asp-controller="Configuraciones" asp-action="Index" title="Ajustes: entidades que reportan casos" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Configuraciones" ? "active" : "")">
                     <span class="material-symbols-outlined">settings</span>
                     <span>Ajustes</span>
                 </a>
@@ -421,12 +406,6 @@
         </header>
         @RenderBody()
     </main>
-    @if (ViewContext.RouteData.Values["Controller"]?.ToString() != "Formulario")
-    {
-        <a class="floating-fab text-decoration-none" href="@Url.Action("Create", "Formulario")" aria-label="Registrar nuevo caso" title="Registrar nuevo caso">
-            <span class="material-symbols-outlined fs-3" aria-hidden="true">add</span>
-        </a>
-    }
     <div id="avisos" class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3" aria-live="polite" aria-atomic="true"></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -443,6 +422,28 @@
             el.addEventListener('hidden.bs.toast', () => el.remove());
             new bootstrap.Toast(el, { delay: 6000 }).show();
         }
+
+        // DNI: se formatea solo mientras se escribe (XX.XXX.XXX). Aplica a todo input con data-dni.
+        document.addEventListener('input', e => {
+            const input = e.target;
+            if (!input.matches?.('[data-dni]')) return;
+            const digitos = input.value.replace(/\D/g, '').slice(0, 8);
+            const formateado = digitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            if (input.value !== formateado) input.value = formateado;
+        });
+
+        // Fechas: Supr o Retroceso borran la fecha completa (el input nativo borra
+        // de a una parte: dia, mes o anio).
+        document.addEventListener('keydown', e => {
+            const input = e.target;
+            if (!input.matches?.('input[type=date]') || input.readOnly) return;
+            if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+            e.preventDefault();
+            if (!input.value) return;
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
 
         function resqAlternarSidebar() {
             const colapsado = document.documentElement.classList.toggle('sidebar-colapsado');

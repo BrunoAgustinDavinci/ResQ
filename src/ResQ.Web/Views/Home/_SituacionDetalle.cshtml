@@ -65,7 +65,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" for="detDni">DNI</label>
-                            <input type="text" class="form-control" id="detDni" name="DNI" form="situationForm"
+                            <input type="text" class="form-control" id="detDni" name="DNI" form="situationForm" data-dni inputmode="numeric"
                                    value="@Model.DNI" required pattern="@ReglasFormulario.Dni" placeholder="12.345.678">
                             <div class="invalid-feedback" data-error-for="DNI">@ReglasFormulario.DniMensaje</div>
                         </div>
@@ -189,7 +189,7 @@
                                         <i class="bi bi-file-earmark me-1"></i>@adj.Nombre
                                     </a>
                                     <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1"
-                                            onclick="eliminarAdjunto(@adj.Id, this)" aria-label="Eliminar adjunto @adj.Nombre" title="Eliminar">
+                                            onclick="marcarAdjuntoParaEliminar(@adj.Id, this)" aria-label="Eliminar adjunto @adj.Nombre" title="Eliminar (se aplica al guardar)">
                                         <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                 </li>
@@ -223,10 +223,6 @@
             </div>
         }
 
-        @if (!comentarios.Any())
-        {
-            <p class="text-muted small">Todavía no hay comentarios. Escribí el primero abajo.</p>
-        }
 
         @foreach (var c in comentarios)
         {
@@ -263,7 +259,7 @@
                                       aria-label="Editar comentario">@c.Texto</textarea>
                             <div class="d-flex gap-2 justify-content-end">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelarEdicionComentario(this)">Cancelar</button>
-                                <button type="button" class="btn btn-sm btn-primary" onclick="guardarEdicionComentario(@c.Id, this)">Guardar</button>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="aplicarEdicionComentario(@c.Id, this)">Listo</button>
                             </div>
                         </div>
                         <div class="text-end">
@@ -280,8 +276,10 @@
                       maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
                       placeholder="Escribí una novedad del caso..."
                       oninput="document.getElementById('btnPublicar').disabled = !this.value.trim()"></textarea>
+            <div id="comentariosPendientes"></div>
             <div class="d-flex justify-content-end">
-                <button type="button" id="btnPublicar" class="btn btn-sm btn-primary" onclick="publicarComentario(@Model.Id)" disabled>
+                <button type="button" id="btnPublicar" class="btn btn-sm btn-primary" onclick="publicarComentario()" disabled
+                        title="Queda pendiente y se publica al guardar">
                     Publicar
                 </button>
             </div>

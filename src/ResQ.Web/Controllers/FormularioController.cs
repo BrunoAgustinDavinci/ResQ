@@ -196,7 +196,7 @@ public class FormularioController : Controller
             };
 
             await _formularioService.UpdateAsync(dto, UsuarioActualId);
-            await _formularioService.ReemplazarCriteriosAsync(model.Id, model.CriteriosSeleccionados);
+            await _formularioService.ReemplazarCriteriosAsync(model.Id, model.CriteriosSeleccionados, UsuarioActualId);
 
             TempData["SuccessMessage"] = "Formulario actualizado correctamente";
             return RedirectToAction("Index", "Home");

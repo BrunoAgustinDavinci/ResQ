@@ -1,6 +1,8 @@
 @model HomeIndexViewModel
+@using System.Security.Claims
 @{
     ViewData["Title"] = "Gestión de Situaciones";
+    var usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idActual) ? idActual : 0;
 }
 
 <div class="container-fluid p-4">
@@ -23,6 +25,15 @@
                 @foreach (var prioridad in Model.Prioridades)
                 {
                     <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
+                }
+            </select>
+            <select name="responsableId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;"
+                    aria-label="Asignado a" title="Asignado a">
+                <option value="">Asignado a: todos</option>
+                <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Asignado a: yo</option>
+                @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
+                {
+                    <option value="@usuario.Id" selected="@(usuario.Id == Model.ResponsableId)">@usuario.NombreCompleto</option>
                 }
             </select>
             @* Los combos filtran al cambiar (onchange) y el texto con Enter: el boton
@@ -177,10 +188,9 @@
         // Guardar solo se habilita cuando lo que hay en pantalla difiere de lo cargado.
         function iniciarDetalle() {
             valoresOriginales = valoresDetalle();
-            // Guardar se habilita si cambio algun dato o hay archivos elegidos para subir.
-            const actualizar = () => {
-                document.getElementById('btnGuardarDetalle').disabled = !datosCambiaron() && archivosPendientes().length === 0;
-            };
+            pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set() };
+            // Guardar se habilita ante cualquier cambio: datos, archivos, comentarios o adjuntos a quitar.
+            const actualizar = refrescarGuardar;
             document.getElementById('inputAdjunto')?.addEventListener('change', () => {
                 const error = validarArchivos(archivosPendientes());
                 if (error) mensajeAdjunto('text-danger', error);
@@ -196,7 +206,7 @@
 
         const hayCambiosSinGuardar = () =>
             valoresOriginales !== null && !!document.getElementById('situationForm')
-            && (datosCambiaron() || archivosPendientes().length > 0);
+            && (datosCambiaron() || archivosPendientes().length > 0 || hayPendientes());
         window.resqCambiosPendientes.push(hayCambiosSinGuardar);   // aviso al salir de la pagina
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -252,6 +262,11 @@
                     detalleGuardado = true;
                 }
 
+                if (hayPendientes()) {
+                    await aplicarPendientes(id);
+                    detalleGuardado = true;
+                }
+
                 if (archivos.length) {
                     mensajeAdjunto('text-muted', 'Subiendo...');
                     await subirArchivos(id, archivos);
@@ -267,25 +282,52 @@
         }
 
         // ---------------------------------------------------------------
-        // Comentarios (foro): se publican de a uno y solo el autor edita
+        // Cambios pendientes del detalle: todo se aplica con el Guardar general
+        // (publicar, editar un comentario, quitar un adjunto, subir archivos).
         // ---------------------------------------------------------------
-        function publicarComentario(formularioId) {
+        let pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set() };
+        const hayPendientes = () => pendientes.comentarios.length > 0
+            || Object.keys(pendientes.ediciones).length > 0
+            || pendientes.adjuntosAEliminar.size > 0;
+        const refrescarGuardar = () => {
+            const boton = document.getElementById('btnGuardarDetalle');
+            if (boton) boton.disabled = !hayCambiosSinGuardar();
+        };
+
+        function publicarComentario() {
             const caja = document.getElementById('nuevoComentario');
             const texto = caja.value.trim();
             if (!texto) return;
-            const boton = document.getElementById('btnPublicar');
-            boton.disabled = true;
-            resqFetchJson('/Home/PublicarComentario', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ formularioId, texto })
-            })
-            .then(res => {
-                if (res.success) return cargarDetalle(formularioId, 'detalle').then(irAComentarios);
-                resqAviso(res.message || 'No se pudo publicar el comentario.');
-                boton.disabled = false;
-            })
-            .catch(() => { resqAviso('No se pudo publicar el comentario.'); boton.disabled = false; });
+            pendientes.comentarios.push(texto);
+            caja.value = '';
+            document.getElementById('btnPublicar').disabled = true;
+            pintarComentariosPendientes();
+            refrescarGuardar();
+        }
+
+        function pintarComentariosPendientes() {
+            const cont = document.getElementById('comentariosPendientes');
+            if (!cont) return;
+            cont.innerHTML = '';
+            pendientes.comentarios.forEach((texto, i) => {
+                const div = document.createElement('div');
+                div.className = 'border border-warning rounded-3 p-2 mb-2 small d-flex gap-2 align-items-start';
+                const cuerpo = document.createElement('div');
+                cuerpo.className = 'flex-grow-1';
+                cuerpo.style.whiteSpace = 'pre-wrap';
+                cuerpo.textContent = texto;
+                const etiqueta = document.createElement('span');
+                etiqueta.className = 'badge bg-warning-subtle text-warning-emphasis';
+                etiqueta.textContent = 'Sin guardar';
+                const quitar = document.createElement('button');
+                quitar.type = 'button';
+                quitar.className = 'btn-close';
+                quitar.setAttribute('aria-label', 'Descartar comentario');
+                quitar.title = 'Descartar';
+                quitar.onclick = () => { pendientes.comentarios.splice(i, 1); pintarComentariosPendientes(); refrescarGuardar(); };
+                div.append(cuerpo, etiqueta, quitar);
+                cont.appendChild(div);
+            });
         }
 
         const irAComentarios = () =>
@@ -301,27 +343,58 @@
 
         function cancelarEdicionComentario(boton) {
             const tarjeta = boton.closest('[data-comentario]');
-            tarjeta.querySelector('.comentario-edicion textarea').value = tarjeta.querySelector('.comentario-texto').textContent;
-            tarjeta.querySelector('.comentario-texto').hidden = false;
+            const id = tarjeta.dataset.comentario;
+            const texto = tarjeta.querySelector('.comentario-texto');
+            texto.textContent = texto.dataset.original ?? texto.textContent;
+            tarjeta.querySelector('.comentario-edicion textarea').value = texto.textContent;
+            delete pendientes.ediciones[id];
+            texto.hidden = false;
             tarjeta.querySelector('.comentario-edicion').hidden = true;
             tarjeta.querySelector('.comentario-btn-editar').hidden = false;
+            refrescarGuardar();
         }
 
-        function guardarEdicionComentario(comentarioId, boton) {
+        // La edicion queda marcada como pendiente; se envia con Guardar.
+        function aplicarEdicionComentario(comentarioId, boton) {
             const tarjeta = boton.closest('[data-comentario]');
-            const texto = tarjeta.querySelector('.comentario-edicion textarea').value.trim();
-            if (!texto) { resqAviso('El comentario no puede quedar vacío.', 'warning'); return; }
-            const formularioId = parseInt(document.querySelector('#modalBodyContent [data-caso]').dataset.caso);
-            resqFetchJson('/Home/EditarComentario', {
+            const nuevo = tarjeta.querySelector('.comentario-edicion textarea').value.trim();
+            if (!nuevo) { resqAviso('El comentario no puede quedar vacío.', 'warning'); return; }
+            const texto = tarjeta.querySelector('.comentario-texto');
+            if (texto.dataset.original === undefined) texto.dataset.original = texto.textContent;
+            if (nuevo === texto.dataset.original) delete pendientes.ediciones[comentarioId];
+            else pendientes.ediciones[comentarioId] = nuevo;
+            texto.textContent = nuevo;
+            texto.hidden = false;
+            tarjeta.querySelector('.comentario-edicion').hidden = true;
+            tarjeta.querySelector('.comentario-btn-editar').hidden = false;
+            texto.classList.toggle('text-warning-emphasis', !!pendientes.ediciones[comentarioId]);
+            refrescarGuardar();
+        }
+
+        // Quitar un adjunto tambien espera al Guardar; un segundo clic lo recupera.
+        function marcarAdjuntoParaEliminar(adjuntoId, boton) {
+            const fila = boton.closest('li');
+            const marcado = pendientes.adjuntosAEliminar.has(adjuntoId);
+            if (marcado) pendientes.adjuntosAEliminar.delete(adjuntoId);
+            else pendientes.adjuntosAEliminar.add(adjuntoId);
+            fila.classList.toggle('text-decoration-line-through', !marcado);
+            fila.classList.toggle('opacity-50', !marcado);
+            boton.title = marcado ? 'Eliminar (se aplica al guardar)' : 'Deshacer';
+            refrescarGuardar();
+        }
+
+        // Se ejecuta dentro de guardarDetalle, despues de los datos del caso.
+        async function aplicarPendientes(formularioId) {
+            const post = (url, cuerpo) => resqFetchJson(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ comentarioId, texto })
-            })
-            .then(res => {
-                if (res.success) return cargarDetalle(formularioId, 'detalle').then(irAComentarios);
-                resqAviso(res.message || 'No se pudo editar el comentario.');
-            })
-            .catch(() => resqAviso('No se pudo editar el comentario.'));
+                body: JSON.stringify(cuerpo)
+            }).then(res => { if (!res.success) throw new Error(res.message || 'No se pudo guardar un cambio.'); });
+
+            for (const adjuntoId of pendientes.adjuntosAEliminar) await post('/Home/EliminarAdjunto', adjuntoId);
+            for (const [comentarioId, texto] of Object.entries(pendientes.ediciones))
+                await post('/Home/EditarComentario', { comentarioId: parseInt(comentarioId), texto });
+            for (const texto of pendientes.comentarios) await post('/Home/PublicarComentario', { formularioId, texto });
         }
 
         // --- Otras acciones del modal (adjuntos, mapa) ---
@@ -362,23 +435,6 @@
                 const res = await resqFetchJson('/Home/SubirAdjunto', { method: 'POST', body: datos });
                 if (!res.success) throw new Error(res.message || `No se pudo subir "${archivo.name}".`);
             }
-        }
-
-        function eliminarAdjunto(adjuntoId, btn) {
-            if (!confirm('¿Eliminar este adjunto?')) return;
-            resqFetchJson('/Home/EliminarAdjunto', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(adjuntoId)
-            })
-            .then(res => {
-                if (res.success) {
-                    btn.closest('li').remove();
-                } else {
-                    resqAviso(res.message || 'No se pudo eliminar el adjunto.');
-                }
-            })
-            .catch(() => resqAviso('No se pudo eliminar el adjunto.'));
         }
 
         function verEnMapa() {

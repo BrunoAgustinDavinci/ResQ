@@ -15,6 +15,10 @@ public class ResultadoOperacionDto
     public bool Exito { get; set; }
     public string? Motivo { get; set; }
 
+    /// <summary>Caso y descripcion afectados, para dejar constancia en el historial.</summary>
+    public int IdFormulario { get; set; }
+    public string? Descripcion { get; set; }
+
     public static ResultadoOperacionDto Ok() => new() { Exito = true };
     public static ResultadoOperacionDto Error(string motivo) => new() { Exito = false, Motivo = motivo };
 }

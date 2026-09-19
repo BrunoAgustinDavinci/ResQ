@@ -55,7 +55,7 @@ public class ComentarioService : IComentarioService
             FechaCreacion = DateTime.Now
         });
         await _context.SaveChangesAsync();
-        return ResultadoOperacionDto.Ok();
+        return new ResultadoOperacionDto { Exito = true, IdFormulario = formularioId };
     }
 
     public async Task<ResultadoOperacionDto> EditarAsync(int comentarioId, int usuarioId, string texto)
@@ -74,7 +74,7 @@ public class ComentarioService : IComentarioService
         comentario.Texto = _enc.Encrypt(texto.Trim());
         comentario.FechaEdicion = DateTime.Now;
         await _context.SaveChangesAsync();
-        return ResultadoOperacionDto.Ok();
+        return new ResultadoOperacionDto { Exito = true, IdFormulario = comentario.IdFormulario };
     }
 
     private static string? Validar(string? texto)
