@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
 using ResQ.Web.Models;
 using System.Diagnostics;
@@ -16,6 +17,7 @@ public class HomeController : Controller
     private readonly IAdjuntoService _adjuntoService;
     private readonly IHistorialService _historialService;
     private readonly IComentarioService _comentarioService;
+    private readonly ITurnoService _turnoService;
 
     public HomeController(
         ILogger<HomeController> logger,
@@ -23,7 +25,8 @@ public class HomeController : Controller
         ICatalogoService catalogoService,
         IAdjuntoService adjuntoService,
         IHistorialService historialService,
-        IComentarioService comentarioService)
+        IComentarioService comentarioService,
+        ITurnoService turnoService)
     {
         _logger = logger;
         _formularioService = formularioService;
@@ -31,6 +34,7 @@ public class HomeController : Controller
         _adjuntoService = adjuntoService;
         _historialService = historialService;
         _comentarioService = comentarioService;
+        _turnoService = turnoService;
     }
 
     private int UsuarioActualId =>
@@ -147,6 +151,7 @@ public class HomeController : Controller
             ViewBag.Adjuntos = await _adjuntoService.GetPorFormularioAsync(id);
             ViewBag.Historial = await _historialService.GetPorFormularioAsync(id);
             ViewBag.Comentarios = await _comentarioService.GetPorFormularioAsync(id);
+            ViewBag.Turnos = await _turnoService.GetPorFormularioAsync(id);
             ViewBag.UsuarioActualId = UsuarioActualId;
             ViewBag.Estados = await _catalogoService.GetEstadosAsync();
             ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
@@ -266,6 +271,28 @@ public class HomeController : Controller
             _logger.LogError(ex, "Error al guardar el detalle del caso {Id}", request.Id);
             return Json(new { success = false, message = "No se pudieron guardar los cambios." });
         }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> GuardarTurno([FromBody] TurnoDto turno)
+    {
+        var resultado = await _turnoService.GuardarAsync(turno, UsuarioActualId);
+        if (resultado.Exito)
+            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId,
+                turno.Id == 0 ? "Turno agregado" : "Turno modificado", "Turno", null, resultado.Descripcion);
+
+        return Json(new { success = resultado.Exito, message = resultado.Motivo });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EliminarTurno([FromBody] int turnoId)
+    {
+        var resultado = await _turnoService.EliminarAsync(turnoId);
+        if (resultado.Exito && resultado.IdFormulario > 0)
+            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId,
+                "Turno eliminado", "Turno", resultado.Descripcion, null);
+
+        return Json(new { success = resultado.Exito, message = resultado.Motivo });
     }
 
     [HttpPost]

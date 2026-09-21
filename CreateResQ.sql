@@ -301,5 +301,28 @@ BEGIN
 END
 GO
 
+-- Tabla: Turno
+-- CAL-01: recordatorio interno de un turno vinculado a un caso.
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Turno]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Turno](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdFormulario] [int] NOT NULL,
+        [IdUsuario] [int] NOT NULL,
+        [Tipo] [nvarchar](30) NOT NULL,
+        [FechaHora] [datetime] NOT NULL,
+        [Lugar] [nvarchar](150) NULL,
+        [Nota] [nvarchar](500) NULL,
+        [Estado] [nvarchar](20) NOT NULL DEFAULT 'Pendiente',
+        [RecordatorioEnviado] [datetime] NULL,
+        CONSTRAINT [PK_Turno] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Turno_Formulario] FOREIGN KEY([IdFormulario])
+            REFERENCES [dbo].[Formulario] ([Id]),
+        CONSTRAINT [FK_Turno_Usuario] FOREIGN KEY([IdUsuario])
+            REFERENCES [dbo].[Usuario] ([Id])
+    );
+END
+GO
+
 PRINT 'Base de datos ResQ creada exitosamente';
 GO

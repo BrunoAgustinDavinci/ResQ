@@ -188,7 +188,7 @@
         // Guardar solo se habilita cuando lo que hay en pantalla difiere de lo cargado.
         function iniciarDetalle() {
             valoresOriginales = valoresDetalle();
-            pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set() };
+            pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set() };
             // Guardar se habilita ante cualquier cambio: datos, archivos, comentarios o adjuntos a quitar.
             const actualizar = refrescarGuardar;
             document.getElementById('inputAdjunto')?.addEventListener('change', () => {
@@ -285,10 +285,12 @@
         // Cambios pendientes del detalle: todo se aplica con el Guardar general
         // (publicar, editar un comentario, quitar un adjunto, subir archivos).
         // ---------------------------------------------------------------
-        let pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set() };
+        let pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set() };
         const hayPendientes = () => pendientes.comentarios.length > 0
             || Object.keys(pendientes.ediciones).length > 0
-            || pendientes.adjuntosAEliminar.size > 0;
+            || pendientes.adjuntosAEliminar.size > 0
+            || pendientes.turnos.length > 0
+            || pendientes.turnosAEliminar.size > 0;
         const refrescarGuardar = () => {
             const boton = document.getElementById('btnGuardarDetalle');
             if (boton) boton.disabled = !hayCambiosSinGuardar();
@@ -392,9 +394,109 @@
             }).then(res => { if (!res.success) throw new Error(res.message || 'No se pudo guardar un cambio.'); });
 
             for (const adjuntoId of pendientes.adjuntosAEliminar) await post('/Home/EliminarAdjunto', adjuntoId);
+            for (const turnoId of pendientes.turnosAEliminar) await post('/Home/EliminarTurno', turnoId);
+            for (const turno of pendientes.turnos) await post('/Home/GuardarTurno', turno);
             for (const [comentarioId, texto] of Object.entries(pendientes.ediciones))
                 await post('/Home/EditarComentario', { comentarioId: parseInt(comentarioId), texto });
             for (const texto of pendientes.comentarios) await post('/Home/PublicarComentario', { formularioId, texto });
+        }
+
+        // ---------------------------------------------------------------
+        // Turnos del caso (CAL-01): se agregan, editan y borran como cambios
+        // pendientes y se aplican con el Guardar general, igual que los comentarios.
+        // ---------------------------------------------------------------
+        function leerFormTurno(formularioId) {
+            const fecha = document.getElementById('turnoFecha');
+            if (!fecha.value) { resqAviso('Poné la fecha y hora del turno.', 'warning'); fecha.focus(); return null; }
+            return {
+                Id: parseInt(document.getElementById('turnoId').value) || 0,
+                IdFormulario: formularioId,
+                FechaHora: fecha.value,
+                Tipo: document.getElementById('turnoTipo').value,
+                Lugar: document.getElementById('turnoLugar').value.trim(),
+                Nota: document.getElementById('turnoNota').value.trim(),
+                Estado: document.getElementById('turnoEstado').value
+            };
+        }
+
+        function limpiarFormTurno() {
+            document.getElementById('turnoId').value = 0;
+            document.getElementById('turnoFecha').value = '';
+            document.getElementById('turnoLugar').value = '';
+            document.getElementById('turnoNota').value = '';
+            document.getElementById('turnoTipo').selectedIndex = 0;
+            document.getElementById('turnoEstado').selectedIndex = 0;
+            document.getElementById('tituloFormTurno').textContent = 'Nuevo turno';
+            document.getElementById('btnCancelarTurno').hidden = true;
+        }
+
+        const cancelarEdicionTurno = () => { limpiarFormTurno(); refrescarGuardar(); };
+
+        function agregarTurno(formularioId) {
+            const turno = leerFormTurno(formularioId);
+            if (!turno) return;
+            // Editar dos veces el mismo turno deja una sola version pendiente.
+            pendientes.turnos = pendientes.turnos.filter(t => t.Id === 0 || t.Id !== turno.Id);
+            pendientes.turnos.push(turno);
+            if (turno.Id !== 0) document.querySelector(`[data-turno="${turno.Id}"]`)?.classList.add('opacity-50');
+            limpiarFormTurno();
+            pintarTurnosPendientes();
+            refrescarGuardar();
+        }
+
+        function editarTurno(boton) {
+            const fila = boton.closest('[data-turno]');
+            const datos = JSON.parse(fila.dataset.json);
+            document.getElementById('turnoId').value = datos.Id;
+            document.getElementById('turnoFecha').value = datos.FechaHora;
+            document.getElementById('turnoTipo').value = datos.Tipo;
+            document.getElementById('turnoLugar').value = datos.Lugar ?? '';
+            document.getElementById('turnoNota').value = datos.Nota ?? '';
+            document.getElementById('turnoEstado').value = datos.Estado;
+            document.getElementById('tituloFormTurno').textContent = 'Editar turno';
+            document.getElementById('btnCancelarTurno').hidden = false;
+            document.getElementById('turnoFecha').focus();
+        }
+
+        function marcarTurnoParaEliminar(turnoId, boton) {
+            const fila = boton.closest('[data-turno]');
+            const marcado = pendientes.turnosAEliminar.has(turnoId);
+            if (marcado) pendientes.turnosAEliminar.delete(turnoId);
+            else pendientes.turnosAEliminar.add(turnoId);
+            fila.classList.toggle('text-decoration-line-through', !marcado);
+            fila.classList.toggle('opacity-50', !marcado);
+            boton.title = marcado ? 'Eliminar (se aplica al guardar)' : 'Deshacer';
+            refrescarGuardar();
+        }
+
+        function pintarTurnosPendientes() {
+            const cont = document.getElementById('turnosPendientes');
+            if (!cont) return;
+            cont.innerHTML = '';
+            pendientes.turnos.forEach((turno, i) => {
+                const div = document.createElement('div');
+                div.className = 'border border-warning rounded-3 p-2 mb-2 small d-flex gap-2 align-items-center';
+                const texto = document.createElement('div');
+                texto.className = 'flex-grow-1';
+                texto.textContent = `${turno.FechaHora.replace('T', ' ')} · ${turno.Tipo}` +
+                    (turno.Lugar ? ` · ${turno.Lugar}` : '') + ` · ${turno.Estado}`;
+                const etiqueta = document.createElement('span');
+                etiqueta.className = 'badge bg-warning-subtle text-warning-emphasis';
+                etiqueta.textContent = turno.Id === 0 ? 'Nuevo, sin guardar' : 'Editado, sin guardar';
+                const quitar = document.createElement('button');
+                quitar.type = 'button';
+                quitar.className = 'btn-close';
+                quitar.title = 'Descartar';
+                quitar.setAttribute('aria-label', 'Descartar turno');
+                quitar.onclick = () => {
+                    if (turno.Id !== 0) document.querySelector(`[data-turno="${turno.Id}"]`)?.classList.remove('opacity-50');
+                    pendientes.turnos.splice(i, 1);
+                    pintarTurnosPendientes();
+                    refrescarGuardar();
+                };
+                div.append(texto, etiqueta, quitar);
+                cont.appendChild(div);
+            });
         }
 
         // --- Otras acciones del modal (adjuntos, mapa) ---
