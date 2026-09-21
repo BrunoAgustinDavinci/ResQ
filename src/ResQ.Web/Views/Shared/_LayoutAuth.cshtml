@@ -1,0 +1,92 @@
+@* Shell de las pantallas de acceso (sin sidebar ni navbar). Lo usan las vistas
+   nuevas de recuperacion de contraseña; Login y Verificar siguen con su copia
+   propia para no tocarlas en este cambio. *@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] - ResQ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --slate-accent: #4c8dff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #091426 0%, #1e293b 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        h1, h2, h3, h4, h5, .font-manrope {
+            font-family: 'Manrope', sans-serif;
+            font-weight: 700;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-logo {
+            width: 48px;
+            height: 48px;
+            background: var(--slate-accent);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-login {
+            background: var(--slate-accent);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+
+            .btn-login:hover {
+                background: #3a7ae0;
+                color: white;
+            }
+
+        .form-control:focus {
+            border-color: var(--slate-accent);
+            box-shadow: 0 0 0 0.2rem rgba(76, 141, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="login-logo">
+                <span class="material-symbols-outlined text-white" aria-hidden="true">emergency</span>
+            </div>
+            <div>
+                <h4 class="mb-0 font-manrope">ResQ</h4>
+                <p class="text-muted mb-0" style="font-size: 0.8rem;">Sistema DDA — Municipio de Moreno</p>
+            </div>
+        </div>
+
+        @RenderBody()
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+</body>
+</html>

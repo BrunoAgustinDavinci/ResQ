@@ -1,0 +1,62 @@
+@model RestablecerContrasenaViewModel
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Restablecer contraseña";
+}
+
+<h5 class="mb-1 font-manrope">Restablecer contraseña</h5>
+<p class="text-muted mb-4" style="font-size: 0.875rem;">
+    Ingresá el código que te llegó por correo y elegí tu contraseña nueva.
+</p>
+
+@if (TempData["RecuperacionAviso"] != null)
+{
+    <div class="alert alert-info py-2" style="font-size: 0.875rem;">@TempData["RecuperacionAviso"]</div>
+}
+@if (TempData["RecuperacionCodigoDev"] != null)
+{
+    @* Solo en desarrollo: permite probar sin un servidor SMTP configurado. *@
+    <div class="alert alert-warning py-2" style="font-size: 0.875rem;">
+        Código (solo en desarrollo): <strong>@TempData["RecuperacionCodigoDev"]</strong>
+    </div>
+}
+
+<form asp-action="RestablecerContrasena" method="post">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger py-2" style="font-size: 0.875rem;"></div>
+    }
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label fw-semibold small"></label>
+        <input asp-for="Email" type="email" class="form-control" placeholder="nombre@resq.org" autocomplete="email" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Codigo" class="form-label fw-semibold small"></label>
+        <input asp-for="Codigo" class="form-control text-center" placeholder="000000" inputmode="numeric"
+               maxlength="6" autocomplete="one-time-code" style="letter-spacing: 6px; font-weight: 700;" />
+        <span asp-validation-for="Codigo" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Contrasena" class="form-label fw-semibold small"></label>
+        <input asp-for="Contrasena" type="password" class="form-control" placeholder="••••••••" autocomplete="new-password" />
+        <span asp-validation-for="Contrasena" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-4">
+        <label asp-for="Repetir" class="form-label fw-semibold small"></label>
+        <input asp-for="Repetir" type="password" class="form-control" placeholder="••••••••" autocomplete="new-password" />
+        <span asp-validation-for="Repetir" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-login w-100">Guardar contraseña</button>
+
+    <div class="text-center mt-3">
+        <a asp-action="OlvideContrasena" class="text-decoration-none small">Pedir otro código</a>
+        <span class="text-muted small mx-1">·</span>
+        <a asp-action="Login" class="text-decoration-none small">Volver al inicio de sesión</a>
+    </div>
+</form>

@@ -59,6 +59,23 @@ public class EmailService
         await EnviarAsync(destinatario, "Código de verificación — ResQ", cuerpo);
     }
 
+    public async Task EnviarCodigoRecuperacionAsync(string destinatario, string nombre, string codigo)
+    {
+        var cuerpo = $@"
+        <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
+            <h2 style='color:#091426;'>Restablecer contraseña — ResQ</h2>
+            <p>Hola <strong>{nombre}</strong>,</p>
+            <p>Pediste restablecer tu contraseña. Ingresá este código en la pantalla de ResQ:</p>
+            <div style='background:#f1f5f9;border-radius:12px;padding:24px;text-align:center;margin:24px 0;'>
+                <span style='font-size:2.5rem;font-weight:800;letter-spacing:8px;color:#091426;'>{codigo}</span>
+            </div>
+            <p style='color:#64748b;font-size:0.875rem;'>Vence en 1 hora y se puede usar una sola vez.
+            Si no pediste el cambio, ignorá este mail: tu contraseña sigue siendo la misma.</p>
+        </div>";
+
+        await EnviarAsync(destinatario, "Restablecer contraseña — ResQ", cuerpo);
+    }
+
     public async Task EnviarCodigoMfaAsync(string destinatario, string nombre, string codigo)
     {
         var cuerpo = $@"

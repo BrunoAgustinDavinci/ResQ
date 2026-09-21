@@ -121,6 +121,63 @@ public class UsuarioService : IUsuarioService
         return (true, null);
     }
 
+    /// <summary>Contraseñas erradas seguidas antes de bloquear la cuenta.</summary>
+    public const int IntentosAntesDeBloquear = 3;
+
+    /// <summary>Cuanto dura el bloqueo. Se levanta solo, sin que intervenga nadie.</summary>
+    public static readonly TimeSpan DuracionBloqueo = TimeSpan.FromMinutes(15);
+
+    private const int LargoMinimoContrasena = 8;
+
+    public async Task<(bool Bloqueada, DateTime? Hasta)> EstadoBloqueoAsync(string email)
+    {
+        var usuario = await _context.Usuario.FirstOrDefaultAsync(u => u.Mail == email);
+        if (usuario?.BloqueadoHasta is not DateTime hasta) return (false, null);
+
+        return hasta > DateTime.Now ? (true, hasta) : (false, null);
+    }
+
+    public async Task RegistrarIntentoFallidoAsync(string email)
+    {
+        // Mail inexistente: no se hace nada. Contar intentos por mail desconocido
+        // no protege de nada y crearia filas por cada mail probado.
+        var usuario = await _context.Usuario.FirstOrDefaultAsync(u => u.Mail == email);
+        if (usuario == null) return;
+
+        usuario.IntentosFallidos++;
+        if (usuario.IntentosFallidos >= IntentosAntesDeBloquear)
+            usuario.BloqueadoHasta = DateTime.Now.Add(DuracionBloqueo);
+
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task ReiniciarIntentosAsync(string email)
+    {
+        var usuario = await _context.Usuario.FirstOrDefaultAsync(u => u.Mail == email);
+        if (usuario == null || (usuario.IntentosFallidos == 0 && usuario.BloqueadoHasta == null)) return;
+
+        usuario.IntentosFallidos = 0;
+        usuario.BloqueadoHasta = null;
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task<(bool Exito, string? Motivo)> CambiarContrasenaAsync(int usuarioId, string nueva)
+    {
+        if (string.IsNullOrWhiteSpace(nueva) || nueva.Trim().Length < LargoMinimoContrasena)
+            return (false, $"La contraseña tiene que tener al menos {LargoMinimoContrasena} caracteres.");
+
+        var usuario = await _context.Usuario.FindAsync(usuarioId);
+        if (usuario == null) return (false, "No se encontró el usuario.");
+
+        usuario.Contraseña = BCrypt.Net.BCrypt.HashPassword(nueva.Trim());
+        // Cambiar la contraseña tambien destraba la cuenta: es la salida cuando
+        // alguien se bloqueo por olvidarsela.
+        usuario.IntentosFallidos = 0;
+        usuario.BloqueadoHasta = null;
+        await _context.SaveChangesAsync();
+        return (true, null);
+    }
+
     public async Task<bool> ValidateCredentialsAsync(string email, string password)
     {
         var usuario = await _context.Usuario

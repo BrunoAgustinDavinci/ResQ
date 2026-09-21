@@ -22,5 +22,9 @@ public interface ITokenAutenticacionService
     /// </summary>
     Task<bool> ConsumirCodigoMfaAsync(int usuarioId, string codigo);
 
+    /// <summary>SEG-02: codigo para restablecer la contraseña. Vale 1 hora y una sola vez.</summary>
+    Task<string> GenerarCodigoRecuperacionAsync(int usuarioId);
+    Task<bool> ConsumirCodigoRecuperacionAsync(int usuarioId, string codigo);
+
     Task<bool> ConsumirCodigoVerificacionAsync(int usuarioId, string codigo);
 }

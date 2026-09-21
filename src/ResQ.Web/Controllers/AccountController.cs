@@ -52,13 +52,30 @@ public class AccountController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
+        // SEG-01: con la cuenta bloqueada ni se mira la contraseña.
+        var (bloqueada, bloqueadoHasta) = await _usuarioService.EstadoBloqueoAsync(model.Email);
+        if (bloqueada)
+        {
+            var minutos = Math.Max(1, (int)Math.Ceiling((bloqueadoHasta!.Value - DateTime.Now).TotalMinutes));
+            ModelState.AddModelError(string.Empty,
+                $"Cuenta bloqueada por intentos fallidos. Probá de nuevo en {minutos} minuto(s) " +
+                "o restablecé tu contraseña.");
+            return View(model);
+        }
+
         var esValido = await _usuarioService.ValidateCredentialsAsync(model.Email, model.Contraseña);
 
         if (!esValido)
         {
+            await _usuarioService.RegistrarIntentoFallidoAsync(model.Email);
+
+            // Mismo mensaje siempre: decir "la cuenta quedo bloqueada" confirmaria
+            // que ese mail existe en el sistema.
             ModelState.AddModelError(string.Empty, "Email o contraseña incorrectos");
             return View(model);
         }
+
+        await _usuarioService.ReiniciarIntentosAsync(model.Email);
 
         var usuario = await _usuarioService.GetByEmailAsync(model.Email);
 
@@ -239,6 +256,70 @@ public class AccountController : Controller
     }
 
     [HttpGet]
+    // ---------------------------------------------------------------
+    // SEG-02: restablecer la contraseña con un codigo enviado por mail
+    // ---------------------------------------------------------------
+    [HttpGet]
+    public IActionResult OlvideContrasena() => View(new OlvideContrasenaViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> OlvideContrasena(OlvideContrasenaViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var usuario = await _usuarioService.GetByEmailAsync(model.Email);
+        if (usuario != null)
+        {
+            var codigo = await _tokenService.GenerarCodigoRecuperacionAsync(usuario.Id);
+            try
+            {
+                await _emailService.EnviarCodigoRecuperacionAsync(usuario.Mail, usuario.NombreCompleto, codigo);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "No se pudo enviar el codigo de recuperacion a {Mail}", usuario.Mail);
+            }
+
+            if (_env.IsDevelopment()) TempData["RecuperacionCodigoDev"] = codigo;
+        }
+
+        // La respuesta es siempre la misma exista o no el mail: si cambiara,
+        // serviria para averiguar que cuentas estan registradas.
+        TempData["RecuperacionAviso"] = "Si el email está registrado, te enviamos un código para restablecer la contraseña.";
+        return RedirectToAction(nameof(RestablecerContrasena), new { email = model.Email });
+    }
+
+    [HttpGet]
+    public IActionResult RestablecerContrasena(string? email = null) =>
+        View(new RestablecerContrasenaViewModel { Email = email ?? string.Empty });
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RestablecerContrasena(RestablecerContrasenaViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var usuario = await _usuarioService.GetByEmailAsync(model.Email);
+        // Codigo invalido y mail inexistente dan el mismo error, por lo mismo de arriba.
+        if (usuario == null || !await _tokenService.ConsumirCodigoRecuperacionAsync(usuario.Id, model.Codigo))
+        {
+            ModelState.AddModelError(string.Empty, "El código no es válido o ya venció.");
+            return View(model);
+        }
+
+        var (exito, motivo) = await _usuarioService.CambiarContrasenaAsync(usuario.Id, model.Contrasena);
+        if (!exito)
+        {
+            ModelState.AddModelError(string.Empty, motivo ?? "No se pudo cambiar la contraseña.");
+            return View(model);
+        }
+
+        await _auditoriaService.RegistrarAsync(usuario.Id, "Restablecer", "Usuario", "Contraseña restablecida por código");
+        TempData["LoginAviso"] = "Listo, ya podés entrar con tu contraseña nueva.";
+        return RedirectToAction(nameof(Login));
+    }
+
     public IActionResult AccessDenied() => View();
 
     [HttpPost]

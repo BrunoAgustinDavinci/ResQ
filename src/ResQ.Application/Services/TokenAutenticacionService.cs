@@ -12,9 +12,11 @@ public class TokenAutenticacionService : ITokenAutenticacionService
 
     private const string TipoMfa = "MFA";
     private const string TipoVerificacion = "Verificacion";
+    private const string TipoRecuperacion = "Recuperacion";
 
     private static readonly TimeSpan VigenciaMfa = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan VigenciaVerificacion = TimeSpan.FromHours(24);
+    private static readonly TimeSpan VigenciaRecuperacion = TimeSpan.FromHours(1);
 
     public TokenAutenticacionService(ResQDbContext context)
     {
@@ -26,6 +28,12 @@ public class TokenAutenticacionService : ITokenAutenticacionService
 
     public Task<string> GenerarCodigoVerificacionAsync(int usuarioId) =>
         GenerarAsync(usuarioId, TipoVerificacion, VigenciaVerificacion);
+
+    public Task<string> GenerarCodigoRecuperacionAsync(int usuarioId) =>
+        GenerarAsync(usuarioId, TipoRecuperacion, VigenciaRecuperacion);
+
+    public Task<bool> ConsumirCodigoRecuperacionAsync(int usuarioId, string codigo) =>
+        ConsumirAsync(usuarioId, codigo, TipoRecuperacion);
 
     public Task<bool> ConsumirCodigoMfaAsync(int usuarioId, string codigo) =>
         ConsumirAsync(usuarioId, codigo, TipoMfa);

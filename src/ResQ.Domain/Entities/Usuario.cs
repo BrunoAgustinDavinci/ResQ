@@ -15,6 +15,12 @@ public class Usuario : BaseEntity
     /// <summary>Ruta relativa dentro de wwwroot; null si no cargo foto.</summary>
     public string? FotoPerfil { get; set; }
 
+    /// <summary>Contraseñas erradas seguidas. Vuelve a cero al entrar bien.</summary>
+    public int IntentosFallidos { get; set; }
+
+    /// <summary>Hasta cuando esta bloqueada la cuenta; null si no lo esta.</summary>
+    public DateTime? BloqueadoHasta { get; set; }
+
     // Navegación
     public virtual Rol? Rol { get; set; }
     public virtual ICollection<Formulario> FormulariosResponsable { get; set; } = new List<Formulario>();

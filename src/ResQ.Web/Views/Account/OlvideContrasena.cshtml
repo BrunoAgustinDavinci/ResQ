@@ -1,0 +1,29 @@
+@model OlvideContrasenaViewModel
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Olvidé mi contraseña";
+}
+
+<h5 class="mb-1 font-manrope">Olvidé mi contraseña</h5>
+<p class="text-muted mb-4" style="font-size: 0.875rem;">
+    Te enviamos un código por correo para poder elegir una contraseña nueva.
+</p>
+
+<form asp-action="OlvideContrasena" method="post">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger py-2" style="font-size: 0.875rem;"></div>
+    }
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label fw-semibold small"></label>
+        <input asp-for="Email" type="email" class="form-control" placeholder="nombre@resq.org" autocomplete="email" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-login w-100">Enviarme el código</button>
+
+    <div class="text-center mt-3">
+        <a asp-action="Login" class="text-decoration-none small">← Volver al inicio de sesión</a>
+    </div>
+</form>

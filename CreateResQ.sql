@@ -110,6 +110,9 @@ BEGIN
         [IdRol] [int] NOT NULL,
         [EmailVerificado] [bit] NOT NULL DEFAULT 0,
         [FotoPerfil] [nvarchar](255) NULL,
+        -- SEG-01: contraseñas erradas seguidas y hasta cuando queda bloqueada la cuenta.
+        [IntentosFallidos] [int] NOT NULL DEFAULT 0,
+        [BloqueadoHasta] [datetime] NULL,
         CONSTRAINT [PK_Usuario] PRIMARY KEY CLUSTERED ([Id] ASC),
         CONSTRAINT [FK_Usuario_Rol] FOREIGN KEY([IdRol]) 
             REFERENCES [dbo].[Rol] ([Id])

@@ -17,6 +17,15 @@ public interface IUsuarioService
     Task UpdateAsync(UsuarioDto usuarioDto);
     Task<(bool Exito, string? Motivo)> DeleteAsync(int id);
     Task<bool> ValidateCredentialsAsync(string email, string password);
+
+    /// <summary>SEG-01: si la cuenta esta bloqueada por intentos fallidos y hasta cuando.</summary>
+    Task<(bool Bloqueada, DateTime? Hasta)> EstadoBloqueoAsync(string email);
+
+    Task RegistrarIntentoFallidoAsync(string email);
+    Task ReiniciarIntentosAsync(string email);
+
+    /// <summary>Guarda la contraseña hasheada y destraba la cuenta.</summary>
+    Task<(bool Exito, string? Motivo)> CambiarContrasenaAsync(int usuarioId, string nueva);
     Task MarcarEmailVerificadoAsync(int id);
 
     /// <summary>
