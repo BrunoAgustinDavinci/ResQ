@@ -92,3 +92,6 @@ yarn-error.log
 
 # Clave de encriptacion local: NUNCA se versiona
 appsettings.Local.json
+
+# Adjuntos de los casos: datos sensibles, nunca al repositorio
+src/ResQ.Web/App_Data/

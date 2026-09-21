@@ -237,6 +237,23 @@ public class HomeController : Controller
         }
     }
 
+    /// <summary>
+    /// Entrega un adjunto. El controller tiene [Authorize], asi que sin sesion
+    /// no hay archivo: por eso los adjuntos ya no viven en wwwroot.
+    /// </summary>
+    public async Task<IActionResult> DescargarAdjunto(int id)
+    {
+        var archivo = await _adjuntoService.ObtenerArchivoAsync(id);
+        if (archivo is null) return NotFound();
+
+        var proveedor = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+        if (!proveedor.TryGetContentType(archivo.Value.Nombre, out var tipo)) tipo = "application/octet-stream";
+
+        // Sin fileDownloadName el navegador abre PDF e imagenes en la pestaña en
+        // vez de descargarlos, que es lo comodo para revisar un caso.
+        return PhysicalFile(archivo.Value.RutaFisica, tipo);
+    }
+
     [HttpPost]
     public async Task<IActionResult> EliminarAdjunto([FromBody] int adjuntoId)
     {

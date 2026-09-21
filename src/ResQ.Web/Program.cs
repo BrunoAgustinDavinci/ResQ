@@ -52,9 +52,12 @@ builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
 // AdjuntoService necesita la ruta fisica donde guardar los archivos. Se resuelve
 // aca (la capa Web es la que conoce el hosting) y se le pasa como string, para
 // que la capa Application no dependa de IWebHostEnvironment.
+// Va en App_Data y NO en wwwroot: todo lo de wwwroot se sirve sin pedir sesion,
+// y los adjuntos de un caso no pueden quedar abiertos a quien tenga el link.
+// Se entregan por HomeController.DescargarAdjunto, que exige estar logueado.
 builder.Services.AddScoped<IAdjuntoService>(sp => new AdjuntoService(
     sp.GetRequiredService<ResQDbContext>(),
-    sp.GetRequiredService<IWebHostEnvironment>().WebRootPath));
+    Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "App_Data")));
 
 // Servicio de encriptación AES-256.
 // La clave nunca se guarda en appsettings.json porque ese archivo esta versionado.

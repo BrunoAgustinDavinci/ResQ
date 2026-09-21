@@ -77,7 +77,11 @@ public class AdjuntoService : IAdjuntoService
         var carpeta = Path.Combine(_rutaBase, CarpetaUploads, formularioId.ToString());
         Directory.CreateDirectory(carpeta);
 
-        var rutaFisica = Path.Combine(carpeta, nombreSeguro);
+        // En disco va con un nombre unico; el nombre original queda solo para
+        // mostrar. Antes dos archivos con el mismo nombre se pisaban en disco
+        // pero dejaban dos filas, y borrar una borraba el archivo de la otra.
+        var nombreEnDisco = $"{Guid.NewGuid():N}{extension}";
+        var rutaFisica = Path.Combine(carpeta, nombreEnDisco);
 
         using (var destino = new FileStream(rutaFisica, FileMode.Create))
             await contenido.CopyToAsync(destino);
@@ -86,11 +90,22 @@ public class AdjuntoService : IAdjuntoService
         {
             IdFormulario = formularioId,
             Nombre = nombreSeguro,
-            Ruta = $"/{CarpetaUploads}/{formularioId}/{nombreSeguro}"
+            Ruta = $"/{CarpetaUploads}/{formularioId}/{nombreEnDisco}"
         });
         await _context.SaveChangesAsync();
 
         return new ResultadoOperacionDto { Exito = true, IdFormulario = formularioId, Descripcion = nombreSeguro };
+    }
+
+    public async Task<(string RutaFisica, string Nombre)?> ObtenerArchivoAsync(int adjuntoId)
+    {
+        var adjunto = await _context.Adjunto.FindAsync(adjuntoId);
+        if (adjunto is null) return null;
+
+        var rutaFisica = ResolverRutaFisicaSegura(adjunto.Ruta);
+        if (rutaFisica is null || !File.Exists(rutaFisica)) return null;
+
+        return (rutaFisica, adjunto.Nombre);
     }
 
     public async Task<ResultadoOperacionDto> EliminarAsync(int adjuntoId)
