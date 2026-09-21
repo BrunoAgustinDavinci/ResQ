@@ -1,0 +1,489 @@
+@model AdministracionViewModel
+@{
+    ViewData["Title"] = "ABM del sistema";
+    var solapas = new (string Clave, string Titulo, int Cantidad)[]
+    {
+        ("usuarias", "Trabajadoras sociales", Model.Usuarias.Count),
+        ("entidades", "Entidades", Model.Entidades.Count),
+        ("estados", "Estados", Model.Estados.Count),
+        ("prioridades", "Prioridades", Model.Prioridades.Count),
+        ("grupos", "Grupos", Model.Grupos.Count),
+        ("criterios", "Criterios", Model.Criterios.Count),
+        ("roles", "Roles", Model.Roles.Count)
+    };
+    var coloresBootstrap = new[] { "primary", "secondary", "success", "danger", "warning", "info", "dark" };
+}
+
+<div class="container-fluid p-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        @foreach (var solapa in solapas)
+        {
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(Model.Tab == solapa.Clave ? "active" : "")" type="button" role="tab"
+                        data-bs-toggle="tab" data-bs-target="#tab-@solapa.Clave">
+                    @solapa.Titulo
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@solapa.Cantidad</span>
+                </button>
+            </li>
+        }
+    </ul>
+
+    <div class="tab-content">
+        <!-- ============================ TRABAJADORAS SOCIALES ============================ -->
+        <div class="tab-pane fade @(Model.Tab == "usuarias" ? "show active" : "")" id="tab-usuarias" role="tabpanel">
+            <div class="d-flex justify-content-end mb-2">
+                <a asp-controller="Usuario" asp-action="Create" class="btn btn-primary btn-sm d-flex align-items-center gap-2">
+                    <span class="material-symbols-outlined fs-6" aria-hidden="true">person_add</span> Nueva usuaria
+                </a>
+            </div>
+            <div class="bg-white rounded-4 shadow-sm border table-responsive">
+                <table class="table table-hover mb-0 text-nowrap">
+                    <thead class="table-light">
+                        <tr><th class="ps-4">Nombre</th><th>Email</th><th>Rol</th><th>Verificada</th><th class="text-end pe-4">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model.Usuarias)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-semibold">@u.NombreCompleto</td>
+                                <td class="text-muted">@u.Mail</td>
+                                <td><span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">@u.NombreRol</span></td>
+                                <td>@(u.EmailVerificado ? "Sí" : "No")</td>
+                                <td class="text-end pe-4">
+                                    <a asp-controller="Usuario" asp-action="Edit" asp-route-id="@u.Id"
+                                       class="btn btn-sm btn-outline-secondary" aria-label="Editar a @u.NombreCompleto" title="Editar">
+                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small mt-2">El alta, la edición y la baja de usuarias se hacen en su pantalla, que además maneja la verificación por mail.</p>
+        </div>
+
+        <!-- ============================ ENTIDADES ============================ -->
+        <div class="tab-pane fade @(Model.Tab == "entidades" ? "show active" : "")" id="tab-entidades" role="tabpanel">
+            <div class="d-flex justify-content-end mb-2">
+                <a asp-controller="Configuraciones" asp-action="Create" class="btn btn-primary btn-sm d-flex align-items-center gap-2">
+                    <span class="material-symbols-outlined fs-6" aria-hidden="true">add</span> Nueva entidad
+                </a>
+            </div>
+            <div class="bg-white rounded-4 shadow-sm border table-responsive">
+                <table class="table table-hover mb-0 text-nowrap">
+                    <thead class="table-light">
+                        <tr><th class="ps-4">Nombre</th><th>Dirección</th><th>Teléfono</th><th>Email</th><th class="text-end pe-4">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Entidades)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-semibold">@e.Nombre</td>
+                                <td class="text-muted">@(e.Direccion ?? "—")</td>
+                                <td class="text-muted">@(e.Telefono ?? "—")</td>
+                                <td class="text-muted">@(e.Mail ?? "—")</td>
+                                <td class="text-end pe-4">
+                                    <a asp-controller="Configuraciones" asp-action="Edit" asp-route-id="@e.Id"
+                                       class="btn btn-sm btn-outline-secondary" aria-label="Editar @e.Nombre" title="Editar">
+                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ============================ ESTADOS ============================ -->
+        <div class="tab-pane fade @(Model.Tab == "estados" ? "show active" : "")" id="tab-estados" role="tabpanel">
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="abrirEstado()">Nuevo estado</button>
+            </div>
+            <div class="bg-white rounded-4 shadow-sm border table-responsive">
+                <table class="table table-hover mb-0 text-nowrap">
+                    <thead class="table-light">
+                        <tr><th class="ps-4">Orden</th><th>Nombre</th><th>Color</th><th>Marcas</th><th>Casos</th><th class="text-end pe-4">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Estados)
+                        {
+                            <tr>
+                                <td class="ps-4">@e.Orden</td>
+                                <td class="fw-semibold">
+                                    <span class="d-inline-block rounded-circle me-2" style="width:10px;height:10px;background:@e.ColorHex;"></span>
+                                    @e.Nombre
+                                </td>
+                                <td><span class="badge bg-@(e.ColorBootstrap)-subtle text-@(e.ColorBootstrap)-emphasis">@e.ColorBootstrap</span></td>
+                                <td class="small text-muted">
+                                    @(e.EsInicial ? "inicial" : "")@(e.EsInicial && e.EsFinal ? " · " : "")@(e.EsFinal ? "final" : "")
+                                </td>
+                                <td>@e.CasosAsociados</td>
+                                <td class="text-end pe-4">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
+                                            onclick="abrirEstado(@Html.Raw(Json.Serialize(e)))">
+                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
+                                    </button>
+                                    <form asp-action="EliminarEstado" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar el estado @e.Nombre?')">
+                                        <input type="hidden" name="id" value="@e.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small mt-2">El orden define las columnas del tablero. Tiene que haber siempre un estado inicial.</p>
+        </div>
+
+        <!-- ============================ PRIORIDADES ============================ -->
+        <div class="tab-pane fade @(Model.Tab == "prioridades" ? "show active" : "")" id="tab-prioridades" role="tabpanel">
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="abrirPrioridad()">Nueva prioridad</button>
+            </div>
+            <div class="bg-white rounded-4 shadow-sm border table-responsive">
+                <table class="table table-hover mb-0 text-nowrap">
+                    <thead class="table-light">
+                        <tr><th class="ps-4">Orden</th><th>Nombre</th><th>Descripción</th><th>Color</th><th>Crítica</th><th>Casos</th><th class="text-end pe-4">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Prioridades)
+                        {
+                            <tr>
+                                <td class="ps-4">@p.Orden</td>
+                                <td class="fw-semibold">@p.Nombre</td>
+                                <td class="text-muted">@p.Descripcion</td>
+                                <td><span class="badge bg-@(p.ColorBootstrap)-subtle text-@(p.ColorBootstrap)-emphasis">@p.ColorBootstrap</span></td>
+                                <td>@(p.EsCritica ? "Sí" : "No")</td>
+                                <td>@p.CasosAsociados</td>
+                                <td class="text-end pe-4">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
+                                            onclick="abrirPrioridad(@Html.Raw(Json.Serialize(p)))">
+                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
+                                    </button>
+                                    <form asp-action="EliminarPrioridad" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar la prioridad @p.Nombre?')">
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small mt-2">"Crítica" es lo que cuentan los reportes como casos críticos.</p>
+        </div>
+
+        <!-- ============================ GRUPOS ============================ -->
+        <div class="tab-pane fade @(Model.Tab == "grupos" ? "show active" : "")" id="tab-grupos" role="tabpanel">
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="abrirGrupo()">Nuevo grupo</button>
+            </div>
+            <div class="bg-white rounded-4 shadow-sm border table-responsive">
+                <table class="table table-hover mb-0 text-nowrap">
+                    <thead class="table-light">
+                        <tr><th class="ps-4">Nombre</th><th>Criterios</th><th class="text-end pe-4">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var g in Model.Grupos)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-semibold">@g.Nombre</td>
+                                <td>@g.CriteriosAsociados</td>
+                                <td class="text-end pe-4">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
+                                            onclick="abrirGrupo(@Html.Raw(Json.Serialize(g)))">
+                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
+                                    </button>
+                                    <form asp-action="EliminarGrupo" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar el grupo @g.Nombre?')">
+                                        <input type="hidden" name="id" value="@g.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ============================ CRITERIOS ============================ -->
+        <div class="tab-pane fade @(Model.Tab == "criterios" ? "show active" : "")" id="tab-criterios" role="tabpanel">
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="abrirCriterio()">Nuevo criterio</button>
+            </div>
+            <div class="bg-white rounded-4 shadow-sm border table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr><th class="ps-4">Grupo</th><th>Criterio</th><th>Casos</th><th class="text-end pe-4">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Criterios)
+                        {
+                            <tr>
+                                <td class="ps-4 text-muted">@c.NombreGrupo</td>
+                                <td class="fw-semibold">@c.Descripcion</td>
+                                <td>@c.CasosAsociados</td>
+                                <td class="text-end pe-4 text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
+                                            onclick="abrirCriterio(@Html.Raw(Json.Serialize(c)))">
+                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
+                                    </button>
+                                    <form asp-action="EliminarCriterio" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar este criterio?')">
+                                        <input type="hidden" name="id" value="@c.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ============================ ROLES ============================ -->
+        <div class="tab-pane fade @(Model.Tab == "roles" ? "show active" : "")" id="tab-roles" role="tabpanel">
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="abrirRol()">Nuevo rol</button>
+            </div>
+            <div class="bg-white rounded-4 shadow-sm border table-responsive">
+                <table class="table table-hover mb-0 text-nowrap">
+                    <thead class="table-light">
+                        <tr><th class="ps-4">Nombre</th><th>Usuarios</th><th class="text-end pe-4">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Roles)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-semibold">@r.Nombre</td>
+                                <td>@r.UsuariosAsociados</td>
+                                <td class="text-end pe-4">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
+                                            onclick="abrirRol(@Html.Raw(Json.Serialize(r)))">
+                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
+                                    </button>
+                                    <form asp-action="EliminarRol" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar el rol @r.Nombre?')">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small mt-2">
+                Ojo: los permisos están atados a los nombres Administrador, Supervisor y Operador.
+                Un rol nuevo se puede asignar, pero todavía no habilita pantallas por sí solo.
+            </p>
+        </div>
+    </div>
+</div>
+
+@* ---------------------------- Formularios en modal ---------------------------- *@
+<div class="modal fade" id="modalEstado" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="GuardarEstado" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Estado</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Nombre</label>
+                    <input name="Nombre" class="form-control" required maxlength="50" />
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Orden</label>
+                        <input name="Orden" type="number" class="form-control" min="0" max="99" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Color del tablero</label>
+                        <input name="ColorHex" type="color" class="form-control form-control-color w-100" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Color de los badges</label>
+                        <select name="ColorBootstrap" class="form-select">
+                            @foreach (var color in coloresBootstrap)
+                            {
+                                <option value="@color">@color</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" name="EsInicial" value="true" id="estadoInicial" />
+                    <label class="form-check-label small" for="estadoInicial">Es el estado con el que nace un caso</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="EsFinal" value="true" id="estadoFinal" />
+                    <label class="form-check-label small" for="estadoFinal">Da el caso por cerrado</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalPrioridad" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="GuardarPrioridad" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Prioridad</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Nombre</label>
+                    <input name="Nombre" class="form-control" required maxlength="50" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Descripción</label>
+                    <input name="Descripcion" class="form-control" maxlength="255" />
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Orden</label>
+                        <input name="Orden" type="number" class="form-control" min="0" max="99" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Color</label>
+                        <select name="ColorBootstrap" class="form-select">
+                            @foreach (var color in coloresBootstrap)
+                            {
+                                <option value="@color">@color</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" name="EsCritica" value="true" id="prioridadCritica" />
+                    <label class="form-check-label small" for="prioridadCritica">Cuenta como caso crítico en los reportes</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalGrupo" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="GuardarGrupo" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Grupo de evaluación</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" />
+                <label class="form-label fw-semibold small">Nombre</label>
+                <input name="Nombre" class="form-control" required maxlength="100" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCriterio" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="GuardarCriterio" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Criterio de evaluación</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Grupo</label>
+                    <select name="IdGrupo" class="form-select" required>
+                        <option value="">Elegí un grupo</option>
+                        @foreach (var g in Model.Grupos)
+                        {
+                            <option value="@g.Id">@g.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <label class="form-label fw-semibold small">Criterio</label>
+                <input name="Descripcion" class="form-control" required maxlength="255" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalRol" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="GuardarRol" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Rol</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" />
+                <label class="form-label fw-semibold small">Nombre</label>
+                <input name="Nombre" class="form-control" required maxlength="50" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Un solo modal por tabla: se completa con los datos de la fila que se
+        // toca, o queda vacio (Id = 0) para un alta.
+        function abrirModal(idModal, datos, valoresPorDefecto) {
+            const modal = document.getElementById(idModal);
+            const form = modal.querySelector('form');
+            form.reset();
+            const valores = { Id: 0, ...valoresPorDefecto, ...(datos || {}) };
+            Object.entries(valores).forEach(([clave, valor]) => {
+                const campo = form.querySelector(`[name="${clave}"]`);
+                if (!campo) return;
+                if (campo.type === 'checkbox') campo.checked = !!valor;
+                else campo.value = valor ?? '';
+            });
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+
+        const abrirEstado = datos => abrirModal('modalEstado', datos, { Orden: 0, ColorHex: '#cbd5e1', ColorBootstrap: 'secondary' });
+        const abrirPrioridad = datos => abrirModal('modalPrioridad', datos, { Orden: 0, ColorBootstrap: 'secondary' });
+        const abrirGrupo = datos => abrirModal('modalGrupo', datos, {});
+        const abrirCriterio = datos => abrirModal('modalCriterio', datos, {});
+        const abrirRol = datos => abrirModal('modalRol', datos, {});
+    </script>
+}

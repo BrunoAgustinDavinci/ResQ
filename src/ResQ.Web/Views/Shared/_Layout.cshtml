@@ -332,20 +332,15 @@
             </a>
             @if (User.IsInRole(RolesSistema.Administrador))
             {
-                <a asp-controller="Usuario" asp-action="Index" title="ABM de trabajadoras sociales" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Usuario" ? "active" : "")">
-                    <span class="material-symbols-outlined">group</span>
-                    <span>ABM TS</span>
+                @* ABM-01: una sola entrada para todos los maestros (usuarias,
+                   entidades, estados, prioridades, grupos, criterios, roles). *@
+                <a asp-controller="Administracion" asp-action="Index" title="ABM del sistema" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() is "Administracion" or "Usuario" or "Configuraciones" ? "active" : "")">
+                    <span class="material-symbols-outlined">tune</span>
+                    <span>ABM</span>
                 </a>
             }
         </nav>
         <div class="px-3 mb-4">
-            @if (User.IsInRole(RolesSistema.Administrador))
-            {
-                <a asp-controller="Configuraciones" asp-action="Index" title="Ajustes: entidades que reportan casos" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Configuraciones" ? "active" : "")">
-                    <span class="material-symbols-outlined">settings</span>
-                    <span>Ajustes</span>
-                </a>
-            }
         </div>
     </aside>
     <main class="main-content">
