@@ -59,6 +59,20 @@ public class EmailService
         await EnviarAsync(destinatario, "Código de verificación — ResQ", cuerpo);
     }
 
+    public async Task EnviarNotificacionAsync(string destinatario, string nombre, string texto)
+    {
+        var cuerpo = $@"
+        <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
+            <h2 style='color:#091426;'>ResQ</h2>
+            <p>Hola <strong>{nombre}</strong>,</p>
+            <p style='font-size:1.05rem;'>{texto}</p>
+            <p style='color:#64748b;font-size:0.875rem;'>Podés desactivar estos avisos por mail desde
+            Mi perfil, en la aplicación.</p>
+        </div>";
+
+        await EnviarAsync(destinatario, "Novedad en ResQ", cuerpo);
+    }
+
     public async Task EnviarCodigoRecuperacionAsync(string destinatario, string nombre, string codigo)
     {
         var cuerpo = $@"

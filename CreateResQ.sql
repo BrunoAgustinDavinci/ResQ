@@ -113,6 +113,9 @@ BEGIN
         -- SEG-01: contraseñas erradas seguidas y hasta cuando queda bloqueada la cuenta.
         [IntentosFallidos] [int] NOT NULL DEFAULT 0,
         [BloqueadoHasta] [datetime] NULL,
+        -- NOT-01: medios de aviso. Al menos uno queda siempre en 1.
+        [NotificarPorMail] [bit] NOT NULL DEFAULT 1,
+        [NotificarEnApp] [bit] NOT NULL DEFAULT 1,
         CONSTRAINT [PK_Usuario] PRIMARY KEY CLUSTERED ([Id] ASC),
         CONSTRAINT [FK_Usuario_Rol] FOREIGN KEY([IdRol]) 
             REFERENCES [dbo].[Rol] ([Id])
@@ -319,6 +322,29 @@ BEGIN
         CONSTRAINT [FK_Turno_Formulario] FOREIGN KEY([IdFormulario])
             REFERENCES [dbo].[Formulario] ([Id]),
         CONSTRAINT [FK_Turno_Usuario] FOREIGN KEY([IdUsuario])
+            REFERENCES [dbo].[Usuario] ([Id])
+    );
+END
+GO
+
+-- Tabla: Notificacion
+-- NOT-01: es a la vez lo que muestra la campanita y la cola de mails pendientes.
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Notificacion]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[Notificacion](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        [IdUsuario] [int] NOT NULL,
+        [IdActor] [int] NULL,
+        [Tipo] [nvarchar](30) NOT NULL,
+        [Texto] [nvarchar](300) NOT NULL,
+        [Link] [nvarchar](255) NULL,
+        [Fecha] [datetime] NOT NULL DEFAULT GETDATE(),
+        [Leida] [bit] NOT NULL DEFAULT 0,
+        [MostrarEnApp] [bit] NOT NULL DEFAULT 1,
+        [RequiereMail] [bit] NOT NULL DEFAULT 0,
+        [MailEnviado] [datetime] NULL,
+        CONSTRAINT [PK_Notificacion] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Notificacion_Usuario] FOREIGN KEY([IdUsuario])
             REFERENCES [dbo].[Usuario] ([Id])
     );
 END

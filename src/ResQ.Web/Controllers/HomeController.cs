@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
+using ResQ.Application.Services;
 using ResQ.Web.Models;
 using System.Diagnostics;
 using System.Security.Claims;
@@ -18,6 +19,7 @@ public class HomeController : Controller
     private readonly IHistorialService _historialService;
     private readonly IComentarioService _comentarioService;
     private readonly ITurnoService _turnoService;
+    private readonly INotificacionService _notificacionService;
 
     public HomeController(
         ILogger<HomeController> logger,
@@ -26,7 +28,8 @@ public class HomeController : Controller
         IAdjuntoService adjuntoService,
         IHistorialService historialService,
         IComentarioService comentarioService,
-        ITurnoService turnoService)
+        ITurnoService turnoService,
+        INotificacionService notificacionService)
     {
         _logger = logger;
         _formularioService = formularioService;
@@ -35,10 +38,22 @@ public class HomeController : Controller
         _historialService = historialService;
         _comentarioService = comentarioService;
         _turnoService = turnoService;
+        _notificacionService = notificacionService;
     }
 
     private int UsuarioActualId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 1;
+
+    private string UsuarioActualNombre => User.Identity?.Name ?? "Alguien";
+
+    /// <summary>
+    /// Avisa al responsable del caso. NotificarAsync ya descarta el aviso cuando
+    /// el responsable es quien hizo la accion.
+    /// </summary>
+    private Task AvisarAlResponsableAsync(int responsableId, int formularioId, string tipo, string texto) =>
+        _notificacionService.NotificarAsync(responsableId, UsuarioActualId, tipo, texto, $"/?searchTerm={formularioId}");
+
+    private static string Caso(int id) => $"#SIT-{id:D3}";
 
     public async Task<IActionResult> Index(string? searchTerm, int? estadoId, int? prioridadId, int? responsableId)
     {
@@ -121,11 +136,22 @@ public class HomeController : Controller
     {
         try
         {
+            var formulario = await _formularioService.GetByIdAsync(request.FormularioId);
+
             await _formularioService.CambiarEstadoAsync(
                 request.FormularioId,
                 request.NuevoEstadoId,
                 UsuarioActualId,
                 "Estado cambiado desde el tablero Kanban");
+
+            if (formulario != null)
+            {
+                var estados = await _catalogoService.GetEstadosAsync();
+                var nuevo = estados.FirstOrDefault(e => e.Id == request.NuevoEstadoId)?.Nombre ?? "otro estado";
+                await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, formulario.Id,
+                    NotificacionService.TipoEstado,
+                    $"{UsuarioActualNombre} pasó el caso {Caso(formulario.Id)} a {nuevo}");
+            }
 
             return Json(new { success = true });
         }
@@ -173,6 +199,11 @@ public class HomeController : Controller
         {
             await _formularioService.AsignarResponsableAsync(
                 request.FormularioId, request.UsuarioId, UsuarioActualId);
+
+            await AvisarAlResponsableAsync(request.UsuarioId, request.FormularioId,
+                NotificacionService.TipoAsignacion,
+                $"{UsuarioActualNombre} te asignó el caso {Caso(request.FormularioId)}");
+
             return Json(new { success = true });
         }
         catch (Exception ex)
@@ -258,11 +289,24 @@ public class HomeController : Controller
             await _formularioService.UpdateAsync(formulario, UsuarioActualId);
 
             if (request.IdEstado != estadoAnterior)
+            {
                 await _formularioService.CambiarEstadoAsync(request.Id, request.IdEstado, UsuarioActualId,
                     "Estado cambiado desde el detalle");
 
+                var estados = await _catalogoService.GetEstadosAsync();
+                var nuevo = estados.FirstOrDefault(e => e.Id == request.IdEstado)?.Nombre ?? "otro estado";
+                await AvisarAlResponsableAsync(request.IdUsuarioResponsable, request.Id,
+                    NotificacionService.TipoEstado,
+                    $"{UsuarioActualNombre} pasó el caso {Caso(request.Id)} a {nuevo}");
+            }
+
             if (request.IdUsuarioResponsable != formulario.IdUsuarioResponsable)
+            {
                 await _formularioService.AsignarResponsableAsync(request.Id, request.IdUsuarioResponsable, UsuarioActualId);
+                await AvisarAlResponsableAsync(request.IdUsuarioResponsable, request.Id,
+                    NotificacionService.TipoAsignacion,
+                    $"{UsuarioActualNombre} te asignó el caso {Caso(request.Id)}");
+            }
 
             return Json(new { success = true });
         }
@@ -301,7 +345,15 @@ public class HomeController : Controller
         var resultado = await _comentarioService.PublicarAsync(request.FormularioId, UsuarioActualId, request.Texto ?? "");
         // Solo la constancia: el texto no se copia al historial porque puede tener datos sensibles.
         if (resultado.Exito)
+        {
             await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario publicado");
+
+            var formulario = await _formularioService.GetByIdAsync(resultado.IdFormulario);
+            if (formulario != null)
+                await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, formulario.Id,
+                    NotificacionService.TipoComentario,
+                    $"{UsuarioActualNombre} comentó en el caso {Caso(formulario.Id)}");
+        }
         return Json(new { success = resultado.Exito, message = resultado.Motivo });
     }
 

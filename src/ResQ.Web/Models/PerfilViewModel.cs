@@ -20,6 +20,12 @@ public class PerfilViewModel
     [Display(Name = "Email")]
     public string Mail { get; set; } = string.Empty;
 
+    [Display(Name = "Avisos por mail")]
+    public bool NotificarPorMail { get; set; } = true;
+
+    [Display(Name = "Avisos en la aplicación")]
+    public bool NotificarEnApp { get; set; } = true;
+
     [Display(Name = "Foto de perfil")]
     public IFormFile? Foto { get; set; }
 

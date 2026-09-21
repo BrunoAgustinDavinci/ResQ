@@ -21,6 +21,10 @@ public class Usuario : BaseEntity
     /// <summary>Hasta cuando esta bloqueada la cuenta; null si no lo esta.</summary>
     public DateTime? BloqueadoHasta { get; set; }
 
+    // NOT-01: al menos una de las dos queda siempre activa.
+    public bool NotificarPorMail { get; set; } = true;
+    public bool NotificarEnApp { get; set; } = true;
+
     // Navegación
     public virtual Rol? Rol { get; set; }
     public virtual ICollection<Formulario> FormulariosResponsable { get; set; } = new List<Formulario>();

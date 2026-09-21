@@ -41,6 +41,11 @@ builder.Services.AddScoped<IHistorialService, HistorialService>();
 builder.Services.AddScoped<IComentarioService, ComentarioService>();
 builder.Services.AddScoped<IAdministracionService, AdministracionService>();
 builder.Services.AddScoped<ITurnoService, TurnoService>();
+builder.Services.AddScoped<INotificacionService, NotificacionService>();
+
+// NOT-01: manda los mails pendientes y arma los recordatorios de turnos aunque
+// nadie tenga la aplicacion abierta.
+builder.Services.AddHostedService<ResQ.Web.Servicios.AvisosEnSegundoPlano>();
 builder.Services.AddScoped<ITokenAutenticacionService, TokenAutenticacionService>();
 builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
 

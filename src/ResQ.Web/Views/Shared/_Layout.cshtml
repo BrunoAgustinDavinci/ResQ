@@ -362,6 +362,24 @@
                     <input name="searchTerm" placeholder="Buscar por ID o nombre..." type="search"
                            aria-label="Buscar situación por ID o nombre del menor" value="@Context.Request.Query["searchTerm"]" />
                 </form>
+                @* NOT-01: la campanita consulta cada minuto; no hay conexion permanente. *@
+                <div class="dropdown">
+                    <button class="btn btn-link text-muted p-1 position-relative" type="button"
+                            data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
+                            aria-label="Notificaciones" title="Notificaciones" onclick="resqCargarNotificaciones()">
+                        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+                        <span id="contadorNotificaciones" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" hidden>0</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="min-width: 320px; max-height: 420px; overflow-y: auto;">
+                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+                            <span class="dropdown-header p-0">Notificaciones</span>
+                            <button type="button" class="btn btn-link btn-sm p-0" onclick="resqMarcarTodasLeidas()">Marcar todas leídas</button>
+                        </li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li><div id="listaNotificaciones" class="px-3 py-2 text-muted small">Cargando...</div></li>
+                    </ul>
+                </div>
+
                 <div class="dropdown">
                     <button class="btn p-0 border-0 bg-transparent rounded-circle" type="button"
                             data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
@@ -443,6 +461,65 @@
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
         });
+
+        // ---------------------------------------------------------------
+        // Notificaciones (NOT-01)
+        // ---------------------------------------------------------------
+        function resqPintarNotificaciones(datos) {
+            const contador = document.getElementById('contadorNotificaciones');
+            contador.textContent = datos.cantidad;
+            contador.hidden = datos.cantidad === 0;
+
+            const lista = document.getElementById('listaNotificaciones');
+            lista.innerHTML = '';
+            if (!datos.items.length) {
+                lista.className = 'px-3 py-2 text-muted small';
+                lista.textContent = 'No tenés notificaciones.';
+                return;
+            }
+
+            lista.className = '';
+            datos.items.forEach(item => {
+                const fila = document.createElement('a');
+                fila.className = 'dropdown-item d-block py-2 ' + (item.leida ? 'text-muted' : 'fw-semibold');
+                fila.href = item.link || '#';
+                fila.style.whiteSpace = 'normal';
+                fila.onclick = () => resqMarcarLeida(item.id);
+                const texto = document.createElement('div');
+                texto.className = 'small';
+                texto.textContent = item.texto;
+                const fecha = document.createElement('div');
+                fecha.className = 'text-muted';
+                fecha.style.fontSize = '0.75rem';
+                fecha.textContent = item.fecha;
+                fila.append(texto, fecha);
+                lista.appendChild(fila);
+            });
+        }
+
+        function resqCargarNotificaciones() {
+            fetch('/Notificacion/Resumen')
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(resqPintarNotificaciones)
+                .catch(() => { });
+        }
+
+        function resqMarcarLeida(id) {
+            fetch('/Notificacion/MarcarLeida', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(id)
+            }).catch(() => { });
+        }
+
+        function resqMarcarTodasLeidas() {
+            fetch('/Notificacion/MarcarTodasLeidas', { method: 'POST' })
+                .then(() => resqCargarNotificaciones())
+                .catch(() => { });
+        }
+
+        if (document.getElementById('contadorNotificaciones')) {
+            resqCargarNotificaciones();
+            setInterval(resqCargarNotificaciones, 60000);
+        }
 
         function resqAlternarSidebar() {
             const colapsado = document.documentElement.classList.toggle('sidebar-colapsado');

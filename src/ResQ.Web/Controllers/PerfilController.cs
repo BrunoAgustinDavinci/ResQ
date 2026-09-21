@@ -19,17 +19,20 @@ public class PerfilController : Controller
 
     private readonly IUsuarioService _usuarioService;
     private readonly IAuditoriaService _auditoriaService;
+    private readonly INotificacionService _notificacionService;
     private readonly IWebHostEnvironment _entorno;
     private readonly ILogger<PerfilController> _logger;
 
     public PerfilController(
         IUsuarioService usuarioService,
         IAuditoriaService auditoriaService,
+        INotificacionService notificacionService,
         IWebHostEnvironment entorno,
         ILogger<PerfilController> logger)
     {
         _usuarioService = usuarioService;
         _auditoriaService = auditoriaService;
+        _notificacionService = notificacionService;
         _entorno = entorno;
         _logger = logger;
     }
@@ -42,8 +45,12 @@ public class PerfilController : Controller
         var usuario = await _usuarioService.GetByIdAsync(UsuarioActualId);
         if (usuario == null) return NotFound();
 
+        var preferencias = await _notificacionService.GetPreferenciasAsync(UsuarioActualId);
+
         return View(new PerfilViewModel
         {
+            NotificarPorMail = preferencias.PorMail,
+            NotificarEnApp = preferencias.EnApp,
             Nombre = usuario.Nombre,
             Apellido = usuario.Apellido,
             Mail = usuario.Mail,
@@ -98,6 +105,21 @@ public class PerfilController : Controller
                 ModelState.AddModelError(nameof(model.Foto), "No se pudo guardar la imagen.");
                 return View(model);
             }
+        }
+
+        // NOT-01: apagar los dos medios de aviso no esta permitido; se valida antes
+        // de tocar el perfil para no guardar a medias.
+        var preferencias = await _notificacionService.GuardarPreferenciasAsync(UsuarioActualId,
+            new ResQ.Application.DTOs.PreferenciasNotificacionDto
+            {
+                PorMail = model.NotificarPorMail,
+                EnApp = model.NotificarEnApp
+            });
+
+        if (!preferencias.Exito)
+        {
+            ModelState.AddModelError(string.Empty, preferencias.Motivo!);
+            return View(model);
         }
 
         var (exito, motivo) = await _usuarioService.ActualizarPerfilAsync(
