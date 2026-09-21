@@ -76,6 +76,7 @@ BEGIN
         [Direccion] [nvarchar](100) NULL,
         [Telefono] [nvarchar](20) NULL,
         [Mail] [nvarchar](100) NULL,
+        [SitioWeb] [nvarchar](255) NULL,
         [EsGenerica] [bit] NOT NULL,
         CONSTRAINT [PK_Entidad] PRIMARY KEY CLUSTERED ([Id] ASC)
     );

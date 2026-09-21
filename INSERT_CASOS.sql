@@ -143,50 +143,6 @@ INSERT INTO Formulario (
 SET IDENTITY_INSERT Formulario OFF;
 
 -- =============================================
--- NIVEL 3: Relaciones FormularioCriterio
--- =============================================
-
--- Caso 1: Sofía Gómez
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(1, 1),  -- Negligencia en cuidado básico
-(1, 9);  -- Ausentismo escolar
-
--- Caso 2: Mateo Fernández  
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(2, 17), -- Desnutrición
-(2, 28); -- Situación de calle
-
--- Caso 3: Valentina Morales
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(3, 2),  -- Violencia doméstica
-(3, 12); -- Problemas de conducta
-
--- Caso 4: Lucas Ramírez
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(4, 2),  -- Violencia doméstica
-(4, 8);  -- Antecedentes de intervención
-
--- Caso 5: Camila Torres
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(5, 18), -- Ausencia de controles médicos
-(5, 19); -- Falta de vacunación
-
--- Caso 6: Thiago Benítez
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(6, 33), -- Menor en situación de calle
-(6, 29); -- Exposición a violencia barrial
-
--- Caso 7: Abril Castillo
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(7, 8),  -- Antecedentes de intervención
-(7, 11); -- Dificultades de aprendizaje
-
--- Caso 8: Nicolás Vargas (caso cerrado)
-INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES 
-(8, 3),  -- Familia monoparental
-(8, 26); -- Aislamiento social
-
--- =============================================
 -- Historial de algunos casos
 -- =============================================
 
@@ -529,120 +485,126 @@ INSERT INTO Formulario (
 
 SET IDENTITY_INSERT Formulario OFF;
 
--- Criterios de cada caso nuevo
+-- Criterios de cada caso (ids segun los grupos de INSERT_RESQ.sql)
 INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES
-(9, 35),
-(9, 17),
-(9, 36),
-(9, 26),
-(10, 17),
-(10, 32),
-(11, 5),
+(1, 22),
+(1, 48),
+(2, 5),
+(2, 55),
+(3, 31),
+(3, 30),
+(4, 40),
+(4, 30),
+(5, 15),
+(5, 8),
+(6, 55),
+(6, 54),
+(7, 42),
+(7, 23),
+(8, 59),
+(8, 26),
+(9, 37),
+(9, 30),
+(9, 22),
+(10, 3),
+(10, 54),
+(10, 22),
+(10, 33),
+(11, 13),
 (11, 18),
-(11, 32),
-(12, 18),
-(12, 23),
-(12, 10),
-(12, 1),
-(13, 33),
-(13, 27),
-(13, 25),
-(14, 20),
-(14, 29),
-(14, 21),
-(14, 8),
-(15, 12),
-(15, 3),
+(12, 24),
+(12, 13),
+(12, 60),
+(13, 23),
+(13, 53),
+(13, 57),
+(13, 14),
+(14, 42),
+(14, 37),
+(15, 9),
 (15, 35),
-(15, 4),
-(16, 27),
-(16, 6),
-(16, 25),
-(16, 20),
-(17, 7),
-(17, 14),
-(17, 15),
-(18, 18),
-(18, 36),
-(18, 37),
-(18, 14),
-(19, 38),
-(19, 5),
-(19, 19),
-(20, 36),
-(20, 37),
-(20, 23),
-(20, 21),
-(21, 28),
-(21, 2),
-(22, 40),
-(22, 8),
-(23, 15),
-(23, 9),
-(23, 12),
-(24, 6),
-(24, 12),
-(24, 36),
-(24, 3),
-(25, 26),
+(15, 39),
+(16, 7),
+(16, 49),
+(17, 2),
+(17, 18),
+(17, 36),
+(18, 5),
+(18, 7),
+(18, 34),
+(19, 41),
+(19, 33),
+(20, 40),
+(20, 25),
+(20, 39),
+(20, 9),
+(21, 22),
+(21, 27),
+(21, 38),
+(22, 11),
+(22, 12),
+(22, 27),
+(23, 47),
+(23, 36),
+(23, 31),
+(24, 39),
+(24, 64),
+(25, 53),
+(25, 49),
 (25, 24),
-(26, 32),
+(25, 2),
 (26, 1),
-(27, 38),
-(27, 20),
+(26, 58),
+(26, 34),
+(27, 23),
 (27, 37),
-(27, 3),
+(27, 46),
+(28, 36),
+(28, 35),
+(28, 20),
 (28, 19),
-(28, 23),
-(28, 9),
-(28, 25),
-(29, 1),
-(29, 24),
-(29, 5),
+(29, 4),
+(29, 51),
 (29, 20),
-(30, 36),
-(30, 34),
-(31, 36),
-(31, 22),
-(31, 21),
-(31, 32),
-(32, 9),
-(32, 28),
-(32, 18),
-(32, 22),
+(29, 38),
+(30, 6),
+(30, 52),
+(31, 42),
+(31, 2),
+(32, 64),
+(32, 30),
+(32, 25),
+(33, 64),
 (33, 30),
-(33, 26),
-(33, 2),
-(33, 36),
-(34, 12),
-(34, 1),
-(34, 18),
-(34, 36),
-(35, 2),
-(35, 14),
-(35, 30),
-(36, 37),
-(36, 27),
-(37, 39),
-(37, 31),
-(37, 17),
-(38, 20),
-(38, 14),
-(38, 38),
-(39, 12),
-(39, 5),
-(39, 36),
-(40, 33),
-(40, 14),
-(41, 37),
-(41, 4),
-(42, 32),
-(42, 35),
-(42, 2),
-(42, 20),
-(43, 38),
-(43, 17),
-(43, 22);
+(33, 59),
+(34, 8),
+(34, 40),
+(34, 10),
+(35, 59),
+(35, 65),
+(36, 26),
+(36, 48),
+(36, 50),
+(37, 26),
+(37, 35),
+(38, 19),
+(38, 40),
+(39, 57),
+(39, 9),
+(39, 26),
+(40, 63),
+(40, 17),
+(40, 8),
+(40, 2),
+(41, 15),
+(41, 35),
+(42, 5),
+(42, 60),
+(42, 25),
+(43, 15),
+(43, 8),
+(43, 49),
+(43, 43);
 
 -- Historial de los casos ya tomados
 SET IDENTITY_INSERT Historial ON;

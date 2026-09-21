@@ -330,6 +330,10 @@
                 <span class="material-symbols-outlined">calendar_month</span>
                 <span>Agenda</span>
             </a>
+            <a asp-controller="Entidades" asp-action="Index" title="Entidades" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Entidades" ? "active" : "")">
+                <span class="material-symbols-outlined">apartment</span>
+                <span>Entidades</span>
+            </a>
             <a asp-controller="Formulario" asp-action="Create" title="Formularios" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Formulario" ? "active" : "")">
                 <span class="material-symbols-outlined">description</span>
                 <span>Formularios</span>

@@ -66,7 +66,8 @@ public class ConfiguracionesController : Controller
             Nombre = entidad.Nombre,
             Direccion = entidad.Direccion,
             Telefono = entidad.Telefono,
-            Mail = entidad.Mail
+            Mail = entidad.Mail,
+            SitioWeb = entidad.SitioWeb
         });
     }
 
@@ -102,6 +103,7 @@ public class ConfiguracionesController : Controller
         Nombre = model.Nombre,
         Direccion = model.Direccion,
         Telefono = model.Telefono,
-        Mail = model.Mail
+        Mail = model.Mail,
+        SitioWeb = model.SitioWeb
     };
 }

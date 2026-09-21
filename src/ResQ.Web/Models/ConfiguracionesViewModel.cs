@@ -28,4 +28,9 @@ public class EntidadFormViewModel
     [EmailAddress(ErrorMessage = "Email inválido")]
     [Display(Name = "Email")]
     public string? Mail { get; set; }
+
+    [Url(ErrorMessage = "Tiene que ser una dirección web completa (https://...)")]
+    [StringLength(255)]
+    [Display(Name = "Sitio web")]
+    public string? SitioWeb { get; set; }
 }

@@ -44,6 +44,7 @@ public class EntidadService : IEntidadService
             Direccion = dto.Direccion ?? string.Empty,
             Telefono = dto.Telefono ?? string.Empty,
             Mail = dto.Mail ?? string.Empty,
+            SitioWeb = string.IsNullOrWhiteSpace(dto.SitioWeb) ? null : dto.SitioWeb.Trim(),
             EsGenerica = false
         };
 
@@ -62,6 +63,7 @@ public class EntidadService : IEntidadService
         entidad.Direccion = dto.Direccion ?? string.Empty;
         entidad.Telefono = dto.Telefono ?? string.Empty;
         entidad.Mail = dto.Mail ?? string.Empty;
+        entidad.SitioWeb = string.IsNullOrWhiteSpace(dto.SitioWeb) ? null : dto.SitioWeb.Trim();
 
         await _context.SaveChangesAsync();
         return true;
@@ -93,6 +95,7 @@ public class EntidadService : IEntidadService
         Nombre = e.Nombre,
         Direccion = e.Direccion,
         Telefono = e.Telefono,
-        Mail = e.Mail
+        Mail = e.Mail,
+        SitioWeb = e.SitioWeb
     };
 }

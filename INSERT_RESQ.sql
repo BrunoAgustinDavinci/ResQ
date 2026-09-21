@@ -46,12 +46,12 @@ SET IDENTITY_INSERT Entidad OFF;
 
 -- Grupos de evaluación (para los criterios)
 SET IDENTITY_INSERT Grupo ON;
-INSERT INTO Grupo (Id, Nombre) VALUES 
-(1, 'Vulnerabilidad Familiar'),
-(2, 'Situación Educativa'),
-(3, 'Salud y Desarrollo'),
-(4, 'Contexto Social y Comunitario'),
-(5, 'Factores de Riesgo');
+INSERT INTO Grupo (Id, Nombre) VALUES
+(1, 'Salud'),
+(2, 'Educación'),
+(3, 'Violencias'),
+(4, 'Vulnerabilidad social'),
+(5, 'Discapacidad');
 SET IDENTITY_INSERT Grupo OFF;
 
 -- =============================================
@@ -71,63 +71,89 @@ INSERT INTO Usuario (Id, Nombre, Apellido, Mail, Contraseña, FechaDeIngreso, Id
 (6, 'Admin', 'Admin', 'admin@resq.org', '123', '2025-03-10 08:00:00', 1, 1);
 SET IDENTITY_INSERT Usuario OFF;
 
--- Criterios de evaluación por grupo
+-- Criterios de evaluación por grupo (textos exactos provistos por el DDA)
 SET IDENTITY_INSERT Criterio ON;
 
--- Grupo 1: Vulnerabilidad Familiar
-INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES 
-(1, 1, 'Menor con indicios de negligencia en el cuidado básico'),
-(2, 1, 'Situación de violencia doméstica en el hogar'),
-(3, 1, 'Familia monoparental con dificultades económicas severas'),
-(4, 1, 'Pérdida reciente de figura parental o cuidador principal'),
-(5, 1, 'Hacinamiento crítico en la vivienda'),
-(6, 1, 'Ausencia de adulto responsable en horarios escolares'),
-(7, 1, 'Consumo problemático de sustancias en el núcleo familiar'),
-(8, 1, 'Antecedentes de intervención de servicios de protección');
+-- Grupo 1: Salud
+INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES
+(1, 1, 'Antecedentes familiares de tentativas múltiples o suicidio consumado.'),
+(2, 1, 'Bebé con síndrome de abstinencia neonatal.'),
+(3, 1, 'Conductas autolesivas.'),
+(4, 1, 'Consumo problemático de sustancias.'),
+(5, 1, 'Desnutrición / Malnutrición.'),
+(6, 1, 'Dificultades del desarrollo en las áreas de motricidad, el lenguaje, la constitución subjetiva y lo emocional.'),
+(7, 1, 'Discontinuidad de tratamiento de salud mental.'),
+(8, 1, 'Discontinuidad de tratamiento médico.'),
+(9, 1, 'Embarazada con consumo problemático de sustancias.'),
+(10, 1, 'Embarazo/maternidad adolescente.'),
+(11, 1, 'Enfermedad de un familiar directo (física o psíquica).'),
+(12, 1, 'Familiar/es directos con consumo problemático de sustancias.'),
+(13, 1, 'Ideación suicida.'),
+(14, 1, 'Intento de suicidio.'),
+(15, 1, 'Necesidad de atención/tratamiento médico.'),
+(16, 1, 'Necesidad de atención/tratamiento de salud mental.'),
+(17, 1, 'Paternidad adolescente.'),
+(18, 1, 'Tratamiento/internación en hospital de alta complejidad.'),
+(19, 1, 'Trastornos de la alimentación.'),
+(20, 1, 'Niño/a con conflictos etnoreligiosos.'),
+(21, 1, 'SIN PROBLEMAS DE SALUD.');
 
--- Grupo 2: Situación Educativa
-INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES 
-(9, 2, 'Ausentismo escolar reiterado sin justificación'),
-(10, 2, 'Riesgo de abandono escolar'),
-(11, 2, 'Dificultades de aprendizaje sin seguimiento'),
-(12, 2, 'Problemas de conducta graves en el ámbito escolar'),
-(13, 2, 'Falta de materiales escolares básicos'),
-(14, 2, 'Menor que no asiste a institución educativa'),
-(15, 2, 'Repitencia recurrente'),
-(16, 2, 'Dificultades de integración social en la escuela');
+-- Grupo 2: Educación
+INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES
+(22, 2, 'Gran cantidad de inasistencias.'),
+(23, 2, 'Necesidad de apoyo escolar.'),
+(24, 2, 'Necesidad de capacitación para el trabajo e inclusión digital para la franja de 16-18 años.'),
+(25, 2, 'Necesidad de inserción y/o reinserción en el sistema educativo.'),
+(26, 2, 'Necesidad de realizar actividad cultural o deportiva.'),
+(27, 2, 'Niña/o en edad escolar con alto grado de analfabetismo.'),
+(28, 2, 'Riesgo de deserción escolar.'),
+(29, 2, 'SIN PROBLEMAS EN EDUCACIÓN.');
 
--- Grupo 3: Salud y Desarrollo
-INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES 
-(17, 3, 'Desnutrición o malnutrición evidente'),
-(18, 3, 'Ausencia de controles médicos regulares'),
-(19, 3, 'Falta de vacunación obligatoria'),
-(20, 3, 'Indicadores de maltrato físico'),
-(21, 3, 'Problemas de salud mental sin tratamiento'),
-(22, 3, 'Discapacidad sin certificado ni tratamiento'),
-(23, 3, 'Higiene personal deficiente de forma recurrente'),
-(24, 3, 'Retraso en el desarrollo evolutivo');
+-- Grupo 3: Violencias
+INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES
+(30, 3, 'Ambiente hostil/violento en el hogar.'),
+(31, 3, 'Comportamiento violento'),
+(32, 3, 'Niña/o con manejo de arma blanca.'),
+(33, 3, 'Noviazgo violento.'),
+(34, 3, 'Posible víctima de ASI (Abuso Sexual Infantil) extrafamiliar.'),
+(35, 3, 'Posible víctima de ASI (Abuso Sexual Infantil) intrafamiliar.'),
+(36, 3, 'Posible víctima de ASI por redes sociales (grooming, sexting, exposición pornográfica, etc).'),
+(37, 3, 'Víctima de bullying / ciberacoso.'),
+(38, 3, 'Víctima de discriminación/violencia por identidad de género u orientación sexual.'),
+(39, 3, 'Víctima de maltrato infantil.'),
+(40, 3, 'Violencia de género en el ambiente familiar.'),
+(41, 3, 'Amenaza de violencia extrema en la escuela.'),
+(42, 3, 'Antecedentes de medida de abrigo.'),
+(43, 3, 'Actualmente con medida de abrigo.'),
+(44, 3, 'SIN PROBLEMAS DE VIOLENCIAS.');
 
--- Grupo 4: Contexto Social y Comunitario
-INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES 
-(25, 4, 'Vivienda en zona de alta vulnerabilidad social'),
-(26, 4, 'Aislamiento social de la familia'),
-(27, 4, 'Falta de acceso a servicios básicos (agua, luz, gas)'),
-(28, 4, 'Situación de calle o vivienda precaria'),
-(29, 4, 'Menor expuesto a situaciones de violencia barrial'),
-(30, 4, 'Familia sin red de apoyo familiar o comunitaria'),
-(31, 4, 'Dificultad de acceso a servicios de salud'),
-(32, 4, 'Discriminación por origen, género o identidad');
+-- Grupo 4: Vulnerabilidad social
+INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES
+(45, 4, 'Abandono voluntario del hogar.'),
+(46, 4, 'Adolescente en conflicto con la ley.'),
+(47, 4, 'Adulta/o responsable analfabeta/o.'),
+(48, 4, 'Adulta/o responsable sin registro de las necesidades de sus hijos.'),
+(49, 4, 'Desalojo inminente.'),
+(50, 4, 'Familiar/es directos con prisión domiciliaria/tobillera.'),
+(51, 4, 'Familiar/es directos en situación de conflicto con la ley.'),
+(52, 4, 'Niña/o sin DNI.'),
+(53, 4, 'Niño/a realiza tareas de cuidado de niños o adultos mayores en forma intensiva.'),
+(54, 4, 'Niño/a solo/a en la calle sin supervisión de un adulto/a.'),
+(55, 4, 'Situación de calle.'),
+(56, 4, 'Trabajo infantil-menor de 16 años.'),
+(57, 4, 'Vivienda en condición de hacinamiento crítico (más de 3 personas por cuarto).'),
+(58, 4, 'Vivienda inadecuada (inundable, piso de tierra, sin agua, etc).'),
+(59, 4, 'Grupo familiar expulsivo y/o invalidante de las emociones del nnya.'),
+(60, 4, 'Niño/a fue visto en la calle pidiendo.'),
+(61, 4, 'SIN PROBLEMAS DE VULNERABILIDAD SOCIAL.');
 
--- Grupo 5: Factores de Riesgo
-INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES 
-(33, 5, 'Menor en situación de calle parcial o total'),
-(34, 5, 'Explotación laboral infantil'),
-(35, 5, 'Indicios de abuso sexual'),
-(36, 5, 'Exposición a consumo de sustancias'),
-(37, 5, 'Conductas autolesivas o ideación suicida'),
-(38, 5, 'Vinculación con grupos de riesgo delictivo'),
-(39, 5, 'Embarazo adolescente sin seguimiento'),
-(40, 5, 'Trata de personas o situación de explotación');
+-- Grupo 5: Discapacidad
+INSERT INTO Criterio (Id, IdGrupo, Descripcion) VALUES
+(62, 5, 'Necesidad de CUD (Certificado Único de Discapacidad).'),
+(63, 5, 'Necesidad de proyecto de integración/acompañante.'),
+(64, 5, 'Necesidad de realizar algún deporte actividad física/artística en un entorno inclusivo.'),
+(65, 5, 'Presunción de discapacidad no diagnosticada.'),
+(66, 5, 'SIN PROBLEMAS DE DISCAPACIDAD.');
 
 SET IDENTITY_INSERT Criterio OFF;
 

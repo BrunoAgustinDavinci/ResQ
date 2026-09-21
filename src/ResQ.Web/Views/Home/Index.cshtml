@@ -27,10 +27,10 @@
                     <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
                 }
             </select>
-            <select name="responsableId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;"
-                    aria-label="Asignado a" title="Asignado a">
-                <option value="">Asignado a: todos</option>
-                <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Asignado a: yo</option>
+            <label for="filtroResponsable" class="small text-muted mb-0">Asignado a</label>
+            <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
+                <option value="">Todos</option>
+                <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Yo</option>
                 @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
                 {
                     <option value="@usuario.Id" selected="@(usuario.Id == Model.ResponsableId)">@usuario.NombreCompleto</option>
@@ -60,7 +60,7 @@
                         <span class="badge rounded-pill bg-@columna.Badge-subtle text-@columna.Badge small" data-contador>@columna.Situaciones.Count</span>
                     </div>
                 </div>
-                <div data-estado="@columna.EstadoId">
+                <div data-estado="@columna.EstadoId" data-color="@columna.Color" data-final="@(columna.EsEstadoFinal ? "1" : "0")">
                     @foreach (var situacion in columna.Situaciones)
                     {
                         <div class="kanban-card" data-id="@situacion.Id" onclick="openSituationDetail(@situacion.Id)" draggable="true"
@@ -117,6 +117,17 @@
             });
         }
 
+        // El color y el tachado de la tarjeta dependen de su columna; al moverla
+        // se vuelven a pintar con los de la columna nueva.
+        function pintarTarjetaSegunColumna(tarjeta, columna) {
+            const acento = tarjeta.querySelector('.card-accent');
+            if (acento) acento.style.background = columna.dataset.color;
+            const titulo = tarjeta.querySelector('h6');
+            const esFinal = columna.dataset.final === '1';
+            titulo?.classList.toggle('text-muted', esFinal);
+            titulo?.classList.toggle('text-decoration-line-through', esFinal);
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             const columns = document.querySelectorAll('[data-estado]');
             columns.forEach(column => {
@@ -141,7 +152,10 @@
                             headers: {'Content-Type': 'application/json'},
                             body: JSON.stringify({formularioId: situacionId, nuevoEstadoId: nuevoEstadoId})
                         })
-                        .then(res => { if (!res.success) revertir(res.message || 'No se pudo cambiar el estado del caso.'); })
+                        .then(res => {
+                            if (!res.success) { revertir(res.message || 'No se pudo cambiar el estado del caso.'); return; }
+                            pintarTarjetaSegunColumna(evt.item, evt.to);
+                        })
                         .catch(() => revertir('No se pudo cambiar el estado: revisá la conexión e intentá de nuevo.'));
                     }
                 });
