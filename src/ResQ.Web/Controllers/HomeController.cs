@@ -21,6 +21,7 @@ public class HomeController : Controller
     private readonly ITurnoService _turnoService;
     private readonly INotificacionService _notificacionService;
     private readonly IUsuarioService _usuarioService;
+    private readonly IGrupoFamiliarService _grupoFamiliarService;
 
     public HomeController(
         ILogger<HomeController> logger,
@@ -31,7 +32,8 @@ public class HomeController : Controller
         IComentarioService comentarioService,
         ITurnoService turnoService,
         INotificacionService notificacionService,
-        IUsuarioService usuarioService)
+        IUsuarioService usuarioService,
+        IGrupoFamiliarService grupoFamiliarService)
     {
         _logger = logger;
         _formularioService = formularioService;
@@ -42,6 +44,7 @@ public class HomeController : Controller
         _turnoService = turnoService;
         _notificacionService = notificacionService;
         _usuarioService = usuarioService;
+        _grupoFamiliarService = grupoFamiliarService;
     }
 
     private int UsuarioActualId =>
@@ -213,6 +216,7 @@ public class HomeController : Controller
             ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
             ViewBag.ExtensionesAdjunto = string.Join(",", _adjuntoService.ExtensionesPermitidas);
             ViewBag.AdjuntosDesbloqueados = AdjuntosDesbloqueados;
+            ViewBag.Hermanos = await _grupoFamiliarService.GetHermanosAsync(id);
 
             return PartialView("_SituacionDetalle", formulario);
         }
@@ -395,6 +399,21 @@ public class HomeController : Controller
     }
 
     [HttpPost]
+    public async Task<IActionResult> VincularFamiliar([FromBody] VincularFamiliarRequest request)
+    {
+        var resultado = await _grupoFamiliarService.VincularAsync(
+            request.FormularioId, request.OtroFormularioId, UsuarioActualId);
+        return Json(new { success = resultado.Exito, message = resultado.Motivo });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DesvincularFamiliar([FromBody] int formularioId)
+    {
+        var resultado = await _grupoFamiliarService.DesvincularAsync(formularioId, UsuarioActualId);
+        return Json(new { success = resultado.Exito, message = resultado.Motivo });
+    }
+
+    [HttpPost]
     public async Task<IActionResult> PublicarComentario([FromBody] ComentarioRequest request)
     {
         var resultado = await _comentarioService.PublicarAsync(request.FormularioId, UsuarioActualId, request.Texto ?? "");
@@ -503,4 +522,10 @@ public class ComentarioRequest
     public int FormularioId { get; set; }
     public int ComentarioId { get; set; }
     public string? Texto { get; set; }
+}
+
+public class VincularFamiliarRequest
+{
+    public int FormularioId { get; set; }
+    public int OtroFormularioId { get; set; }
 }

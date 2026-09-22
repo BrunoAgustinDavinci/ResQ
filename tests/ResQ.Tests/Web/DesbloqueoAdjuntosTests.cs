@@ -54,7 +54,8 @@ public class DesbloqueoAdjuntosTests
             new ComentarioService(context, new EncryptionService(Clave)),
             new TurnoService(context, new EncryptionService(Clave)),
             new NotificacionService(context),
-            new UsuarioService(context))
+            new UsuarioService(context),
+            new GrupoFamiliarService(context, new EncryptionService(Clave), new HistorialService(context)))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -124,7 +125,8 @@ public class DesbloqueoAdjuntosTests
             new ComentarioService(context, new EncryptionService(Clave)),
             new TurnoService(context, new EncryptionService(Clave)),
             new NotificacionService(context),
-            new UsuarioService(context))
+            new UsuarioService(context),
+            new GrupoFamiliarService(context, new EncryptionService(Clave), new HistorialService(context)))
         {
             ControllerContext = new ControllerContext
             {
@@ -161,7 +163,8 @@ public class DesbloqueoAdjuntosTests
             new ComentarioService(context, new EncryptionService(Clave)),
             new TurnoService(context, new EncryptionService(Clave)),
             new NotificacionService(context),
-            new UsuarioService(context))
+            new UsuarioService(context),
+            new GrupoFamiliarService(context, new EncryptionService(Clave), new HistorialService(context)))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };

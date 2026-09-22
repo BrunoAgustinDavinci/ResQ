@@ -31,11 +31,15 @@ public class Formulario : BaseEntity
     public int IdUsuarioResponsable { get; set; }
     public int IdPrioridad { get; set; }
 
+    /// <summary>FAM-01: caso familiar (hermanos, mismo hogar). Null si no tiene.</summary>
+    public int? IdGrupoFamiliar { get; set; }
+
     // Navegación
     public virtual Entidad? Entidad { get; set; }
     public virtual Estado? Estado { get; set; }
     public virtual Usuario? UsuarioResponsable { get; set; }
     public virtual Prioridad? Prioridad { get; set; }
+    public virtual GrupoFamiliar? GrupoFamiliar { get; set; }
     public virtual ICollection<Adjunto> Adjunto { get; set; } = new List<Adjunto>();
     public virtual ICollection<Historial> Historial { get; set; } = new List<Historial>();
     public virtual ICollection<FormularioCriterio> FormularioCriterio { get; set; } = new List<FormularioCriterio>();

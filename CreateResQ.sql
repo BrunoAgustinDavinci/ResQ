@@ -177,6 +177,18 @@ GO
 -- TABLAS CON DEPENDENCIAS NIVEL 2
 -- =============================================
 
+-- Tabla: GrupoFamiliar
+-- FAM-01: agrupa casos familiares (hermanos, mismo hogar). Se crea antes que
+-- Formulario porque este la referencia.
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[GrupoFamiliar]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[GrupoFamiliar](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        CONSTRAINT [PK_GrupoFamiliar] PRIMARY KEY CLUSTERED ([Id] ASC)
+    );
+END
+GO
+
 -- Tabla: Formulario
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Formulario]') AND type in (N'U'))
 BEGIN
@@ -202,6 +214,8 @@ BEGIN
         [IdEstado] [int] NOT NULL,
         [IdUsuarioResponsable] [int] NOT NULL,
         [IdPrioridad] [int] NOT NULL,
+        -- FAM-01: caso familiar (hermanos, mismo hogar). Null si no tiene.
+        [IdGrupoFamiliar] [int] NULL,
         CONSTRAINT [PK_Formulario] PRIMARY KEY CLUSTERED ([Id] ASC),
         CONSTRAINT [FK_Formulario_Entidad] FOREIGN KEY([EntidadId]) 
             REFERENCES [dbo].[Entidad] ([Id]),
@@ -210,7 +224,9 @@ BEGIN
         CONSTRAINT [FK_Formulario_Usuario] FOREIGN KEY([IdUsuarioResponsable]) 
             REFERENCES [dbo].[Usuario] ([Id]),
         CONSTRAINT [FK_Formulario_Prioridad] FOREIGN KEY([IdPrioridad]) 
-            REFERENCES [dbo].[Prioridad] ([Id])
+            REFERENCES [dbo].[Prioridad] ([Id]),
+        CONSTRAINT [FK_Formulario_GrupoFamiliar] FOREIGN KEY([IdGrupoFamiliar])
+            REFERENCES [dbo].[GrupoFamiliar] ([Id])
     );
 END
 GO
@@ -352,5 +368,5 @@ BEGIN
 END
 GO
 
-PRINT 'Base de datos ResQ creada exitosamente';
+
 GO

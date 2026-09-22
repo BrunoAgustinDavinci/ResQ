@@ -574,6 +574,42 @@
             .catch(() => { msg.textContent = 'No se pudo verificar la contraseña.'; });
         }
 
+        // FAM-01: vincular/desvincular actua al toque (no es un cambio pendiente
+        // del Guardar general): toca a otro caso ademas de este, asi que no tiene
+        // sentido dejarlo "sin guardar" en pantalla.
+        function vincularFamiliar(formularioId) {
+            const input = document.getElementById('otroCasoFamiliar');
+            const otroFormularioId = parseInt(input.value);
+            const msg = document.getElementById('familiarMsg');
+            if (!otroFormularioId) { msg.textContent = 'Ingresá el número de un caso.'; return; }
+
+            resqFetchJson('/Home/VincularFamiliar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ formularioId, otroFormularioId })
+            })
+            .then(res => {
+                if (res.success) { resqAviso('Casos vinculados.', 'success'); cargarDetalle(formularioId, 'detalle'); }
+                else msg.textContent = res.message || 'No se pudo vincular.';
+            })
+            .catch(() => { msg.textContent = 'No se pudo vincular.'; });
+        }
+
+        function desvincularFamiliar(formularioId) {
+            if (!confirm('¿Desvincular este caso del grupo familiar?')) return;
+
+            resqFetchJson('/Home/DesvincularFamiliar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formularioId)
+            })
+            .then(res => {
+                if (res.success) { resqAviso('Caso desvinculado.', 'success'); cargarDetalle(formularioId, 'detalle'); }
+                else resqAviso(res.message || 'No se pudo desvincular.');
+            })
+            .catch(() => resqAviso('No se pudo desvincular.'));
+        }
+
         function verEnMapa() {
             const calle = document.getElementById('situationStreet').value;
             const altura = document.getElementById('situationNumber').value;
