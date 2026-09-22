@@ -104,6 +104,9 @@
                                                     <input class="form-check-input" type="checkbox"
                                                            id="criterio_@(criterio.Id)"
                                                            name="CriteriosSeleccionados"
+                                                           data-grupo="@grupo.Id"
+                                                           data-sin-problemas="@(criterio.Descripcion.StartsWith("SIN PROBLEMAS", StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
+                                                           onchange="resqExclusionSinProblemas(this)"
                                                            value="@criterio.Id">
                                                     <label class="form-check-label" for="criterio_@(criterio.Id)">
                                                         @criterio.Descripcion

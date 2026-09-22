@@ -525,6 +525,24 @@
             setInterval(resqCargarNotificaciones, 60000);
         }
 
+        // CRI-01: "SIN PROBLEMAS DE..." es excluyente con los demas criterios del
+        // mismo grupo. Tildarlo destilda al resto; tildar cualquier otro le saca la
+        // marca al "SIN PROBLEMAS DE...", si estaba puesta.
+        function resqExclusionSinProblemas(checkbox) {
+            if (!checkbox.checked) return;
+
+            const grupo = checkbox.dataset.grupo;
+            const esSinProblemas = checkbox.dataset.sinProblemas === 'true';
+            const hermanos = document.querySelectorAll(
+                `input[name="CriteriosSeleccionados"][data-grupo="${grupo}"]`);
+
+            hermanos.forEach(otro => {
+                if (otro === checkbox) return;
+                const otroEsSinProblemas = otro.dataset.sinProblemas === 'true';
+                if (esSinProblemas || otroEsSinProblemas) otro.checked = false;
+            });
+        }
+
         function resqAlternarSidebar() {
             const colapsado = document.documentElement.classList.toggle('sidebar-colapsado');
             try { localStorage.setItem('resq-sidebar', colapsado ? 'colapsado' : 'abierto'); } catch (e) { }
