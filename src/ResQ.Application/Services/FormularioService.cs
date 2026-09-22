@@ -103,7 +103,7 @@ public class FormularioService : IFormularioService
             Altura = _enc.Encrypt(formularioDto.Altura),
             CodigoPostal = _enc.Encrypt(formularioDto.CodigoPostal),
             MesaArticulacion = formularioDto.MesaArticulacion,
-            Comentarios = formularioDto.Comentarios,
+            Comentarios = _enc.Encrypt(formularioDto.Comentarios),
             FechaCarga = DateTime.Now,
             EntidadId = formularioDto.EntidadId,
             IdEstado = formularioDto.IdEstado,
@@ -134,7 +134,9 @@ public class FormularioService : IFormularioService
     private static readonly string[] _camposSensibles =
     {
         "NombreSolicitante", "MailSolicitante", "TelefonoSolicitante",
-        "NombreMenor", "DNI", "Calle", "Altura", "CodigoPostal"
+        "NombreMenor", "DNI", "Calle", "Altura", "CodigoPostal",
+        // Texto libre sobre la familia y el menor (SEG-06).
+        "Comentarios"
     };
     private const string _valorRedactado = "(dato sensible)";
 
@@ -167,7 +169,7 @@ public class FormularioService : IFormularioService
         Registrar("Calle", _enc.Decrypt(formulario.Calle), formularioDto.Calle);
         Registrar("Altura", _enc.Decrypt(formulario.Altura), formularioDto.Altura);
         Registrar("CodigoPostal", _enc.Decrypt(formulario.CodigoPostal), formularioDto.CodigoPostal);
-        Registrar("Comentarios", formulario.Comentarios, formularioDto.Comentarios);
+        Registrar("Comentarios", _enc.Decrypt(formulario.Comentarios), formularioDto.Comentarios);
         Registrar("MesaArticulacion", formulario.MesaArticulacion, formularioDto.MesaArticulacion);
         Registrar("EntidadId", formulario.EntidadId.ToString(), formularioDto.EntidadId.ToString());
         Registrar("IdPrioridad", formulario.IdPrioridad.ToString(), formularioDto.IdPrioridad.ToString());
@@ -182,7 +184,7 @@ public class FormularioService : IFormularioService
         formulario.Calle = _enc.Encrypt(formularioDto.Calle);
         formulario.Altura = _enc.Encrypt(formularioDto.Altura);
         formulario.CodigoPostal = _enc.Encrypt(formularioDto.CodigoPostal);
-        formulario.Comentarios = formularioDto.Comentarios;
+        formulario.Comentarios = _enc.Encrypt(formularioDto.Comentarios);
         formulario.MesaArticulacion = formularioDto.MesaArticulacion;
         formulario.EntidadId = formularioDto.EntidadId;
         formulario.IdPrioridad = formularioDto.IdPrioridad;
@@ -344,7 +346,7 @@ public class FormularioService : IFormularioService
             Altura = _enc.Decrypt(formulario.Altura),
             CodigoPostal = _enc.Decrypt(formulario.CodigoPostal),
             MesaArticulacion = formulario.MesaArticulacion,
-            Comentarios = formulario.Comentarios,
+            Comentarios = _enc.Decrypt(formulario.Comentarios),
             FechaCarga = formulario.FechaCarga,
             EntidadId = formulario.EntidadId,
             NombreEntidad = formulario.Entidad?.Nombre,

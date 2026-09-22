@@ -16,11 +16,11 @@ public interface IAdjuntoService
     Task<ResultadoOperacionDto> EliminarAsync(int adjuntoId);
 
     /// <summary>
-    /// Ruta en disco y nombre para mostrar de un adjunto, o null si no existe.
-    /// Los archivos no se sirven como estaticos: se entregan por un controller
-    /// que exige sesion iniciada.
+    /// Contenido ya descifrado y nombre para mostrar de un adjunto, o null si no
+    /// existe. Los archivos no se sirven como estaticos: se entregan por un
+    /// controller que exige sesion iniciada.
     /// </summary>
-    Task<(string RutaFisica, string Nombre)?> ObtenerArchivoAsync(int adjuntoId);
+    Task<(byte[] Contenido, string Nombre)?> ObtenerArchivoAsync(int adjuntoId);
 
     /// <summary>Extensiones aceptadas, para poder mostrarlas en la interfaz.</summary>
     IReadOnlyCollection<string> ExtensionesPermitidas { get; }

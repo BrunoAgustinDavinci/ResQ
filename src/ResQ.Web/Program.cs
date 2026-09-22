@@ -57,7 +57,8 @@ builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
 // Se entregan por HomeController.DescargarAdjunto, que exige estar logueado.
 builder.Services.AddScoped<IAdjuntoService>(sp => new AdjuntoService(
     sp.GetRequiredService<ResQDbContext>(),
-    Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "App_Data")));
+    Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "App_Data"),
+    sp.GetRequiredService<EncryptionService>()));
 
 // Servicio de encriptación AES-256.
 // La clave nunca se guarda en appsettings.json porque ese archivo esta versionado.
@@ -107,6 +108,25 @@ builder.Services.AddSession(options =>
 });
 
 var app = builder.Build();
+
+// SEG-06: cifra lo que haya quedado en claro (datos semilla, lo cargado antes de
+// cifrar un campo, adjuntos viejos). Es idempotente, asi que corre en cada arranque.
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        await new MantenimientoService(
+            scope.ServiceProvider.GetRequiredService<ResQDbContext>(),
+            scope.ServiceProvider.GetRequiredService<EncryptionService>(),
+            Path.Combine(app.Environment.ContentRootPath, "App_Data")).CifrarDatosEnClaroAsync();
+    }
+    catch (Exception ex)
+    {
+        // Si la base no esta disponible la app arranca igual: el cifrado se
+        // reintenta en el proximo inicio.
+        app.Logger.LogError(ex, "No se pudieron cifrar los datos en claro al iniciar");
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

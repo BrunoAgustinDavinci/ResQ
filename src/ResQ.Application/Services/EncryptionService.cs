@@ -83,4 +83,42 @@ public class EncryptionService
     }
 
     private static bool IsEncrypted(string value) => value.StartsWith("ENC:");
+
+    // Marca al inicio de un archivo cifrado. Cumple el mismo papel que "ENC:"
+    // en los textos: distinguir lo cifrado de un archivo viejo guardado en claro.
+    private static readonly byte[] MarcaArchivo = "RQE1"u8.ToArray();
+
+    /// <summary>
+    /// Cifra un archivo con AES-256-CBC: marca + IV + contenido cifrado.
+    /// Si ya viene cifrado lo devuelve igual, asi que se puede aplicar dos veces.
+    /// </summary>
+    public byte[] EncryptBytes(byte[] contenido)
+    {
+        if (EstaCifrado(contenido)) return contenido;
+
+        using var aes = Aes.Create();
+        aes.Key = _key;
+        aes.GenerateIV();
+        using var encryptor = aes.CreateEncryptor();
+        var cifrado = encryptor.TransformFinalBlock(contenido, 0, contenido.Length);
+
+        return [.. MarcaArchivo, .. aes.IV, .. cifrado];
+    }
+
+    /// <summary>Descifra un archivo de EncryptBytes. Un archivo viejo sin cifrar vuelve tal cual.</summary>
+    public byte[] DecryptBytes(byte[] contenido)
+    {
+        if (!EstaCifrado(contenido)) return contenido;
+
+        using var aes = Aes.Create();
+        aes.Key = _key;
+        var largoIv = aes.BlockSize / 8;
+        aes.IV = contenido[MarcaArchivo.Length..(MarcaArchivo.Length + largoIv)];
+        using var decryptor = aes.CreateDecryptor();
+        var desde = MarcaArchivo.Length + largoIv;
+        return decryptor.TransformFinalBlock(contenido, desde, contenido.Length - desde);
+    }
+
+    private static bool EstaCifrado(byte[] contenido) =>
+        contenido.Length > MarcaArchivo.Length && contenido.AsSpan(0, MarcaArchivo.Length).SequenceEqual(MarcaArchivo);
 }

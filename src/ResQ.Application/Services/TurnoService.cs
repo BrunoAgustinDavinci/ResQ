@@ -83,7 +83,8 @@ public class TurnoService : ITurnoService
         turno.Tipo = dto.Tipo;
         turno.FechaHora = dto.FechaHora;
         turno.Lugar = string.IsNullOrWhiteSpace(dto.Lugar) ? null : dto.Lugar.Trim();
-        turno.Nota = string.IsNullOrWhiteSpace(dto.Nota) ? null : dto.Nota.Trim();
+        // La nota puede nombrar al menor o describir la situacion: va cifrada (SEG-06).
+        turno.Nota = string.IsNullOrWhiteSpace(dto.Nota) ? null : _enc.Encrypt(dto.Nota.Trim());
         turno.Estado = dto.Estado;
 
         await _context.SaveChangesAsync();
@@ -140,7 +141,7 @@ public class TurnoService : ITurnoService
         Tipo = t.Tipo,
         FechaHora = t.FechaHora,
         Lugar = t.Lugar,
-        Nota = t.Nota,
+        Nota = _enc.Decrypt(t.Nota),
         Estado = t.Estado,
         Autor = t.Usuario is null ? "—" : $"{t.Usuario.Nombre} {t.Usuario.Apellido}",
         // El nombre del menor esta encriptado en Formulario (CRIT-01).

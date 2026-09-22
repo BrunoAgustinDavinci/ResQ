@@ -23,7 +23,7 @@ public class AdjuntoServiceTests : IDisposable
         var formulario = new Formulario { NombreSolicitante = "s", MailSolicitante = "s", TelefonoSolicitante = "s", Altura = "1", CodigoPostal = "1" };
         context.Add(formulario);
         await context.SaveChangesAsync();
-        return (new AdjuntoService(context, _raiz), formulario.Id, context);
+        return (new AdjuntoService(context, _raiz, new EncryptionService("clave-de-prueba-para-los-tests-32b")), formulario.Id, context);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class AdjuntoServiceTests : IDisposable
         {
             var archivo = await sut.ObtenerArchivoAsync(a.Id);
             Assert.NotNull(archivo);
-            contenidos.Add(await File.ReadAllTextAsync(archivo!.Value.RutaFisica));
+            contenidos.Add(Encoding.UTF8.GetString(archivo!.Value.Contenido));
             Assert.Equal("informe.pdf", archivo.Value.Nombre);   // el nombre que se muestra no cambia
         }
         Assert.Contains("primero", contenidos);
@@ -62,7 +62,7 @@ public class AdjuntoServiceTests : IDisposable
 
         var restante = await sut.ObtenerArchivoAsync(segundo);
         Assert.NotNull(restante);
-        Assert.True(File.Exists(restante!.Value.RutaFisica));
+        Assert.Equal("dos", Encoding.UTF8.GetString(restante!.Value.Contenido));
     }
 
     [Fact]
@@ -72,9 +72,9 @@ public class AdjuntoServiceTests : IDisposable
         using var _ = context;
         await sut.GuardarAsync(id, @"..\..\escape.pdf", 4, Contenido("hola"));
 
-        var archivo = await sut.ObtenerArchivoAsync(context.Adjunto.Single().Id);
-
-        Assert.StartsWith(Path.GetFullPath(_raiz), Path.GetFullPath(archivo!.Value.RutaFisica));
+        Assert.Single(Directory.GetFiles(_raiz, "*.pdf", SearchOption.AllDirectories),
+            f => Path.GetFullPath(f).StartsWith(Path.GetFullPath(_raiz)));
+        Assert.NotNull(await sut.ObtenerArchivoAsync(context.Adjunto.Single().Id));
     }
 
     [Fact]

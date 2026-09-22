@@ -17,6 +17,7 @@ public class AdjuntoService : IAdjuntoService
 {
     private readonly ResQDbContext _context;
     private readonly string _rutaBase;
+    private readonly EncryptionService _enc;
 
     private const string CarpetaUploads = "uploads";
 
@@ -33,10 +34,11 @@ public class AdjuntoService : IAdjuntoService
     public IReadOnlyCollection<string> ExtensionesPermitidas => _extensionesPermitidas;
     public long TamanoMaximoBytes => 5 * 1024 * 1024;
 
-    public AdjuntoService(ResQDbContext context, string rutaBase)
+    public AdjuntoService(ResQDbContext context, string rutaBase, EncryptionService enc)
     {
         _context = context;
         _rutaBase = rutaBase;
+        _enc = enc;
     }
 
     public async Task<List<AdjuntoDto>> GetPorFormularioAsync(int formularioId) =>
@@ -83,8 +85,13 @@ public class AdjuntoService : IAdjuntoService
         var nombreEnDisco = $"{Guid.NewGuid():N}{extension}";
         var rutaFisica = Path.Combine(carpeta, nombreEnDisco);
 
-        using (var destino = new FileStream(rutaFisica, FileMode.Create))
-            await contenido.CopyToAsync(destino);
+        // El archivo se guarda cifrado (SEG-06): un informe o una foto del caso
+        // no pueden quedar legibles para quien tenga acceso al disco.
+        using (var memoria = new MemoryStream())
+        {
+            await contenido.CopyToAsync(memoria);
+            await File.WriteAllBytesAsync(rutaFisica, _enc.EncryptBytes(memoria.ToArray()));
+        }
 
         _context.Adjunto.Add(new Adjunto
         {
@@ -97,7 +104,7 @@ public class AdjuntoService : IAdjuntoService
         return new ResultadoOperacionDto { Exito = true, IdFormulario = formularioId, Descripcion = nombreSeguro };
     }
 
-    public async Task<(string RutaFisica, string Nombre)?> ObtenerArchivoAsync(int adjuntoId)
+    public async Task<(byte[] Contenido, string Nombre)?> ObtenerArchivoAsync(int adjuntoId)
     {
         var adjunto = await _context.Adjunto.FindAsync(adjuntoId);
         if (adjunto is null) return null;
@@ -105,8 +112,12 @@ public class AdjuntoService : IAdjuntoService
         var rutaFisica = ResolverRutaFisicaSegura(adjunto.Ruta);
         if (rutaFisica is null || !File.Exists(rutaFisica)) return null;
 
-        return (rutaFisica, adjunto.Nombre);
+        // DecryptBytes deja pasar tal cual un archivo viejo guardado en claro.
+        return (_enc.DecryptBytes(await File.ReadAllBytesAsync(rutaFisica)), adjunto.Nombre);
     }
+
+    /// <summary>Ruta fisica de un adjunto, o null si la ruta guardada sale de la carpeta.</summary>
+    public string? RutaFisica(string rutaGuardada) => ResolverRutaFisicaSegura(rutaGuardada);
 
     public async Task<ResultadoOperacionDto> EliminarAsync(int adjuntoId)
     {

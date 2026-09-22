@@ -251,7 +251,7 @@ public class HomeController : Controller
 
         // Sin fileDownloadName el navegador abre PDF e imagenes en la pestaña en
         // vez de descargarlos, que es lo comodo para revisar un caso.
-        return PhysicalFile(archivo.Value.RutaFisica, tipo);
+        return File(archivo.Value.Contenido, tipo);
     }
 
     [HttpPost]

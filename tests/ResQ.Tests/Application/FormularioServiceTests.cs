@@ -137,14 +137,15 @@ public class FormularioServiceTests
         var dto = await SembrarDtoDeAlta(context);
         var creado = await sut.CreateAsync(dto);
 
-        creado.Comentarios = "Seguimiento mensual acordado con la familia";
+        // Comentarios paso a ser sensible (SEG-06); la mesa de articulacion no lo es.
+        creado.MesaArticulacion = "Mesa Zonal Oeste";
         await sut.UpdateAsync(creado, usuarioActualId: 7);
 
         var historial = context.Historial.Single(h => h.IdFormulario == creado.Id && h.Comentario != "Alta del caso");
         Assert.Equal(7, historial.IdUsuario);
 
-        var detalle = context.HistorialDetalle.Single(d => d.IdHistorial == historial.Id && d.CampoModificado == "Comentarios");
-        Assert.Equal("Seguimiento mensual acordado con la familia", detalle.ValorNuevo);
+        var detalle = context.HistorialDetalle.Single(d => d.IdHistorial == historial.Id && d.CampoModificado == "MesaArticulacion");
+        Assert.Equal("Mesa Zonal Oeste", detalle.ValorNuevo);
     }
 
     [Fact]

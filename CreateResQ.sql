@@ -316,7 +316,8 @@ BEGIN
         [Tipo] [nvarchar](30) NOT NULL,
         [FechaHora] [datetime] NOT NULL,
         [Lugar] [nvarchar](150) NULL,
-        [Nota] [nvarchar](500) NULL,
+        -- Cifrada en la aplicacion (SEG-06): el largo lo define el ciphertext.
+        [Nota] [nvarchar](max) NULL,
         [Estado] [nvarchar](20) NOT NULL DEFAULT 'Pendiente',
         [RecordatorioEnviado] [datetime] NULL,
         CONSTRAINT [PK_Turno] PRIMARY KEY CLUSTERED ([Id] ASC),
