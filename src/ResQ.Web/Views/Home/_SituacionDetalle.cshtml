@@ -9,6 +9,7 @@
     var estados = ViewBag.Estados as List<ResQ.Application.Interfaces.EstadoDto> ?? new();
     var prioridades = ViewBag.Prioridades as List<ResQ.Application.Interfaces.PrioridadDto> ?? new();
     var extensiones = ViewBag.ExtensionesAdjunto as string ?? "";
+    var adjuntosDesbloqueados = ViewBag.AdjuntosDesbloqueados as bool? ?? false;
     var turnos = ViewBag.Turnos as List<ResQ.Application.DTOs.TurnoDto> ?? new();
     var tiposTurno = ResQ.Application.Services.TurnoService.Tipos;
     var estadosTurno = ResQ.Application.Services.TurnoService.Estados;
@@ -187,7 +188,29 @@
                     <h6 class="text-primary border-bottom pb-2 mb-3">
                         <i class="bi bi-paperclip"></i> Adjuntos
                     </h6>
-                    @if (adjuntos.Any())
+                    @if (!adjuntosDesbloqueados)
+                    {
+                        @* SEG-03: hay que reingresar la contraseña para ver los adjuntos ya
+                           cargados. Subir uno nuevo no requiere desbloqueo: no revela nada
+                           que no se acabe de elegir en la propia pantalla. *@
+                        <div class="border rounded-3 p-3 mb-2 bg-body-tertiary">
+                            <p class="small text-muted mb-2">
+                                <i class="bi bi-lock-fill me-1"></i>
+                                @(adjuntos.Any() ? $"Hay {adjuntos.Count} archivo(s) adjunto(s). " : "")
+                                Reingresá tu contraseña para verlos.
+                            </p>
+                            <div class="input-group input-group-sm">
+                                <input type="password" class="form-control" id="passwordDesbloqueoAdjuntos"
+                                       placeholder="Tu contraseña" aria-label="Contraseña para ver los adjuntos"
+                                       onkeydown="if (event.key === 'Enter') { event.preventDefault(); desbloquearAdjuntos(@Model.Id); }" />
+                                <button type="button" class="btn btn-outline-primary" onclick="desbloquearAdjuntos(@Model.Id)">
+                                    Desbloquear
+                                </button>
+                            </div>
+                            <div id="desbloqueoAdjuntosMsg" class="small mt-1" role="status" aria-live="polite"></div>
+                        </div>
+                    }
+                    else if (adjuntos.Any())
                     {
                         <ul class="list-group list-group-flush mb-2">
                             @foreach (var adj in adjuntos)

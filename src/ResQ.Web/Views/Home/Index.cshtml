@@ -553,6 +553,27 @@
             }
         }
 
+        // SEG-03: reingresar la contraseña habilita ver los adjuntos por 15
+        // minutos (ventana en el servidor, en HomeController). Al lograrlo se
+        // recarga el detalle para que se muestre la lista ya desbloqueada.
+        function desbloquearAdjuntos(formularioId) {
+            const input = document.getElementById('passwordDesbloqueoAdjuntos');
+            const msg = document.getElementById('desbloqueoAdjuntosMsg');
+            const contrasena = input.value;
+            if (!contrasena) { msg.textContent = 'Ingresá tu contraseña.'; return; }
+
+            resqFetchJson('/Home/DesbloquearAdjuntos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(contrasena)
+            })
+            .then(res => {
+                if (res.success) cargarDetalle(formularioId, 'detalle');
+                else { msg.textContent = res.message || 'No se pudo verificar la contraseña.'; input.value = ''; input.focus(); }
+            })
+            .catch(() => { msg.textContent = 'No se pudo verificar la contraseña.'; });
+        }
+
         function verEnMapa() {
             const calle = document.getElementById('situationStreet').value;
             const altura = document.getElementById('situationNumber').value;

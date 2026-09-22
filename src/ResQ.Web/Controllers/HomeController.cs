@@ -20,6 +20,7 @@ public class HomeController : Controller
     private readonly IComentarioService _comentarioService;
     private readonly ITurnoService _turnoService;
     private readonly INotificacionService _notificacionService;
+    private readonly IUsuarioService _usuarioService;
 
     public HomeController(
         ILogger<HomeController> logger,
@@ -29,7 +30,8 @@ public class HomeController : Controller
         IHistorialService historialService,
         IComentarioService comentarioService,
         ITurnoService turnoService,
-        INotificacionService notificacionService)
+        INotificacionService notificacionService,
+        IUsuarioService usuarioService)
     {
         _logger = logger;
         _formularioService = formularioService;
@@ -39,6 +41,7 @@ public class HomeController : Controller
         _comentarioService = comentarioService;
         _turnoService = turnoService;
         _notificacionService = notificacionService;
+        _usuarioService = usuarioService;
     }
 
     private int UsuarioActualId =>
@@ -54,6 +57,33 @@ public class HomeController : Controller
         _notificacionService.NotificarAsync(responsableId, UsuarioActualId, tipo, texto, $"/?searchTerm={formularioId}");
 
     private static string Caso(int id) => $"#SIT-{id:D3}";
+
+    // ---------------------------------------------------------------
+    // SEG-03: los adjuntos quedan bloqueados hasta reingresar la contraseña.
+    // El desbloqueo es por sesion (no por usuario en la base) y dura poco: es
+    // una barrera contra "alguien se sento en mi pc con la sesion abierta", no
+    // un permiso nuevo que haya que administrar en ningun lado.
+    // ---------------------------------------------------------------
+    private const string SessionKeyAdjuntosDesbloqueados = "AdjuntosDesbloqueadosHasta";
+    private static readonly TimeSpan VentanaDesbloqueoAdjuntos = TimeSpan.FromMinutes(15);
+
+    private bool AdjuntosDesbloqueados =>
+        DateTime.TryParse(HttpContext.Session.GetString(SessionKeyAdjuntosDesbloqueados), out var hasta)
+        && hasta > DateTime.Now;
+
+    [HttpPost]
+    public async Task<IActionResult> DesbloquearAdjuntos([FromBody] string contrasena)
+    {
+        var mail = User.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrEmpty(mail)) return Json(new { success = false, message = "Sesión inválida." });
+
+        if (!await _usuarioService.ValidateCredentialsAsync(mail, contrasena))
+            return Json(new { success = false, message = "Contraseña incorrecta." });
+
+        HttpContext.Session.SetString(SessionKeyAdjuntosDesbloqueados,
+            DateTime.Now.Add(VentanaDesbloqueoAdjuntos).ToString("o"));
+        return Json(new { success = true });
+    }
 
     public async Task<IActionResult> Index(string? searchTerm, int? estadoId, int? prioridadId, int? responsableId)
     {
@@ -182,6 +212,7 @@ public class HomeController : Controller
             ViewBag.Estados = await _catalogoService.GetEstadosAsync();
             ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
             ViewBag.ExtensionesAdjunto = string.Join(",", _adjuntoService.ExtensionesPermitidas);
+            ViewBag.AdjuntosDesbloqueados = AdjuntosDesbloqueados;
 
             return PartialView("_SituacionDetalle", formulario);
         }
@@ -239,10 +270,17 @@ public class HomeController : Controller
 
     /// <summary>
     /// Entrega un adjunto. El controller tiene [Authorize], asi que sin sesion
-    /// no hay archivo: por eso los adjuntos ya no viven en wwwroot.
+    /// no hay archivo: por eso los adjuntos ya no viven en wwwroot. Ademas
+    /// (SEG-03) exige haber reingresado la contraseña hace poco: el chequeo va
+    /// en el servidor y no solo ocultando el link, porque la URL es adivinable
+    /// (/Home/DescargarAdjunto/{id}) para cualquiera con sesion iniciada.
     /// </summary>
     public async Task<IActionResult> DescargarAdjunto(int id)
     {
+        if (!AdjuntosDesbloqueados)
+            return StatusCode(StatusCodes.Status403Forbidden,
+                "Volvé a ingresar tu contraseña para ver los adjuntos.");
+
         var archivo = await _adjuntoService.ObtenerArchivoAsync(id);
         if (archivo is null) return NotFound();
 
