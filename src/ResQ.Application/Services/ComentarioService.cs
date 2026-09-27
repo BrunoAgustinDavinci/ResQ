@@ -77,6 +77,9 @@ public class ComentarioService : IComentarioService
         return new ResultadoOperacionDto { Exito = true, IdFormulario = comentario.IdFormulario };
     }
 
+    public async Task<int?> GetFormularioIdAsync(int comentarioId) =>
+        await _context.Comentario.Where(c => c.Id == comentarioId).Select(c => (int?)c.IdFormulario).FirstOrDefaultAsync();
+
     private static string? Validar(string? texto)
     {
         if (string.IsNullOrWhiteSpace(texto)) return "El comentario no puede estar vacío.";

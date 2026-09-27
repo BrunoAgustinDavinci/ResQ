@@ -104,6 +104,9 @@ public class AdjuntoService : IAdjuntoService
         return new ResultadoOperacionDto { Exito = true, IdFormulario = formularioId, Descripcion = nombreSeguro };
     }
 
+    public async Task<int?> GetFormularioIdAsync(int adjuntoId) =>
+        await _context.Adjunto.Where(a => a.Id == adjuntoId).Select(a => (int?)a.IdFormulario).FirstOrDefaultAsync();
+
     public async Task<(byte[] Contenido, string Nombre)?> ObtenerArchivoAsync(int adjuntoId)
     {
         var adjunto = await _context.Adjunto.FindAsync(adjuntoId);

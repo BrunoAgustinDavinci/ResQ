@@ -13,6 +13,9 @@ public interface ITurnoService
 
     Task<ResultadoOperacionDto> EliminarAsync(int turnoId);
 
+    /// <summary>A que caso pertenece un turno (para validar acceso antes de tocarlo). Null si no existe.</summary>
+    Task<int?> GetFormularioIdAsync(int turnoId);
+
     /// <summary>
     /// Turnos que caen dentro de la ventana y todavia no tienen recordatorio
     /// enviado. Lo usa el servicio en segundo plano de las notificaciones.

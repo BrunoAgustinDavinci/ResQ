@@ -15,6 +15,9 @@ public interface IAdjuntoService
 
     Task<ResultadoOperacionDto> EliminarAsync(int adjuntoId);
 
+    /// <summary>A que caso pertenece un adjunto (para validar acceso antes de tocarlo). Null si no existe.</summary>
+    Task<int?> GetFormularioIdAsync(int adjuntoId);
+
     /// <summary>
     /// Contenido ya descifrado y nombre para mostrar de un adjunto, o null si no
     /// existe. Los archivos no se sirven como estaticos: se entregan por un

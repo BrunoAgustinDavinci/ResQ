@@ -96,6 +96,9 @@ public class TurnoService : ITurnoService
         return new ResultadoOperacionDto { Exito = true, IdFormulario = formularioId, Descripcion = descripcion };
     }
 
+    public async Task<int?> GetFormularioIdAsync(int turnoId) =>
+        await _context.Turno.Where(t => t.Id == turnoId).Select(t => (int?)t.IdFormulario).FirstOrDefaultAsync();
+
     public async Task<List<TurnoDto>> GetPendientesDeRecordatorioAsync(DateTime hasta)
     {
         var turnos = await _context.Turno

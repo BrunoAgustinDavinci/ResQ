@@ -11,4 +11,7 @@ public interface IComentarioService
 
     /// <summary>Solo el autor puede editar su comentario.</summary>
     Task<ResultadoOperacionDto> EditarAsync(int comentarioId, int usuarioId, string texto);
+
+    /// <summary>A que caso pertenece un comentario (para validar acceso antes de tocarlo). Null si no existe.</summary>
+    Task<int?> GetFormularioIdAsync(int comentarioId);
 }

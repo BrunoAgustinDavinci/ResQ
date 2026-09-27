@@ -105,7 +105,20 @@ public class DesbloqueoAdjuntosTests
     public async Task Una_vez_desbloqueado_se_puede_descargar_el_adjunto_en_esa_sesion()
     {
         var (usuario, context) = await SembrarUsuario();
-        var formulario = new Formulario { NombreSolicitante = "s", MailSolicitante = "s", TelefonoSolicitante = "s", Altura = "1", CodigoPostal = "1" };
+        // Estado/Prioridad/Entidad son FK requeridas: sin sembrarlas, el Include
+        // de GetByIdAsync descarta la fila en el proveedor InMemory (ver
+        // FormularioServiceTests.SembrarDtoDeAlta), y el chequeo de acceso de
+        // SEC-01 la trataria como inexistente.
+        var estado = new Estado { Nombre = "Nuevo" };
+        var prioridad = new Prioridad { Nombre = "Alto", Descripcion = "d" };
+        var entidad = new Entidad { Nombre = "Escuela" };
+        context.AddRange(estado, prioridad, entidad);
+        await context.SaveChangesAsync();
+        var formulario = new Formulario
+        {
+            NombreSolicitante = "s", MailSolicitante = "s", TelefonoSolicitante = "s", Altura = "1", CodigoPostal = "1",
+            IdUsuarioResponsable = usuario.Id, IdEstado = estado.Id, IdPrioridad = prioridad.Id, EntidadId = entidad.Id
+        };
         context.Add(formulario);
         await context.SaveChangesAsync();
         var raiz = Path.Combine(Path.GetTempPath(), "resq-lock-" + Guid.NewGuid());

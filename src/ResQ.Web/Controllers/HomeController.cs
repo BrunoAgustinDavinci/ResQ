@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
 using ResQ.Application.Services;
+using ResQ.Domain.Common;
 using ResQ.Web.Models;
 using System.Diagnostics;
 using System.Security.Claims;
@@ -52,6 +53,29 @@ public class HomeController : Controller
 
     private string UsuarioActualNombre => User.Identity?.Name ?? "Alguien";
 
+    // ---------------------------------------------------------------
+    // SEC-01: un operador solo ve y opera los casos que tiene asignados.
+    // Administrador y Supervisor ven todo.
+    // ---------------------------------------------------------------
+    private bool VeTodosLosCasos =>
+        User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor);
+
+    private bool PuedeOperarSobre(int idUsuarioResponsable) =>
+        VeTodosLosCasos || idUsuarioResponsable == UsuarioActualId;
+
+    /// <summary>
+    /// Carga el caso y valida que el usuario actual pueda operarlo. Devuelve
+    /// null (formulario inexistente o sin permiso) para que el caller responda
+    /// NotFound: distinguir "no existe" de "no es tuyo" le regala a un atacante
+    /// informacion sobre que IDs son validos.
+    /// </summary>
+    private async Task<FormularioDto?> ObtenerCasoAccesibleAsync(int formularioId)
+    {
+        var formulario = await _formularioService.GetByIdAsync(formularioId);
+        if (formulario == null || !PuedeOperarSobre(formulario.IdUsuarioResponsable)) return null;
+        return formulario;
+    }
+
     /// <summary>
     /// Avisa al responsable del caso. NotificarAsync ya descarta el aviso cuando
     /// el responsable es quien hizo la accion.
@@ -93,6 +117,9 @@ public class HomeController : Controller
         try
         {
             var formularios = await _formularioService.GetAllAsync();
+
+            if (!VeTodosLosCasos)
+                formularios = formularios.Where(f => f.IdUsuarioResponsable == UsuarioActualId);
 
             if (!string.IsNullOrEmpty(searchTerm))
             {
@@ -176,7 +203,8 @@ public class HomeController : Controller
     {
         try
         {
-            var formulario = await _formularioService.GetByIdAsync(request.FormularioId);
+            var formulario = await ObtenerCasoAccesibleAsync(request.FormularioId);
+            if (formulario == null) return NotFound();
 
             await _formularioService.CambiarEstadoAsync(
                 request.FormularioId,
@@ -184,14 +212,11 @@ public class HomeController : Controller
                 UsuarioActualId,
                 "Estado cambiado desde el tablero Kanban");
 
-            if (formulario != null)
-            {
-                var estados = await _catalogoService.GetEstadosAsync();
-                var nuevo = estados.FirstOrDefault(e => e.Id == request.NuevoEstadoId)?.Nombre ?? "otro estado";
-                await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, formulario.Id,
-                    NotificacionService.TipoEstado,
-                    $"{UsuarioActualNombre} pasó el caso {Caso(formulario.Id)} a {nuevo}");
-            }
+            var estados = await _catalogoService.GetEstadosAsync();
+            var nuevo = estados.FirstOrDefault(e => e.Id == request.NuevoEstadoId)?.Nombre ?? "otro estado";
+            await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, formulario.Id,
+                NotificacionService.TipoEstado,
+                $"{UsuarioActualNombre} pasó el caso {Caso(formulario.Id)} a {nuevo}");
 
             return Json(new { success = true });
         }
@@ -206,7 +231,7 @@ public class HomeController : Controller
     {
         try
         {
-            var formulario = await _formularioService.GetByIdAsync(id);
+            var formulario = await ObtenerCasoAccesibleAsync(id);
             if (formulario == null) return NotFound();
 
             var usuarios = await _catalogoService.GetUsuariosAsync();
@@ -239,6 +264,8 @@ public class HomeController : Controller
     {
         try
         {
+            if (await ObtenerCasoAccesibleAsync(request.FormularioId) == null) return NotFound();
+
             await _formularioService.AsignarResponsableAsync(
                 request.FormularioId, request.UsuarioId, UsuarioActualId);
 
@@ -260,6 +287,8 @@ public class HomeController : Controller
     {
         try
         {
+            if (await ObtenerCasoAccesibleAsync(formularioId) == null) return NotFound();
+
             if (archivo is null || archivo.Length == 0)
                 return Json(new { success = false, message = "Archivo vacío." });
 
@@ -292,6 +321,9 @@ public class HomeController : Controller
             return StatusCode(StatusCodes.Status403Forbidden,
                 "Volvé a ingresar tu contraseña para ver los adjuntos.");
 
+        var formularioId = await _adjuntoService.GetFormularioIdAsync(id);
+        if (formularioId == null || await ObtenerCasoAccesibleAsync(formularioId.Value) == null) return NotFound();
+
         var archivo = await _adjuntoService.ObtenerArchivoAsync(id);
         if (archivo is null) return NotFound();
 
@@ -308,6 +340,10 @@ public class HomeController : Controller
     {
         try
         {
+            var formularioId = await _adjuntoService.GetFormularioIdAsync(adjuntoId);
+            if (formularioId == null || await ObtenerCasoAccesibleAsync(formularioId.Value) == null)
+                return Json(new { success = false, message = "El adjunto no existe." });
+
             var resultado = await _adjuntoService.EliminarAsync(adjuntoId);
             if (resultado.Exito)
                 await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Adjunto eliminado",
@@ -339,7 +375,7 @@ public class HomeController : Controller
 
         try
         {
-            var formulario = await _formularioService.GetByIdAsync(request.Id);
+            var formulario = await ObtenerCasoAccesibleAsync(request.Id);
             if (formulario == null) return Json(new { success = false, message = "El caso no existe." });
 
             formulario.NombreMenor = request.NombreMenor.Trim();
@@ -386,6 +422,13 @@ public class HomeController : Controller
     [HttpPost]
     public async Task<IActionResult> GuardarTurno([FromBody] TurnoDto turno)
     {
+        // En un alta el caso viene en el DTO; en una edicion GuardarAsync ignora
+        // ese campo y mantiene el caso real del turno, asi que el permiso se
+        // valida contra el caso real y no contra lo que mande el pedido.
+        var idFormularioReal = turno.Id == 0 ? turno.IdFormulario : await _turnoService.GetFormularioIdAsync(turno.Id);
+        if (idFormularioReal == null || await ObtenerCasoAccesibleAsync(idFormularioReal.Value) == null)
+            return Json(new { success = false, message = "El caso no existe." });
+
         var resultado = await _turnoService.GuardarAsync(turno, UsuarioActualId);
         if (resultado.Exito)
             await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId,
@@ -397,6 +440,10 @@ public class HomeController : Controller
     [HttpPost]
     public async Task<IActionResult> EliminarTurno([FromBody] int turnoId)
     {
+        var idFormulario = await _turnoService.GetFormularioIdAsync(turnoId);
+        if (idFormulario == null || await ObtenerCasoAccesibleAsync(idFormulario.Value) == null)
+            return Json(new { success = false, message = "El turno no existe." });
+
         var resultado = await _turnoService.EliminarAsync(turnoId);
         if (resultado.Exito && resultado.IdFormulario > 0)
             await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId,
@@ -408,6 +455,10 @@ public class HomeController : Controller
     [HttpPost]
     public async Task<IActionResult> VincularFamiliar([FromBody] VincularFamiliarRequest request)
     {
+        if (await ObtenerCasoAccesibleAsync(request.FormularioId) == null
+            || await ObtenerCasoAccesibleAsync(request.OtroFormularioId) == null)
+            return Json(new { success = false, message = "El caso no existe." });
+
         var resultado = await _grupoFamiliarService.VincularAsync(
             request.FormularioId, request.OtroFormularioId, UsuarioActualId);
         return Json(new { success = resultado.Exito, message = resultado.Motivo });
@@ -416,6 +467,9 @@ public class HomeController : Controller
     [HttpPost]
     public async Task<IActionResult> DesvincularFamiliar([FromBody] int formularioId)
     {
+        if (await ObtenerCasoAccesibleAsync(formularioId) == null)
+            return Json(new { success = false, message = "El caso no existe." });
+
         var resultado = await _grupoFamiliarService.DesvincularAsync(formularioId, UsuarioActualId);
         return Json(new { success = resultado.Exito, message = resultado.Motivo });
     }
@@ -423,6 +477,9 @@ public class HomeController : Controller
     [HttpPost]
     public async Task<IActionResult> PublicarComentario([FromBody] ComentarioRequest request)
     {
+        if (await ObtenerCasoAccesibleAsync(request.FormularioId) == null)
+            return Json(new { success = false, message = "El caso no existe." });
+
         var resultado = await _comentarioService.PublicarAsync(request.FormularioId, UsuarioActualId, request.Texto ?? "");
         // Solo la constancia: el texto no se copia al historial porque puede tener datos sensibles.
         if (resultado.Exito)
@@ -441,6 +498,10 @@ public class HomeController : Controller
     [HttpPost]
     public async Task<IActionResult> EditarComentario([FromBody] ComentarioRequest request)
     {
+        var idFormulario = await _comentarioService.GetFormularioIdAsync(request.ComentarioId);
+        if (idFormulario == null || await ObtenerCasoAccesibleAsync(idFormulario.Value) == null)
+            return Json(new { success = false, message = "El comentario no existe." });
+
         var resultado = await _comentarioService.EditarAsync(request.ComentarioId, UsuarioActualId, request.Texto ?? "");
         if (resultado.Exito)
             await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario editado");
