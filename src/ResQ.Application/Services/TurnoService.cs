@@ -34,20 +34,6 @@ public class TurnoService : ITurnoService
         return turnos.Select(MapToDto).ToList();
     }
 
-    public async Task<List<TurnoDto>> GetAgendaAsync(int usuarioId, DateTime desde, DateTime hasta)
-    {
-        // La agenda es la de los casos que la persona tiene a cargo, no la de los
-        // turnos que cargo: si le reasignan un caso, sus turnos viajan con el.
-        var turnos = await _context.Turno
-            .Include(t => t.Usuario)
-            .Include(t => t.Formulario)
-            .Where(t => t.Formulario!.IdUsuarioResponsable == usuarioId
-                        && t.FechaHora >= desde && t.FechaHora < hasta)
-            .OrderBy(t => t.FechaHora)
-            .ToListAsync();
-
-        return turnos.Select(MapToDto).ToList();
-    }
 
     public async Task<ResultadoOperacionDto> GuardarAsync(TurnoDto dto, int usuarioId)
     {

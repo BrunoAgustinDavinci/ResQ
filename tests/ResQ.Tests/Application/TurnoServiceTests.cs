@@ -89,32 +89,6 @@ public class TurnoServiceTests
     }
 
     [Fact]
-    public async Task La_agenda_trae_solo_los_casos_a_cargo_del_usuario()
-    {
-        using var context = TestDbContextFactory.Create();
-        var sut = CrearSut(context);
-        var (casoDeAna, casoDeJuan, ana, juan) = await Sembrar(context);
-        await sut.GuardarAsync(Turno(casoDeAna, DateTime.Today.AddDays(1).AddHours(9)), ana);
-        await sut.GuardarAsync(Turno(casoDeJuan, DateTime.Today.AddDays(1).AddHours(11)), juan);
-
-        var agenda = await sut.GetAgendaAsync(ana, DateTime.Today, DateTime.Today.AddDays(30));
-
-        var turno = Assert.Single(agenda);
-        Assert.Equal(casoDeAna, turno.IdFormulario);
-    }
-
-    [Fact]
-    public async Task La_agenda_respeta_el_rango_de_fechas()
-    {
-        using var context = TestDbContextFactory.Create();
-        var sut = CrearSut(context);
-        var (caso, _, ana, _) = await Sembrar(context);
-        await sut.GuardarAsync(Turno(caso, DateTime.Today.AddDays(40)), ana);
-
-        Assert.Empty(await sut.GetAgendaAsync(ana, DateTime.Today, DateTime.Today.AddDays(30)));
-    }
-
-    [Fact]
     public async Task Los_pendientes_de_recordatorio_son_los_proximos_sin_aviso_y_sin_cerrar()
     {
         using var context = TestDbContextFactory.Create();

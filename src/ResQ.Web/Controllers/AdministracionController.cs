@@ -44,7 +44,6 @@ public class AdministracionController : Controller
             Prioridades = await _administracionService.GetPrioridadesAsync(),
             Grupos = await _administracionService.GetGruposAsync(),
             Criterios = await _administracionService.GetCriteriosAsync(),
-            Roles = await _administracionService.GetRolesAsync()
         });
     }
 
@@ -87,16 +86,6 @@ public class AdministracionController : Controller
     [ValidateAntiForgeryToken]
     public Task<IActionResult> EliminarCriterio(int id) =>
         Responder(_administracionService.EliminarCriterioAsync(id), "criterios", "Criterio eliminado.");
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> GuardarRol(RolMaestroDto dto) =>
-        Responder(_administracionService.GuardarRolAsync(dto), "roles", "Rol guardado.");
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> EliminarRol(int id) =>
-        Responder(_administracionService.EliminarRolAsync(id), "roles", "Rol eliminado.");
 
     /// <summary>Mismo cierre para todas las acciones: mensaje y vuelta a su solapa.</summary>
     private async Task<IActionResult> Responder(Task<ResultadoOperacionDto> operacion, string tab, string mensajeOk)

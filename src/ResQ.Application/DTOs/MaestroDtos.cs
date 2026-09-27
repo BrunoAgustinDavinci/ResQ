@@ -42,9 +42,3 @@ public class CriterioMaestroDto
     public int CasosAsociados { get; set; }
 }
 
-public class RolMaestroDto
-{
-    public int Id { get; set; }
-    public string Nombre { get; set; } = string.Empty;
-    public int UsuariosAsociados { get; set; }
-}

@@ -20,6 +20,9 @@ public class PerfilViewModel
     [Display(Name = "Email")]
     public string Mail { get; set; } = string.Empty;
 
+    /// <summary>Solo lectura: si el rol actual puede cambiar el email.</summary>
+    public bool PuedeEditarMail { get; set; }
+
     [Display(Name = "Avisos por mail")]
     public bool NotificarPorMail { get; set; } = true;
 

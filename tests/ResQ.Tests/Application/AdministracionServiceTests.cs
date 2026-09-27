@@ -142,20 +142,6 @@ public class AdministracionServiceTests
         Assert.Empty(await sut.GetCriteriosAsync());
     }
 
-    [Fact]
-    public async Task No_se_elimina_un_rol_en_uso()
-    {
-        using var context = TestDbContextFactory.Create();
-        var sut = new AdministracionService(context);
-        var rol = new Rol { Nombre = "Operador" };
-        context.Add(rol);
-        await context.SaveChangesAsync();
-        context.Usuario.Add(new Usuario { Nombre = "x", Apellido = "y", Mail = "x@resq.org", Contraseña = "x", IdRol = rol.Id });
-        await context.SaveChangesAsync();
-
-        Assert.False((await sut.EliminarRolAsync(rol.Id)).Exito);
-    }
-
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -167,7 +153,6 @@ public class AdministracionServiceTests
         Assert.False((await sut.GuardarEstadoAsync(new EstadoMaestroDto { Nombre = nombre })).Exito);
         Assert.False((await sut.GuardarPrioridadAsync(new PrioridadMaestroDto { Nombre = nombre })).Exito);
         Assert.False((await sut.GuardarGrupoAsync(new GrupoMaestroDto { Nombre = nombre })).Exito);
-        Assert.False((await sut.GuardarRolAsync(new RolMaestroDto { Nombre = nombre })).Exito);
     }
 
     [Fact]

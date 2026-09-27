@@ -210,16 +210,6 @@ public class FormularioController : Controller
         }
     }
 
-    public async Task<IActionResult> ExportarPlantilla()
-    {
-        var maestros = await CargarDatosMaestros();
-        var bytes = _importacionService.GenerarPlantilla(maestros);
-
-        return File(bytes,
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "ResQ-plantilla-carga-situacion.xlsx");
-    }
-
     /// <summary>
     /// Lee el Excel y devuelve los datos para que el JS los vuelque en el
     /// formulario en pantalla. No guarda nada: la persona revisa lo importado y

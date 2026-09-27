@@ -80,7 +80,7 @@
             </div>
             <div>
                 <h4 class="mb-0 font-manrope">ResQ</h4>
-                <p class="text-muted mb-0" style="font-size: 0.8rem;">Sistema DDA — Municipio de Moreno</p>
+                <p class="text-muted mb-0" style="font-size: 0.8rem;">Sistema DDA — Municipio de San Miguel</p>
             </div>
         </div>
 
@@ -131,5 +131,10 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        document.querySelectorAll('.alert-success').forEach(alerta => {
+            setTimeout(() => { alerta.style.transition = 'opacity .3s'; alerta.style.opacity = '0'; setTimeout(() => alerta.remove(), 300); }, 4000);
+        });
+    </script>
 </body>
 </html>

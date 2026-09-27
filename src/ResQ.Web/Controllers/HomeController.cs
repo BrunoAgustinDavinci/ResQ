@@ -96,8 +96,15 @@ public class HomeController : Controller
 
             if (!string.IsNullOrEmpty(searchTerm))
             {
+                // El numero de situacion que se ve en pantalla es #SIT-012 (con
+                // ceros y prefijo), pero el Id de la base es 12. Se sacan los
+                // digitos de lo que se escribio para poder buscar "012",
+                // "SIT-012" o "12" y que las tres encuentren el mismo caso.
+                var soloDigitos = new string(searchTerm.Where(char.IsDigit).ToArray());
+
                 formularios = formularios.Where(f =>
                     f.Id.ToString().Contains(searchTerm) ||
+                    (soloDigitos.Length > 0 && f.Id.ToString("D3").Contains(soloDigitos)) ||
                     (f.NombreMenor != null && f.NombreMenor.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
                 );
             }

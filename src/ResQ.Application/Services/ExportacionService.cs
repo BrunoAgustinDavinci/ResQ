@@ -13,7 +13,7 @@ public class ExportacionService : IExportacionService
 {
     private static readonly CultureInfo Cultura = new("es-AR");
     private const string TituloReporte = "ResQ — Reporte de situaciones";
-    private const string Subtitulo = "Dirección de Derechos de la Adolescencia — Municipio de Moreno";
+    private const string Subtitulo = "Dirección de Derechos de la Adolescencia — Municipio de San Miguel";
     private const string NotaPrivacidad =
         "Este reporte contiene únicamente datos agregados. No incluye información personal de los menores.";
 

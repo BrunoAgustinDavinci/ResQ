@@ -248,46 +248,6 @@ public class AdministracionService : IAdministracionService
         return ResultadoOperacionDto.Ok();
     }
 
-    // --------------------------------------------------------------- Roles
-    public async Task<List<RolMaestroDto>> GetRolesAsync() =>
-        await _context.Rol
-            .OrderBy(r => r.Id)
-            .Select(r => new RolMaestroDto
-            {
-                Id = r.Id,
-                Nombre = r.Nombre,
-                UsuariosAsociados = r.Usuarios.Count
-            })
-            .ToListAsync();
-
-    public async Task<ResultadoOperacionDto> GuardarRolAsync(RolMaestroDto dto)
-    {
-        var error = ValidarNombre(dto.Nombre);
-        if (error is not null) return ResultadoOperacionDto.Error(error);
-
-        var rol = dto.Id == 0 ? new Rol() : await _context.Rol.FindAsync(dto.Id);
-        if (rol is null) return ResultadoOperacionDto.Error("El rol no existe.");
-
-        rol.Nombre = dto.Nombre.Trim();
-        if (dto.Id == 0) _context.Rol.Add(rol);
-        await _context.SaveChangesAsync();
-        return ResultadoOperacionDto.Ok();
-    }
-
-    public async Task<ResultadoOperacionDto> EliminarRolAsync(int id)
-    {
-        var rol = await _context.Rol.FindAsync(id);
-        if (rol is null) return ResultadoOperacionDto.Ok();
-
-        var usuarios = await _context.Usuario.CountAsync(u => u.IdRol == id);
-        if (usuarios > 0)
-            return ResultadoOperacionDto.Error($"No se puede eliminar \"{rol.Nombre}\": lo usan {usuarios} usuario(s).");
-
-        _context.Rol.Remove(rol);
-        await _context.SaveChangesAsync();
-        return ResultadoOperacionDto.Ok();
-    }
-
     private static string? ValidarNombre(string? nombre) =>
         string.IsNullOrWhiteSpace(nombre) ? "El nombre es obligatorio." : null;
 }

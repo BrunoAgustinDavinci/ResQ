@@ -8,7 +8,7 @@
 
 <!-- Content Body -->
 <div class="px-4 pb-4">
-    <form asp-action="Edit" method="post" id="formularioEdicion">
+    <form asp-action="Edit" method="post" id="formularioEdicion" data-gate-guardar>
         <input asp-for="Id" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 

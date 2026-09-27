@@ -8,8 +8,7 @@
         ("estados", "Estados", Model.Estados.Count),
         ("prioridades", "Prioridades", Model.Prioridades.Count),
         ("grupos", "Grupos", Model.Grupos.Count),
-        ("criterios", "Criterios", Model.Criterios.Count),
-        ("roles", "Roles", Model.Roles.Count)
+        ("criterios", "Criterios", Model.Criterios.Count)
     };
     var coloresBootstrap = new[] { "primary", "secondary", "success", "danger", "warning", "info", "dark" };
 }
@@ -270,45 +269,6 @@
             </div>
         </div>
 
-        <!-- ============================ ROLES ============================ -->
-        <div class="tab-pane fade @(Model.Tab == "roles" ? "show active" : "")" id="tab-roles" role="tabpanel">
-            <div class="d-flex justify-content-end mb-2">
-                <button type="button" class="btn btn-primary btn-sm" onclick="abrirRol()">Nuevo rol</button>
-            </div>
-            <div class="bg-white rounded-4 shadow-sm border table-responsive">
-                <table class="table table-hover mb-0 text-nowrap">
-                    <thead class="table-light">
-                        <tr><th class="ps-4">Nombre</th><th>Usuarios</th><th class="text-end pe-4">Acciones</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var r in Model.Roles)
-                        {
-                            <tr>
-                                <td class="ps-4 fw-semibold">@r.Nombre</td>
-                                <td>@r.UsuariosAsociados</td>
-                                <td class="text-end pe-4">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
-                                            onclick="abrirRol(@Html.Raw(Json.Serialize(r)))">
-                                        <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
-                                    </button>
-                                    <form asp-action="EliminarRol" method="post" class="d-inline"
-                                          onsubmit="return confirm('¿Eliminar el rol @r.Nombre?')">
-                                        <input type="hidden" name="id" value="@r.Id" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
-                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <p class="text-muted small mt-2">
-                Ojo: los permisos están atados a los nombres Administrador, Supervisor y Operador.
-                Un rol nuevo se puede asignar, pero todavía no habilita pantallas por sí solo.
-            </p>
-        </div>
     </div>
 </div>
 
@@ -445,23 +405,6 @@
     </div>
 </div>
 
-<div class="modal fade" id="modalRol" tabindex="-1">
-    <div class="modal-dialog">
-        <form asp-action="GuardarRol" method="post" class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">Rol</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-            <div class="modal-body">
-                <input type="hidden" name="Id" />
-                <label class="form-label fw-semibold small">Nombre</label>
-                <input name="Nombre" class="form-control" required maxlength="50" />
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary">Guardar</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 @section Scripts {
     <script>
         // Un solo modal por tabla: se completa con los datos de la fila que se
@@ -477,6 +420,9 @@
                 if (campo.type === 'checkbox') campo.checked = !!valor;
                 else campo.value = valor ?? '';
             });
+            // El "como estaba al abrirlo" es este momento, no la carga de la
+            // pagina: el form ya existia vacio en el DOM antes de completarlo.
+            resqGatearGuardar(form);
             bootstrap.Modal.getOrCreateInstance(modal).show();
         }
 
@@ -484,6 +430,5 @@
         const abrirPrioridad = datos => abrirModal('modalPrioridad', datos, { Orden: 0, ColorBootstrap: 'secondary' });
         const abrirGrupo = datos => abrirModal('modalGrupo', datos, {});
         const abrirCriterio = datos => abrirModal('modalCriterio', datos, {});
-        const abrirRol = datos => abrirModal('modalRol', datos, {});
     </script>
 }

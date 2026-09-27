@@ -10,7 +10,8 @@
         <form method="get" asp-action="Index" class="d-flex flex-wrap gap-3 align-items-center w-100">
             <div class="search-input-group flex-grow-1" style="max-width: 400px;">
                 <span class="material-symbols-outlined text-muted fs-5 me-2">search</span>
-                <input name="searchTerm" placeholder="Buscar por ID o nombre..." aria-label="Buscar por ID o nombre del menor" type="text" value="@Model.SearchTerm" />
+                <input name="searchTerm" placeholder="Buscar por N° de situación o nombre..." aria-label="Buscar por número de situación o nombre del menor"
+                       type="text" value="@Model.SearchTerm" oninput="resqBuscarConDebounce(this.form)" />
             </div>
             <div class="vr d-none d-lg-block mx-2"></div>
             <select name="estadoId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
@@ -110,6 +111,14 @@
     <script>
         // El contador de cada columna se recalcula en el cliente: antes quedaba con el
         // numero que vino del servidor hasta recargar la pagina.
+        // Filtra sin esperar el Enter, pero no en cada tecla: evita una consulta
+        // al servidor por letra escrita.
+        let resqBusquedaTimer = null;
+        function resqBuscarConDebounce(form) {
+            clearTimeout(resqBusquedaTimer);
+            resqBusquedaTimer = setTimeout(() => form.submit(), 400);
+        }
+
         function actualizarContadores() {
             document.querySelectorAll('.kanban-column').forEach(col => {
                 const contador = col.querySelector('[data-contador]');
@@ -621,7 +630,7 @@
             }
 
             const cp = codigoPostal ? ` (${codigoPostal})` : '';
-            const direccion = `${calle} ${altura}${cp}, Moreno, Buenos Aires, Argentina`;
+            const direccion = `${calle} ${altura}${cp}, San Miguel, Buenos Aires, Argentina`;
             window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`, '_blank');
         }
     </script>

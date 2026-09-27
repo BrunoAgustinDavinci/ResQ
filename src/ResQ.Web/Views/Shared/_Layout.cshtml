@@ -310,13 +310,13 @@
 </head>
 <body>
     <aside class="sidebar">
-        <div class="sidebar-brand">
+        <a asp-controller="Home" asp-action="Index" class="sidebar-brand text-decoration-none" title="Ir a Situaciones">
             <div class="brand-logo">RS</div>
             <div class="d-none d-lg-block">
                 <h6 class="mb-0 text-white fw-bold">ResQ</h6>
                 <small class="text-white-50" style="font-size: 0.7rem;">Gestión de Situaciones</small>
             </div>
-        </div>
+        </a>
         <nav class="flex-grow-1">
             <a asp-controller="Home" asp-action="Index" title="Situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")">
                 <span class="material-symbols-outlined">view_kanban</span>
@@ -325,10 +325,6 @@
             <a asp-controller="Reportes" asp-action="Index" title="Reportes" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Reportes" ? "active" : "")">
                 <span class="material-symbols-outlined">assessment</span>
                 <span>Reportes</span>
-            </a>
-            <a asp-controller="Agenda" asp-action="Index" title="Agenda de turnos" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Agenda" ? "active" : "")">
-                <span class="material-symbols-outlined">calendar_month</span>
-                <span>Agenda</span>
             </a>
             <a asp-controller="Entidades" asp-action="Index" title="Entidades" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Entidades" ? "active" : "")">
                 <span class="material-symbols-outlined">apartment</span>
@@ -543,10 +539,57 @@
             });
         }
 
+        // El cartel de "guardado con éxito" no tiene que quedar pegado en
+        // pantalla para siempre: se cierra solo a los pocos segundos. Los de
+        // error se dejan como estan, porque el usuario los necesita para
+        // corregir algo.
+        document.querySelectorAll('.alert-success').forEach(alerta => {
+            setTimeout(() => bootstrap.Alert.getOrCreateInstance(alerta)?.close(), 4000);
+        });
+
+        // Mi perfil: los dos switches de avisos no pueden quedar los dos
+        // apagados. En vez de mostrar un error al guardar, destildar uno
+        // prende el otro solo, asi nunca se llega a ese estado.
+        function resqMantenerUnAvisoActivo(switchTocado, idDelOtro) {
+            if (switchTocado.checked) return;
+            const otro = document.getElementById(idDelOtro);
+            if (otro && !otro.checked) otro.checked = true;
+        }
+
         function resqAlternarSidebar() {
             const colapsado = document.documentElement.classList.toggle('sidebar-colapsado');
             try { localStorage.setItem('resq-sidebar', colapsado ? 'colapsado' : 'abierto'); } catch (e) { }
         }
+
+        // Una "foto" de los valores de un formulario, para comparar y saber si
+        // cambio algo. La usan tanto el aviso de salida como el bloqueo del
+        // boton Guardar, asi hay una sola nocion de "esto es lo mismo que antes".
+        function resqSerializarFormulario(form) {
+            return JSON.stringify([...new FormData(form)]
+                .filter(([k]) => k !== '__RequestVerificationToken')
+                .map(([k, v]) => [k, v instanceof File ? v.name : v]));
+        }
+
+        // El boton Guardar arranca bloqueado y se habilita recien cuando algo
+        // del formulario cambia respecto de como estaba al mostrarlo. Los
+        // modales que se rellenan con JS (el ABM) tienen que llamar a esto de
+        // nuevo cada vez que se abren, porque su "como estaba al mostrarlo" es
+        // el momento en que se completan los campos, no la carga de la pagina.
+        function resqGatearGuardar(form) {
+            if (!form) return;
+            const boton = form.querySelector('button[type="submit"], input[type="submit"]');
+            if (!boton) return;
+
+            form.dataset.snapshotGuardar = resqSerializarFormulario(form);
+            const actualizar = () => { boton.disabled = resqSerializarFormulario(form) === form.dataset.snapshotGuardar; };
+            actualizar();
+            form.addEventListener('input', actualizar);
+            form.addEventListener('change', actualizar);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('form[data-gate-guardar]').forEach(resqGatearGuardar);
+        });
 
         // ---------------------------------------------------------------
         // Aviso de cambios sin guardar al salir de la pagina
@@ -559,16 +602,13 @@
         window.resqCambiosPendientes = [];
         (function () {
             let enviando = false;
-            const foto = f => JSON.stringify([...new FormData(f)]
-                .filter(([k]) => k !== '__RequestVerificationToken')
-                .map(([k, v]) => [k, v instanceof File ? v.name : v]));
             const forms = () => [...document.querySelectorAll('form')]
                 .filter(f => (f.method || '').toLowerCase() === 'post' && f.dataset.fotoInicial !== undefined);
 
             document.addEventListener('DOMContentLoaded', () => {
                 document.querySelectorAll('form').forEach(f => {
                     if ((f.method || '').toLowerCase() !== 'post') return;
-                    f.dataset.fotoInicial = foto(f);
+                    f.dataset.fotoInicial = resqSerializarFormulario(f);
                     // Solo cuenta como envio si la validacion no lo cancelo.
                     f.addEventListener('submit', e => setTimeout(() => { if (!e.defaultPrevented) enviando = true; }));
                 });
@@ -576,7 +616,7 @@
 
             window.addEventListener('beforeunload', e => {
                 if (enviando) return;
-                const hayCambios = forms().some(f => foto(f) !== f.dataset.fotoInicial)
+                const hayCambios = forms().some(f => resqSerializarFormulario(f) !== f.dataset.fotoInicial)
                     || window.resqCambiosPendientes.some(fn => fn());
                 if (hayCambios) { e.preventDefault(); e.returnValue = ''; }
             });

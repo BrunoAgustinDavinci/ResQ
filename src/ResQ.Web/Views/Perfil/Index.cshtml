@@ -13,7 +13,7 @@
     }
 
     <div class="bg-white rounded-4 shadow-sm border p-4">
-        <form asp-action="Index" method="post" enctype="multipart/form-data">
+        <form asp-action="Index" method="post" enctype="multipart/form-data" data-gate-guardar>
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
@@ -53,9 +53,18 @@
                 </div>
                 <div class="col-12">
                     <label asp-for="Mail" class="form-label fw-semibold"></label>
-                    <input asp-for="Mail" class="form-control" />
+                    @* readonly (no disabled): asi el valor viaja igual en el POST y no
+                       hace falta reponerlo aparte para que la validacion no lo rechace. *@
+                    <input asp-for="Mail" class="form-control" readonly="@(!Model.PuedeEditarMail)" />
                     <span asp-validation-for="Mail" class="text-danger small"></span>
-                    <div class="form-text">Si cambiás el email vas a tener que volver a verificarlo.</div>
+                    @if (Model.PuedeEditarMail)
+                    {
+                        <div class="form-text">Si cambiás el email vas a tener que volver a verificarlo.</div>
+                    }
+                    else
+                    {
+                        <div class="form-text">Solo administración o supervisión pueden cambiar el email.</div>
+                    }
                 </div>
                 <div class="col-12">
                     <label asp-for="Foto" class="form-label fw-semibold"></label>
@@ -69,13 +78,14 @@
             <hr class="my-4" />
 
             <h6 class="fw-bold mb-2">Avisos</h6>
-            <p class="text-muted small">Tiene que quedar activo al menos uno de los dos.</p>
             <div class="form-check form-switch mb-2">
-                <input class="form-check-input" type="checkbox" role="switch" asp-for="NotificarPorMail" />
+                <input class="form-check-input" type="checkbox" role="switch" asp-for="NotificarPorMail"
+                       onchange="resqMantenerUnAvisoActivo(this, 'NotificarEnApp')" />
                 <label class="form-check-label" asp-for="NotificarPorMail"></label>
             </div>
             <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" role="switch" asp-for="NotificarEnApp" />
+                <input class="form-check-input" type="checkbox" role="switch" asp-for="NotificarEnApp"
+                       onchange="resqMantenerUnAvisoActivo(this, 'NotificarPorMail')" />
                 <label class="form-check-label" asp-for="NotificarEnApp"></label>
             </div>
 

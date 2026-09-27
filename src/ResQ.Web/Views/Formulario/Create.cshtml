@@ -9,10 +9,6 @@
 <div class="bg-white border-bottom p-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-secondary" onclick="exportarPlantilla()"
-                    title="Descargar un Excel vacío para completar fuera del sistema">
-                <i class="bi bi-download"></i> Exportar Plantilla
-            </button>
             <button type="button" class="btn btn-outline-primary" onclick="importarFormulario()"
                     title="Cargar un Excel completado: los datos se vuelcan acá para revisarlos antes de guardar">
                 <i class="bi bi-upload"></i> Importar Formulario
@@ -23,7 +19,7 @@
 
 <!-- Content Body -->
 <div class="px-4 pb-4">
-    <form asp-action="Create" method="post" id="formularioIngreso">
+    <form asp-action="Create" method="post" id="formularioIngreso" data-gate-guardar>
         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
         <!-- Información Personal -->
@@ -260,10 +256,6 @@
                 container.style.display = this.value === 'true' ? 'block' : 'none';
             });
         });
-
-        function exportarPlantilla() {
-            window.location.href = '@Url.Action("ExportarPlantilla", "Formulario")';
-        }
 
         function importarFormulario() {
             const input = document.createElement('input');

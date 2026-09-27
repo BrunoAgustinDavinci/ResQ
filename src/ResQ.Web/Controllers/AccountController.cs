@@ -188,6 +188,35 @@ public class AccountController : Controller
         return RedirectToAction(nameof(Verificar), new { email });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReenviarMFA()
+    {
+        var userIdStr = HttpContext.Session.GetString("MFA_UserId");
+        if (userIdStr == null) return RedirectToAction(nameof(Login));
+
+        var usuario = await _usuarioService.GetByIdAsync(int.Parse(userIdStr));
+        if (usuario == null) return RedirectToAction(nameof(Login));
+
+        var codigo = await _tokenService.GenerarCodigoMfaAsync(usuario.Id);
+
+        try
+        {
+            await _emailService.EnviarCodigoMfaAsync(usuario.Mail, usuario.NombreCompleto, codigo);
+            TempData["MfaInfo"] = "Te reenviamos el código a tu correo.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo reenviar el codigo MFA a {Mail}", usuario.Mail);
+            TempData["MfaAviso"] = "No pudimos reenviarte el código por correo. Contactá al administrador.";
+        }
+
+        if (_env.IsDevelopment())
+            TempData["MfaCodigoDev"] = codigo;
+
+        return RedirectToAction(nameof(VerificarMFA));
+    }
+
     [HttpGet]
     public IActionResult VerificarMFA()
     {
@@ -197,6 +226,7 @@ public class AccountController : Controller
         // TempData se consume al leerse: sin esto, un codigo mal ingresado hace
         // desaparecer tanto el aviso de error como el codigo de desarrollo.
         TempData.Keep("MfaAviso");
+        TempData.Keep("MfaInfo");
         TempData.Keep("MfaCodigoDev");
 
         return View();

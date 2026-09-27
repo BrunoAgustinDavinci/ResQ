@@ -25,7 +25,4 @@ public interface IAdministracionService
     Task<ResultadoOperacionDto> GuardarCriterioAsync(CriterioMaestroDto criterio);
     Task<ResultadoOperacionDto> EliminarCriterioAsync(int id);
 
-    Task<List<RolMaestroDto>> GetRolesAsync();
-    Task<ResultadoOperacionDto> GuardarRolAsync(RolMaestroDto rol);
-    Task<ResultadoOperacionDto> EliminarRolAsync(int id);
 }

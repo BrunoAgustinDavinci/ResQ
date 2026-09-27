@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ResQ.Application.Interfaces;
+using ResQ.Domain.Common;
 using ResQ.Web.Models;
 using System.Security.Claims;
 
@@ -40,6 +41,12 @@ public class PerfilController : Controller
     private int UsuarioActualId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
+    /// <summary>
+    /// El email es la identidad con la que se inicia sesion; una operadora no
+    /// puede cambiarselo sola. Solo administracion y supervision pueden.
+    /// </summary>
+    private bool PuedeEditarMail => User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor);
+
     public async Task<IActionResult> Index()
     {
         var usuario = await _usuarioService.GetByIdAsync(UsuarioActualId);
@@ -57,7 +64,8 @@ public class PerfilController : Controller
             FotoPerfil = usuario.FotoPerfil,
             NombreRol = usuario.NombreRol,
             EmailVerificado = usuario.EmailVerificado,
-            FechaDeIngreso = usuario.FechaDeIngreso
+            FechaDeIngreso = usuario.FechaDeIngreso,
+            PuedeEditarMail = PuedeEditarMail
         });
     }
 
@@ -74,6 +82,12 @@ public class PerfilController : Controller
         model.NombreRol = usuario.NombreRol;
         model.EmailVerificado = usuario.EmailVerificado;
         model.FechaDeIngreso = usuario.FechaDeIngreso;
+        model.PuedeEditarMail = PuedeEditarMail;
+
+        // Se descarta cualquier mail que haya llegado en el pedido si el rol no
+        // puede cambiarlo, antes de validar: ocultar el campo en la vista no
+        // alcanza, un POST armado a mano podria mandarlo igual.
+        if (!PuedeEditarMail) model.Mail = usuario.Mail;
 
         if (!ModelState.IsValid) return View(model);
 

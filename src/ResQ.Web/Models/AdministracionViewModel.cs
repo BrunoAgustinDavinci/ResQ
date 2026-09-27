@@ -13,5 +13,4 @@ public class AdministracionViewModel
     public List<PrioridadMaestroDto> Prioridades { get; set; } = new();
     public List<GrupoMaestroDto> Grupos { get; set; } = new();
     public List<CriterioMaestroDto> Criterios { get; set; } = new();
-    public List<RolMaestroDto> Roles { get; set; } = new();
 }
