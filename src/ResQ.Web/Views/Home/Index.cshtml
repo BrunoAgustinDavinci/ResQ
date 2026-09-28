@@ -96,7 +96,7 @@
 </div>
 
 <div class="modal fade" id="situationDetailModal" tabindex="-1">
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-xl" style="max-width: min(1400px, 95vw);">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Detalle de Situación</h5>
@@ -225,6 +225,34 @@
                 c.addEventListener('input', () => { c.setCustomValidity(''); actualizar(); });
                 c.addEventListener('change', actualizar);
             });
+
+            resqActualizarMapaSituacion();
+            ['situationStreet', 'situationNumber', 'situationPostalCode'].forEach(id =>
+                document.getElementById(id)?.addEventListener('input', resqActualizarMapaSituacion));
+        }
+
+        // MODAL-01: mapa embebido (sin API key) en vez del boton que abria Google
+        // Maps en otra pestaña. Se recalcula si se edita calle, numero o CP.
+        function resqActualizarMapaSituacion() {
+            const calle = document.getElementById('situationStreet')?.value;
+            const altura = document.getElementById('situationNumber')?.value;
+            const codigoPostal = document.getElementById('situationPostalCode')?.value;
+            const mapa = document.getElementById('mapaSituacion');
+            const aviso = document.getElementById('mapaSituacionAviso');
+            if (!mapa || !aviso) return;
+
+            if (!calle || !altura) {
+                mapa.style.display = 'none';
+                mapa.src = '';
+                aviso.style.display = '';
+                return;
+            }
+
+            const cp = codigoPostal ? ` (${codigoPostal})` : '';
+            const direccion = `${calle} ${altura}${cp}, San Miguel, Buenos Aires, Argentina`;
+            mapa.src = `https://www.google.com/maps?q=${encodeURIComponent(direccion)}&output=embed`;
+            mapa.style.display = '';
+            aviso.style.display = 'none';
         }
 
         const hayCambiosSinGuardar = () =>
@@ -619,19 +647,5 @@
             .catch(() => resqAviso('No se pudo desvincular.'));
         }
 
-        function verEnMapa() {
-            const calle = document.getElementById('situationStreet').value;
-            const altura = document.getElementById('situationNumber').value;
-            const codigoPostal = document.getElementById('situationPostalCode').value;
-
-            if (!calle || !altura) {
-                resqAviso('Este caso no tiene calle y altura cargadas.', 'warning');
-                return;
-            }
-
-            const cp = codigoPostal ? ` (${codigoPostal})` : '';
-            const direccion = `${calle} ${altura}${cp}, San Miguel, Buenos Aires, Argentina`;
-            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`, '_blank');
-        }
     </script>
 }

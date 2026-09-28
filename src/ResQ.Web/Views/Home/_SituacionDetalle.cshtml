@@ -110,9 +110,13 @@
                             <div class="invalid-feedback" data-error-for="CodigoPostal">@ReglasFormulario.CodigoPostalMensaje</div>
                         </div>
                         <div class="col-12">
-                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="verEnMapa()">
-                                <i class="bi bi-geo-alt-fill me-2"></i>Ver ubicación en Google Maps
-                            </button>
+                            <label class="form-label fw-semibold small mb-1">Ubicación</label>
+                            @* Mapa embebido de Google sin clave de API (mismo enfoque que en
+                               Entidades/Index): alcanza para ubicar el caso, y se actualiza solo
+                               si se edita la calle, el numero o el CP. *@
+                            <iframe id="mapaSituacion" style="border:0; width:100%; height:220px; display:none;"
+                                    title="Ubicación del caso" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                            <p id="mapaSituacionAviso" class="text-muted small mb-0">Cargá calle y número para ver la ubicación en el mapa.</p>
                         </div>
                     </div>
                 </div>
