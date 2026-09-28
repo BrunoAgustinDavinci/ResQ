@@ -70,7 +70,10 @@ public class UsuarioService : IUsuarioService
             Mail = usuarioDto.Mail,
             Contraseña = BCrypt.Net.BCrypt.HashPassword(password),
             FechaDeIngreso = DateTime.Now,
-            IdRol = usuarioDto.IdRol
+            IdRol = usuarioDto.IdRol,
+            // PWD-01: la contraseña la eligió el administrador, es solo para el
+            // alta. No debe quedar "sabida" por el admin.
+            DebeCambiarContrasena = true
         };
 
         _context.Usuario.Add(usuario);
@@ -174,6 +177,8 @@ public class UsuarioService : IUsuarioService
         // alguien se bloqueo por olvidarsela.
         usuario.IntentosFallidos = 0;
         usuario.BloqueadoHasta = null;
+        // PWD-01: cualquier cambio de contraseña (forzado o no) cumple el objetivo.
+        usuario.DebeCambiarContrasena = false;
         await _context.SaveChangesAsync();
         return (true, null);
     }
@@ -241,6 +246,7 @@ public class UsuarioService : IUsuarioService
         IdRol = usuario.IdRol,
         NombreRol = usuario.Rol?.Nombre ?? string.Empty,
         EmailVerificado = usuario.EmailVerificado,
-        FotoPerfil = usuario.FotoPerfil
+        FotoPerfil = usuario.FotoPerfil,
+        DebeCambiarContrasena = usuario.DebeCambiarContrasena
     };
 }

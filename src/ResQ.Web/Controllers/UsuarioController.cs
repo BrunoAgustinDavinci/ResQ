@@ -97,7 +97,8 @@ public class UsuarioController : Controller
             _logger.LogError(ex, "No se pudo enviar el codigo de verificacion a {Mail}", model.Mail);
         }
 
-        TempData["SuccessMessage"] = $"Usuario creado. Se envió un código de verificación a {model.Mail}.";
+        TempData["SuccessMessage"] = $"Usuario creado. Se envió un código de verificación a {model.Mail}. " +
+            "Va a tener que elegir su propia contraseña en el primer inicio de sesión.";
         return RedirectToAction(nameof(Index));
     }
 

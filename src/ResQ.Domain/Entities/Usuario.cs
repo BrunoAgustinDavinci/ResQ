@@ -25,6 +25,10 @@ public class Usuario : BaseEntity
     public bool NotificarPorMail { get; set; } = true;
     public bool NotificarEnApp { get; set; } = true;
 
+    /// <summary>PWD-01: si lo creo un administrador, tiene que cambiar la
+    /// contraseña en el primer login (la que puso el admin es solo para el alta).</summary>
+    public bool DebeCambiarContrasena { get; set; }
+
     // Navegación
     public virtual Rol? Rol { get; set; }
     public virtual ICollection<Formulario> FormulariosResponsable { get; set; } = new List<Formulario>();

@@ -8,6 +8,7 @@ using ResQ.Application.Services;
 using ResQ.Domain.Entities;
 using ResQ.Infrastructure.Data;
 using ResQ.Web.Controllers;
+using ResQ.Web.Models;
 
 namespace ResQ.Tests.Web;
 
@@ -19,7 +20,7 @@ namespace ResQ.Tests.Web;
 public class AccountControllerMfaTests
 {
     private static async Task<(Usuario usuario, TokenAutenticacion token, ResQDbContext context)> SembrarUsuarioYToken(
-        string codigo, bool esValido, DateTime fechaExpiracion)
+        string codigo, bool esValido, DateTime fechaExpiracion, bool debeCambiarContrasena = false)
     {
         var context = TestDbContextFactory.Create();
 
@@ -31,7 +32,8 @@ public class AccountControllerMfaTests
             Mail = "laura@resq.org",
             Contraseña = "hash",
             FechaDeIngreso = DateTime.Now,
-            IdRol = 1
+            IdRol = 1,
+            DebeCambiarContrasena = debeCambiarContrasena
         };
         context.Usuario.Add(usuario);
         await context.SaveChangesAsync();
@@ -133,6 +135,72 @@ public class AccountControllerMfaTests
 
         var tokenSinCambios = context.TokenAutenticacion.Single(t => t.Id == token.Id);
         Assert.True(tokenSinCambios.EsValido);
+    }
+
+    /// <summary>
+    /// PWD-01: un usuario creado por un administrador tiene que elegir su
+    /// propia contraseña antes de terminar de entrar, aunque el MFA ya haya
+    /// verificado su identidad.
+    /// </summary>
+    [Fact]
+    public async Task POST_con_codigo_correcto_y_contrasena_pendiente_no_inicia_sesion_todavia()
+    {
+        var (usuario, _, context) = await SembrarUsuarioYToken(
+            codigo: "123456", esValido: true, fechaExpiracion: DateTime.Now.AddMinutes(10), debeCambiarContrasena: true);
+        var (controller, auth) = CrearController(context, usuario.Id);
+
+        var resultado = await controller.VerificarMFA("123456");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(resultado);
+        Assert.Equal(nameof(AccountController.CambiarContrasenaObligatoria), redirect.ActionName);
+        Assert.False(auth.SignInFueLlamado);
+    }
+
+    [Fact]
+    public void GET_cambiar_contrasena_obligatoria_sin_sesion_pendiente_redirige_a_Login()
+    {
+        var context = TestDbContextFactory.Create();
+        var (controller, _) = CrearController(context, usuarioIdEnSesion: null);
+
+        var resultado = controller.CambiarContrasenaObligatoria();
+
+        var redirect = Assert.IsType<RedirectToActionResult>(resultado);
+        Assert.Equal("Login", redirect.ActionName);
+    }
+
+    [Fact]
+    public async Task POST_cambiar_contrasena_obligatoria_con_contrasena_valida_completa_el_login()
+    {
+        var (usuario, _, context) = await SembrarUsuarioYToken(
+            codigo: "123456", esValido: true, fechaExpiracion: DateTime.Now.AddMinutes(10), debeCambiarContrasena: true);
+        var (controller, auth) = CrearController(context, usuario.Id);
+        await controller.VerificarMFA("123456"); // deja la sesion en el paso pendiente (PWD_UserId)
+
+        var resultado = await controller.CambiarContrasenaObligatoria(
+            new CambiarContrasenaObligatoriaViewModel { Contrasena = "NuevaClave123", Repetir = "NuevaClave123" });
+
+        var redirect = Assert.IsType<RedirectToActionResult>(resultado);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.Equal("Home", redirect.ControllerName);
+        Assert.True(auth.SignInFueLlamado);
+
+        var usuarioActualizado = context.Usuario.Single(u => u.Id == usuario.Id);
+        Assert.False(usuarioActualizado.DebeCambiarContrasena);
+    }
+
+    [Fact]
+    public async Task POST_cambiar_contrasena_obligatoria_con_contrasena_corta_no_inicia_sesion()
+    {
+        var (usuario, _, context) = await SembrarUsuarioYToken(
+            codigo: "123456", esValido: true, fechaExpiracion: DateTime.Now.AddMinutes(10), debeCambiarContrasena: true);
+        var (controller, auth) = CrearController(context, usuario.Id);
+        await controller.VerificarMFA("123456");
+
+        var resultado = await controller.CambiarContrasenaObligatoria(
+            new CambiarContrasenaObligatoriaViewModel { Contrasena = "corta", Repetir = "corta" });
+
+        Assert.IsType<ViewResult>(resultado);
+        Assert.False(auth.SignInFueLlamado);
     }
 
     [Fact]

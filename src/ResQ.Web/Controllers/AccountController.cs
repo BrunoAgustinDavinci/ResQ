@@ -257,9 +257,63 @@ public class AccountController : Controller
         HttpContext.Session.Remove("MFA_RecordarMe");
         HttpContext.Session.Remove("MFA_ReturnUrl");
 
+        // PWD-01: la identidad ya se probó con MFA, pero falta el paso pendiente
+        // de elegir una contraseña propia antes de entrar.
+        if (usuario!.DebeCambiarContrasena)
+        {
+            HttpContext.Session.SetString("PWD_UserId", usuario.Id.ToString());
+            HttpContext.Session.SetString("PWD_RecordarMe", recordarMe.ToString());
+            HttpContext.Session.SetString("PWD_ReturnUrl", returnUrl ?? "");
+            return RedirectToAction(nameof(CambiarContrasenaObligatoria));
+        }
+
+        return await CompletarLoginAsync(usuario, recordarMe, returnUrl);
+    }
+
+    [HttpGet]
+    public IActionResult CambiarContrasenaObligatoria()
+    {
+        if (HttpContext.Session.GetString("PWD_UserId") == null)
+            return RedirectToAction(nameof(Login));
+
+        return View(new CambiarContrasenaObligatoriaViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CambiarContrasenaObligatoria(CambiarContrasenaObligatoriaViewModel model)
+    {
+        var userIdStr = HttpContext.Session.GetString("PWD_UserId");
+        if (userIdStr == null) return RedirectToAction(nameof(Login));
+
+        if (!ModelState.IsValid) return View(model);
+
+        var userId = int.Parse(userIdStr);
+        var (exito, motivo) = await _usuarioService.CambiarContrasenaAsync(userId, model.Contrasena);
+        if (!exito)
+        {
+            ModelState.AddModelError(string.Empty, motivo ?? "No se pudo cambiar la contraseña.");
+            return View(model);
+        }
+
+        var usuario = await _usuarioService.GetByIdAsync(userId);
+        var recordarMe = bool.Parse(HttpContext.Session.GetString("PWD_RecordarMe") ?? "false");
+        var returnUrl = HttpContext.Session.GetString("PWD_ReturnUrl");
+
+        HttpContext.Session.Remove("PWD_UserId");
+        HttpContext.Session.Remove("PWD_RecordarMe");
+        HttpContext.Session.Remove("PWD_ReturnUrl");
+
+        await _auditoriaService.RegistrarAsync(userId, "Restablecer", "Usuario", "Contraseña elegida en el primer login");
+
+        return await CompletarLoginAsync(usuario!, recordarMe, returnUrl);
+    }
+
+    private async Task<IActionResult> CompletarLoginAsync(ResQ.Application.DTOs.UsuarioDto usuario, bool recordarMe, string? returnUrl)
+    {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, usuario!.Id.ToString()),
+            new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
             new(ClaimTypes.Name, usuario.NombreCompleto),
             new(ClaimTypes.Email, usuario.Mail),
             new(ClaimTypes.Role, usuario.NombreRol)

@@ -117,6 +117,9 @@ BEGIN
         -- NOT-01: medios de aviso. Al menos uno queda siempre en 1.
         [NotificarPorMail] [bit] NOT NULL DEFAULT 1,
         [NotificarEnApp] [bit] NOT NULL DEFAULT 1,
+        -- PWD-01: si lo creo un administrador, tiene que elegir su propia
+        -- contraseña en el primer login (la que puso el admin es solo para el alta).
+        [DebeCambiarContrasena] [bit] NOT NULL DEFAULT 0,
         CONSTRAINT [PK_Usuario] PRIMARY KEY CLUSTERED ([Id] ASC),
         CONSTRAINT [FK_Usuario_Rol] FOREIGN KEY([IdRol]) 
             REFERENCES [dbo].[Rol] ([Id])
