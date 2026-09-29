@@ -61,6 +61,52 @@ public class AdministracionServiceTests
         Assert.True((await sut.GetEstadosAsync()).Single(e => e.Id == inicial.Id).EsInicial);
     }
 
+    /// <summary>EST-AUTO: los dos campos van juntos, o ninguno.</summary>
+    [Fact]
+    public async Task No_se_puede_configurar_dias_sin_estado_destino()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = new AdministracionService(context);
+        var (inicial, _, _, _, _) = await Sembrar(context);
+
+        var dto = (await sut.GetEstadosAsync()).Single(e => e.Id == inicial.Id);
+        dto.DiasParaAutoTransicion = 5;
+        dto.IdEstadoDestinoAutoTransicion = null;
+
+        Assert.False((await sut.GuardarEstadoAsync(dto)).Exito);
+    }
+
+    [Fact]
+    public async Task El_estado_destino_de_la_auto_transicion_no_puede_ser_el_mismo()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = new AdministracionService(context);
+        var (inicial, _, _, _, _) = await Sembrar(context);
+
+        var dto = (await sut.GetEstadosAsync()).Single(e => e.Id == inicial.Id);
+        dto.DiasParaAutoTransicion = 5;
+        dto.IdEstadoDestinoAutoTransicion = inicial.Id;
+
+        Assert.False((await sut.GuardarEstadoAsync(dto)).Exito);
+    }
+
+    [Fact]
+    public async Task Configurar_una_auto_transicion_valida()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = new AdministracionService(context);
+        var (inicial, otro, _, _, _) = await Sembrar(context);
+
+        var dto = (await sut.GetEstadosAsync()).Single(e => e.Id == inicial.Id);
+        dto.DiasParaAutoTransicion = 5;
+        dto.IdEstadoDestinoAutoTransicion = otro.Id;
+
+        Assert.True((await sut.GuardarEstadoAsync(dto)).Exito);
+        var guardado = (await sut.GetEstadosAsync()).Single(e => e.Id == inicial.Id);
+        Assert.Equal(5, guardado.DiasParaAutoTransicion);
+        Assert.Equal(otro.Id, guardado.IdEstadoDestinoAutoTransicion);
+    }
+
     [Fact]
     public async Task Marcar_otro_como_inicial_le_saca_la_marca_al_anterior()
     {

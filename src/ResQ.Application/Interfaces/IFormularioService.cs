@@ -8,6 +8,10 @@ public interface IFormularioService
 
     /// <summary>SEC-02: resuelve el Id real a partir del codigo no adivinable de la URL. Null si no existe.</summary>
     Task<int?> GetIdByCodigoAsync(Guid codigo);
+
+    /// <summary>EST-AUTO: casos en ese estado sin actividad (sin fila nueva en
+    /// Historial) hace al menos esa cantidad de dias.</summary>
+    Task<List<int>> GetIdsSinActualizarAsync(int idEstado, int diasSinActividad);
     Task<IEnumerable<FormularioDto>> GetAllAsync();
     Task<IEnumerable<FormularioDto>> GetByEstadoAsync(int idEstado);
     Task<IEnumerable<FormularioDto>> GetByResponsableAsync(int idUsuario);

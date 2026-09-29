@@ -37,6 +37,16 @@ public class FormularioService : IFormularioService
     public async Task<int?> GetIdByCodigoAsync(Guid codigo) =>
         await _context.Formulario.Where(f => f.Codigo == codigo).Select(f => (int?)f.Id).FirstOrDefaultAsync();
 
+    public async Task<List<int>> GetIdsSinActualizarAsync(int idEstado, int diasSinActividad)
+    {
+        var limite = DateTime.Now.AddDays(-diasSinActividad);
+        return await _context.Formulario
+            .Where(f => f.IdEstado == idEstado)
+            .Where(f => f.Historial.Max(h => h.FechaCambio) < limite)
+            .Select(f => f.Id)
+            .ToListAsync();
+    }
+
     public async Task<IEnumerable<FormularioDto>> GetAllAsync()
     {
         var formularios = await _context.Formulario

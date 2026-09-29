@@ -21,6 +21,13 @@ public class Estado : BaseEntity
     /// <summary>Estado que da el caso por cerrado.</summary>
     public bool EsFinal { get; set; }
 
+    // EST-AUTO: transicion automatica si un caso se queda sin actualizarse.
+    // Los dos van juntos: o estan los dos, o ninguno.
+    /// <summary>Dias sin actividad en este estado antes de pasar solo al destino. Null: no auto-transiciona.</summary>
+    public int? DiasParaAutoTransicion { get; set; }
+    public int? IdEstadoDestinoAutoTransicion { get; set; }
+
     // Navegación
+    public virtual Estado? EstadoDestinoAutoTransicion { get; set; }
     public virtual ICollection<Formulario> Formularios { get; set; } = new List<Formulario>();
 }

@@ -39,6 +39,7 @@ public class AvisosEnSegundoPlano : BackgroundService
             {
                 await GenerarRecordatoriosDeTurnosAsync();
                 await EnviarMailsPendientesAsync();
+                await TransicionarEstadosVencidosAsync();
             }
             catch (Exception ex)
             {
@@ -67,6 +68,38 @@ public class AvisosEnSegundoPlano : BackgroundService
                 $"/?searchTerm={turno.IdFormulario}");
 
             await turnos.MarcarRecordatorioEnviadoAsync(turno.Id);
+        }
+    }
+
+    /// <summary>
+    /// EST-AUTO: un caso que se queda N dias sin actividad en un estado con
+    /// transicion automatica configurada (ver Estado.DiasParaAutoTransicion)
+    /// pasa solo al estado destino. El propio CambiarEstadoAsync deja
+    /// constancia en el historial, asi que resetea el reloj de "sin actividad"
+    /// y no vuelve a dispararse hasta que pasen otra vez esos dias.
+    /// </summary>
+    private async Task TransicionarEstadosVencidosAsync()
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var catalogo = scope.ServiceProvider.GetRequiredService<ICatalogoService>();
+        var formularios = scope.ServiceProvider.GetRequiredService<IFormularioService>();
+
+        foreach (var estado in await catalogo.GetEstadosAsync())
+        {
+            if (estado.DiasParaAutoTransicion is not int dias || estado.IdEstadoDestinoAutoTransicion is not int destino)
+                continue;
+
+            foreach (var formularioId in await formularios.GetIdsSinActualizarAsync(estado.Id, dias))
+            {
+                var formulario = await formularios.GetByIdAsync(formularioId);
+                if (formulario == null) continue;
+
+                // Sin un usuario "sistema" en la base, el actor que queda en el
+                // historial es el responsable del caso; el comentario aclara
+                // que fue automatico.
+                await formularios.CambiarEstadoAsync(formularioId, destino, formulario.IdUsuarioResponsable,
+                    $"Transición automática: sin actividad por {dias} día(s)");
+            }
         }
     }
 

@@ -41,6 +41,8 @@ public class AdministracionService : IAdministracionService
                 ColorBootstrap = e.ColorBootstrap,
                 EsInicial = e.EsInicial,
                 EsFinal = e.EsFinal,
+                DiasParaAutoTransicion = e.DiasParaAutoTransicion,
+                IdEstadoDestinoAutoTransicion = e.IdEstadoDestinoAutoTransicion,
                 CasosAsociados = usos.ContainsKey(e.Id) ? usos[e.Id] : 0
             })
             .ToListAsync();
@@ -60,12 +62,27 @@ public class AdministracionService : IAdministracionService
             !await _context.Estado.AnyAsync(e => e.Id != estado.Id && e.EsInicial))
             return ResultadoOperacionDto.Error("Tiene que haber un estado inicial: marcá otro antes de sacarle la marca a este.");
 
+        // EST-AUTO: los dos campos van juntos, y el destino no puede ser el mismo estado.
+        if (dto.DiasParaAutoTransicion.HasValue != dto.IdEstadoDestinoAutoTransicion.HasValue)
+            return ResultadoOperacionDto.Error("Para la transición automática hace falta elegir los días y el estado destino, los dos.");
+        if (dto.DiasParaAutoTransicion.HasValue)
+        {
+            if (dto.DiasParaAutoTransicion.Value < 1)
+                return ResultadoOperacionDto.Error("Los días para la transición automática tienen que ser al menos 1.");
+            if (dto.IdEstadoDestinoAutoTransicion == dto.Id)
+                return ResultadoOperacionDto.Error("El estado destino no puede ser el mismo estado.");
+            if (!await _context.Estado.AnyAsync(e => e.Id == dto.IdEstadoDestinoAutoTransicion))
+                return ResultadoOperacionDto.Error("El estado destino elegido no existe.");
+        }
+
         estado.Nombre = dto.Nombre.Trim();
         estado.Orden = dto.Orden;
         estado.ColorHex = string.IsNullOrWhiteSpace(dto.ColorHex) ? "#cbd5e1" : dto.ColorHex.Trim();
         estado.ColorBootstrap = string.IsNullOrWhiteSpace(dto.ColorBootstrap) ? "secondary" : dto.ColorBootstrap.Trim();
         estado.EsInicial = dto.EsInicial;
         estado.EsFinal = dto.EsFinal;
+        estado.DiasParaAutoTransicion = dto.DiasParaAutoTransicion;
+        estado.IdEstadoDestinoAutoTransicion = dto.IdEstadoDestinoAutoTransicion;
 
         if (dto.Id == 0) _context.Estado.Add(estado);
 

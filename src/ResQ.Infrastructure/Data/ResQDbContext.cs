@@ -142,5 +142,14 @@ public class ResQDbContext : DbContext
             .WithMany(u => u.Tokens)
             .HasForeignKey(t => t.IdUsuario)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // EST-AUTO: Estado se referencia a si mismo (destino de la transicion
+        // automatica). WithMany() sin nav inversa: ningun Estado necesita saber
+        // quienes lo apuntan como destino.
+        modelBuilder.Entity<Estado>()
+            .HasOne(e => e.EstadoDestinoAutoTransicion)
+            .WithMany()
+            .HasForeignKey(e => e.IdEstadoDestinoAutoTransicion)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

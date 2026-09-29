@@ -11,6 +11,10 @@ public class EstadoMaestroDto
     public bool EsInicial { get; set; }
     public bool EsFinal { get; set; }
 
+    // EST-AUTO: van juntos, o los dos o ninguno.
+    public int? DiasParaAutoTransicion { get; set; }
+    public int? IdEstadoDestinoAutoTransicion { get; set; }
+
     /// <summary>Casos que hoy están en este estado. Solo lectura.</summary>
     public int CasosAsociados { get; set; }
 }

@@ -310,6 +310,27 @@
                     <input class="form-check-input" type="checkbox" name="EsFinal" value="true" id="estadoFinal" />
                     <label class="form-check-label small" for="estadoFinal">Da el caso por cerrado</label>
                 </div>
+                <hr class="my-3" />
+                <p class="small text-muted mb-2">
+                    EST-AUTO: si un caso se queda sin actividad en este estado, pasa
+                    solo a otro. Dejá los dos campos vacíos para no auto-transicionar.
+                </p>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Días sin actividad</label>
+                        <input name="DiasParaAutoTransicion" type="number" class="form-control" min="1" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Pasa a</label>
+                        <select name="IdEstadoDestinoAutoTransicion" class="form-select">
+                            <option value="">— No auto-transicionar —</option>
+                            @foreach (var e in Model.Estados)
+                            {
+                                <option value="@e.Id">@e.Nombre</option>
+                            }
+                        </select>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>

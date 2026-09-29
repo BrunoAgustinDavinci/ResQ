@@ -25,7 +25,9 @@ public class CatalogoService : ICatalogoService
                 ColorHex = e.ColorHex,
                 ColorBootstrap = e.ColorBootstrap,
                 EsInicial = e.EsInicial,
-                EsFinal = e.EsFinal
+                EsFinal = e.EsFinal,
+                DiasParaAutoTransicion = e.DiasParaAutoTransicion,
+                IdEstadoDestinoAutoTransicion = e.IdEstadoDestinoAutoTransicion
             })
             .ToListAsync();
 

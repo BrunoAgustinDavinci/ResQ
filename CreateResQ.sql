@@ -46,7 +46,13 @@ BEGIN
         -- Semantica: con que estado nace un caso y cual lo da por cerrado.
         [EsInicial] [bit] NOT NULL DEFAULT 0,
         [EsFinal] [bit] NOT NULL DEFAULT 0,
-        CONSTRAINT [PK_Estado] PRIMARY KEY CLUSTERED ([Id] ASC)
+        -- EST-AUTO: si un caso se queda tantos dias sin actividad en este
+        -- estado, pasa solo al destino. Los dos van juntos (o los dos o ninguno).
+        [DiasParaAutoTransicion] [int] NULL,
+        [IdEstadoDestinoAutoTransicion] [int] NULL,
+        CONSTRAINT [PK_Estado] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_Estado_EstadoDestino] FOREIGN KEY([IdEstadoDestinoAutoTransicion])
+            REFERENCES [dbo].[Estado] ([Id])
     );
 END
 GO

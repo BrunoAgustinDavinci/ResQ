@@ -45,6 +45,8 @@ public class EstadoDto
     public string ColorBootstrap { get; set; } = "secondary";
     public bool EsInicial { get; set; }
     public bool EsFinal { get; set; }
+    public int? DiasParaAutoTransicion { get; set; }
+    public int? IdEstadoDestinoAutoTransicion { get; set; }
 }
 
 public class PrioridadDto

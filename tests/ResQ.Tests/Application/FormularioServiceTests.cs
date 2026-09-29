@@ -198,6 +198,34 @@ public class FormularioServiceTests
         Assert.Equal((creado.IdEstado + 1).ToString(), detalle.ValorNuevo);
     }
 
+    /// <summary>EST-AUTO: base de la transicion automatica de estado.</summary>
+    [Fact]
+    public async Task GetIdsSinActualizarAsync_solo_trae_casos_del_estado_pedido_y_vencidos()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var dto = await SembrarDtoDeAlta(context);
+        var vencido = await sut.CreateAsync(dto);
+        var dto2 = await SembrarDtoDeAlta(context);
+        dto2.IdEstado = vencido.IdEstado; // mismo estado que el primero, a proposito
+        var reciente = await sut.CreateAsync(dto2);
+
+        // "Alta del caso" quedo con FechaCambio = ahora; se lo retrocede a mano
+        // para simular un caso viejo sin ninguna actividad nueva.
+        context.Historial.Single(h => h.IdFormulario == vencido.Id).FechaCambio = DateTime.Now.AddDays(-10);
+        await context.SaveChangesAsync();
+
+        var otroEstado = new Estado { Nombre = "Otro estado" };
+        context.Add(otroEstado);
+        await context.SaveChangesAsync();
+
+        var vencidos = await sut.GetIdsSinActualizarAsync(vencido.IdEstado, diasSinActividad: 5);
+
+        Assert.Contains(vencido.Id, vencidos);
+        Assert.DoesNotContain(reciente.Id, vencidos);
+        Assert.Empty(await sut.GetIdsSinActualizarAsync(otroEstado.Id, diasSinActividad: 5));
+    }
+
     [Fact]
     public async Task AsignarResponsableAsync_registra_historial_de_la_reasignacion()
     {
