@@ -213,6 +213,8 @@ BEGIN
         [MesaArticulacion] [nvarchar](100) NULL,
         [Comentarios] [nvarchar](max) NULL,
         [FechaCarga] [datetime] NOT NULL DEFAULT GETDATE(),
+        -- SEC-02: identificador no adivinable para la URL del detalle.
+        [Codigo] [uniqueidentifier] NOT NULL DEFAULT NEWID(),
         [EntidadId] [int] NOT NULL,
         [IdEstado] [int] NOT NULL,
         [IdUsuarioResponsable] [int] NOT NULL,
@@ -220,6 +222,7 @@ BEGIN
         -- FAM-01: caso familiar (hermanos, mismo hogar). Null si no tiene.
         [IdGrupoFamiliar] [int] NULL,
         CONSTRAINT [PK_Formulario] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [UQ_Formulario_Codigo] UNIQUE ([Codigo]),
         CONSTRAINT [FK_Formulario_Entidad] FOREIGN KEY([EntidadId]) 
             REFERENCES [dbo].[Entidad] ([Id]),
         CONSTRAINT [FK_Formulario_Estado] FOREIGN KEY([IdEstado]) 

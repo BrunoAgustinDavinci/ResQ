@@ -25,6 +25,10 @@ public class Formulario : BaseEntity
     public string? Comentarios { get; set; }
     public DateTime FechaCarga { get; set; }
 
+    /// <summary>SEC-02: identificador no adivinable para la URL del detalle,
+    /// en vez del Id secuencial de la base.</summary>
+    public Guid Codigo { get; set; } = Guid.NewGuid();
+
     // Foreign Keys
     public int EntidadId { get; set; }
     public int IdEstado { get; set; }

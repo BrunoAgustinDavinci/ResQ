@@ -34,6 +34,9 @@ public class FormularioService : IFormularioService
         return MapToDto(formulario);
     }
 
+    public async Task<int?> GetIdByCodigoAsync(Guid codigo) =>
+        await _context.Formulario.Where(f => f.Codigo == codigo).Select(f => (int?)f.Id).FirstOrDefaultAsync();
+
     public async Task<IEnumerable<FormularioDto>> GetAllAsync()
     {
         var formularios = await _context.Formulario
@@ -336,6 +339,7 @@ public class FormularioService : IFormularioService
         return new FormularioDto
         {
             Id = formulario.Id,
+            Codigo = formulario.Codigo,
             NombreSolicitante = _enc.Decrypt(formulario.NombreSolicitante),
             MailSolicitante = _enc.Decrypt(formulario.MailSolicitante),
             TelefonoSolicitante = _enc.Decrypt(formulario.TelefonoSolicitante),

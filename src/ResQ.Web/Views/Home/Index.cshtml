@@ -64,9 +64,9 @@
                 <div data-estado="@columna.EstadoId" data-color="@columna.Color" data-final="@(columna.EsEstadoFinal ? "1" : "0")">
                     @foreach (var situacion in columna.Situaciones)
                     {
-                        <div class="kanban-card" data-id="@situacion.Id" onclick="openSituationDetail(@situacion.Id)" draggable="true"
+                        <div class="kanban-card" data-id="@situacion.Id" onclick="openSituationDetail('@situacion.Codigo')" draggable="true"
                              role="button" tabindex="0" aria-label="Ver detalle del caso @situacion.Id"
-                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSituationDetail(@situacion.Id); }">
+                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSituationDetail('@situacion.Codigo'); }">
                             <div class="card-accent" style="background: @columna.Color;"></div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">#SIT-@situacion.IdFormateado</span>
@@ -176,17 +176,19 @@
         // ---------------------------------------------------------------
         const modalDetalle = () => document.getElementById('situationDetailModal');
         let detalleGuardado = false;     // si hubo cambios, el tablero se refresca al cerrar
+        let codigoActual = null;         // SEC-02: codigo del caso que esta abierto en el modal
 
-        function openSituationDetail(id) {
-            cargarDetalle(id).then(ok => {
+        function openSituationDetail(codigo) {
+            cargarDetalle(codigo).then(ok => {
                 if (ok) bootstrap.Modal.getOrCreateInstance(modalDetalle()).show();
             });
         }
 
         // Trae el parcial y lo vuelve a armar; tab permite volver a la solapa
         // en la que estaba el usuario (por ejemplo despues de publicar).
-        function cargarDetalle(id, tab) {
-            return fetch(`/Home/GetSituacionDetalle/${id}`)
+        // codigo: SEC-02, no el Id secuencial de la base.
+        function cargarDetalle(codigo, tab) {
+            return fetch(`/Home/GetSituacionDetalle/${codigo}`)
                 .then(response => {
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     return response.text();
@@ -210,6 +212,9 @@
 
         // Guardar solo se habilita cuando lo que hay en pantalla difiere de lo cargado.
         function iniciarDetalle() {
+            // SEC-02: el codigo (no el Id) para volver a pedir este mismo detalle
+            // despues de guardar o de una accion que lo refresca.
+            codigoActual = document.querySelector('#modalBodyContent [data-caso]')?.dataset.codigo;
             valoresOriginales = valoresDetalle();
             pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set() };
             // Guardar se habilita ante cualquier cambio: datos, archivos, comentarios o adjuntos a quitar.
@@ -325,7 +330,7 @@
                 }
 
                 resqAviso('Cambios guardados.', 'success');
-                await cargarDetalle(id, 'detalle');
+                await cargarDetalle(codigoActual, 'detalle');
             } catch (e) {
                 resqAviso(e.message && !e.message.startsWith('HTTP') ? e.message : 'No se pudieron guardar los cambios.');
                 boton.disabled = false;
@@ -605,7 +610,7 @@
                 body: JSON.stringify(contrasena)
             })
             .then(res => {
-                if (res.success) cargarDetalle(formularioId, 'detalle');
+                if (res.success) cargarDetalle(codigoActual, 'detalle');
                 else { msg.textContent = res.message || 'No se pudo verificar la contraseña.'; input.value = ''; input.focus(); }
             })
             .catch(() => { msg.textContent = 'No se pudo verificar la contraseña.'; });
@@ -626,7 +631,7 @@
                 body: JSON.stringify({ formularioId, otroFormularioId })
             })
             .then(res => {
-                if (res.success) { resqAviso('Casos vinculados.', 'success'); cargarDetalle(formularioId, 'detalle'); }
+                if (res.success) { resqAviso('Casos vinculados.', 'success'); cargarDetalle(codigoActual, 'detalle'); }
                 else msg.textContent = res.message || 'No se pudo vincular.';
             })
             .catch(() => { msg.textContent = 'No se pudo vincular.'; });
@@ -641,7 +646,7 @@
                 body: JSON.stringify(formularioId)
             })
             .then(res => {
-                if (res.success) { resqAviso('Caso desvinculado.', 'success'); cargarDetalle(formularioId, 'detalle'); }
+                if (res.success) { resqAviso('Caso desvinculado.', 'success'); cargarDetalle(codigoActual, 'detalle'); }
                 else resqAviso(res.message || 'No se pudo desvincular.');
             })
             .catch(() => resqAviso('No se pudo desvincular.'));

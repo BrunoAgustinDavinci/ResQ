@@ -3,6 +3,7 @@ namespace ResQ.Application.DTOs;
 public class FormularioDto
 {
     public int Id { get; set; }
+    public Guid Codigo { get; set; }
     public string NombreSolicitante { get; set; } = string.Empty;
     public string MailSolicitante { get; set; } = string.Empty;
     public string TelefonoSolicitante { get; set; } = string.Empty;

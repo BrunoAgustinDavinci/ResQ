@@ -19,7 +19,7 @@
 @* Las funciones de este parcial viven en Home/Index.cshtml: el parcial se inserta
    con innerHTML y el navegador no ejecuta los <script> que llegan de esa forma. *@
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" data-caso="@Model.Id">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" data-caso="@Model.Id" data-codigo="@Model.Codigo">
     <ul class="nav nav-tabs border-0" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDetalle" type="button" role="tab" data-tab="detalle">

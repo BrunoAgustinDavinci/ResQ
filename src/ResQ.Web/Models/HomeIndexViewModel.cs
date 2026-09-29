@@ -31,6 +31,7 @@ public class SituacionCardViewModel
 {
     public int Id { get; set; }
     public string IdFormateado => Id.ToString("D3"); // 001, 002, etc
+    public Guid Codigo { get; set; }
     public string NombreMenor { get; set; } = string.Empty;
     public DateTime FechaCarga { get; set; }
     public string? NombreResponsable { get; set; }

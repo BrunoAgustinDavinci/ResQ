@@ -5,6 +5,9 @@ namespace ResQ.Application.Interfaces;
 public interface IFormularioService
 {
     Task<FormularioDto?> GetByIdAsync(int id);
+
+    /// <summary>SEC-02: resuelve el Id real a partir del codigo no adivinable de la URL. Null si no existe.</summary>
+    Task<int?> GetIdByCodigoAsync(Guid codigo);
     Task<IEnumerable<FormularioDto>> GetAllAsync();
     Task<IEnumerable<FormularioDto>> GetByEstadoAsync(int idEstado);
     Task<IEnumerable<FormularioDto>> GetByResponsableAsync(int idUsuario);

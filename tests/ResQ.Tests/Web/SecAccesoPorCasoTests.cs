@@ -112,13 +112,26 @@ public class SecAccesoPorCasoTests
         Assert.Contains(vm.Columnas, c => c.Situaciones.Count > 0);
     }
 
+    /// <summary>SEC-02: un codigo que no existe no distingue "no es tuyo" de
+    /// "no existe" (los dos dan 404).</summary>
+    [Fact]
+    public async Task Un_codigo_que_no_corresponde_a_ningun_caso_da_NotFound()
+    {
+        var (_, responsable, _, context) = await Sembrar();
+        var controller = CrearController(context, responsable, RolesSistema.Administrador);
+
+        var resultado = await controller.GetSituacionDetalle(Guid.NewGuid());
+
+        Assert.IsType<NotFoundResult>(resultado);
+    }
+
     [Fact]
     public async Task Un_operador_no_puede_ver_el_detalle_de_un_caso_ajeno()
     {
         var (caso, _, otro, context) = await Sembrar();
         var controller = CrearController(context, otro, RolesSistema.Operador);
 
-        var resultado = await controller.GetSituacionDetalle(caso.Id);
+        var resultado = await controller.GetSituacionDetalle(caso.Codigo);
 
         Assert.IsType<NotFoundResult>(resultado);
     }
@@ -129,7 +142,7 @@ public class SecAccesoPorCasoTests
         var (caso, responsable, _, context) = await Sembrar();
         var controller = CrearController(context, responsable, RolesSistema.Operador);
 
-        var resultado = await controller.GetSituacionDetalle(caso.Id);
+        var resultado = await controller.GetSituacionDetalle(caso.Codigo);
 
         Assert.IsType<PartialViewResult>(resultado);
     }

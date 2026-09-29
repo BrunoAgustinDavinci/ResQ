@@ -156,6 +156,7 @@ public class HomeController : Controller
                 Card: new SituacionCardViewModel
                 {
                     Id = f.Id,
+                    Codigo = f.Codigo,
                     NombreMenor = f.NombreMenor ?? "Sin nombre",
                     FechaCarga = f.FechaCarga,
                     NombreResponsable = f.NombreResponsable,
@@ -227,10 +228,16 @@ public class HomeController : Controller
         }
     }
 
-    public async Task<IActionResult> GetSituacionDetalle(int id)
+    // SEC-02: el detalle se pide por un codigo no adivinable, no por el Id
+    // secuencial de la base.
+    public async Task<IActionResult> GetSituacionDetalle(Guid codigo)
     {
         try
         {
+            var idResuelto = await _formularioService.GetIdByCodigoAsync(codigo);
+            if (idResuelto == null) return NotFound();
+            var id = idResuelto.Value;
+
             var formulario = await ObtenerCasoAccesibleAsync(id);
             if (formulario == null) return NotFound();
 
@@ -254,7 +261,7 @@ public class HomeController : Controller
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar detalle de situación {Id}", id);
+            _logger.LogError(ex, "Error al cargar detalle de situación {Codigo}", codigo);
             return StatusCode(500, "Error al cargar los detalles");
         }
     }
