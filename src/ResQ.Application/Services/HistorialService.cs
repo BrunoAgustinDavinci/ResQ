@@ -8,10 +8,16 @@ namespace ResQ.Application.Services;
 public class HistorialService : IHistorialService
 {
     private readonly ResQDbContext _context;
+    private readonly EncryptionService _enc;
 
-    public HistorialService(ResQDbContext context)
+    // HIS-01: el contenido de estos campos se guarda cifrado (puede tener datos
+    // sensibles del caso), no redactado con un texto generico como antes.
+    private static readonly HashSet<string> _camposSensibles = new() { "Comentario" };
+
+    public HistorialService(ResQDbContext context, EncryptionService enc)
     {
         _context = context;
+        _enc = enc;
     }
 
     public async Task<List<HistorialDto>> GetPorFormularioAsync(int formularioId)
@@ -49,8 +55,14 @@ public class HistorialService : IHistorialService
 
         HistorialDetalleDto Traducir(Domain.Entities.HistorialDetalle d)
         {
+            // Decrypt es passthrough seguro para valores viejos sin cifrar (ids en
+            // claro, o el "(dato sensible)" que se guardaba antes de HIS-01): no
+            // hace falta saber si esta fila en particular esta cifrada o no.
+            var valorAnterior = _enc.Decrypt(d.ValorAnterior);
+            var valorNuevo = _enc.Decrypt(d.ValorNuevo);
+
             if (!traducciones.TryGetValue(d.CampoModificado, out var t))
-                return new HistorialDetalleDto { CampoModificado = d.CampoModificado, ValorAnterior = d.ValorAnterior, ValorNuevo = d.ValorNuevo };
+                return new HistorialDetalleDto { CampoModificado = d.CampoModificado, ValorAnterior = valorAnterior, ValorNuevo = valorNuevo };
 
             string? Nombre(string? valor) =>
                 valor is not null && t.Nombres is not null && t.Nombres.TryGetValue(valor, out var nombre) ? nombre : valor;
@@ -58,8 +70,8 @@ public class HistorialService : IHistorialService
             return new HistorialDetalleDto
             {
                 CampoModificado = t.Etiqueta,
-                ValorAnterior = Nombre(d.ValorAnterior),
-                ValorNuevo = Nombre(d.ValorNuevo)
+                ValorAnterior = Nombre(valorAnterior),
+                ValorNuevo = Nombre(valorNuevo)
             };
         }
 
@@ -90,12 +102,13 @@ public class HistorialService : IHistorialService
 
         if (campo is null) return;
 
+        var esSensible = _camposSensibles.Contains(campo);
         _context.HistorialDetalle.Add(new Domain.Entities.HistorialDetalle
         {
             IdHistorial = historial.Id,
             CampoModificado = campo,
-            ValorAnterior = valorAnterior,
-            ValorNuevo = valorNuevo
+            ValorAnterior = esSensible ? _enc.Encrypt(valorAnterior) : valorAnterior,
+            ValorNuevo = esSensible ? _enc.Encrypt(valorNuevo) : valorNuevo
         });
         await _context.SaveChangesAsync();
     }

@@ -71,10 +71,13 @@ public class ComentarioService : IComentarioService
         if (comentario.IdUsuario != usuarioId)
             return ResultadoOperacionDto.Error("Solo quien escribió el comentario puede editarlo.");
 
+        // HIS-01: el texto anterior queda en Descripcion para que quede en el
+        // historial (cifrado ahi tambien, ver HistorialService).
+        var textoAnterior = _enc.Decrypt(comentario.Texto);
         comentario.Texto = _enc.Encrypt(texto.Trim());
         comentario.FechaEdicion = DateTime.Now;
         await _context.SaveChangesAsync();
-        return new ResultadoOperacionDto { Exito = true, IdFormulario = comentario.IdFormulario };
+        return new ResultadoOperacionDto { Exito = true, IdFormulario = comentario.IdFormulario, Descripcion = textoAnterior };
     }
 
     public async Task<int?> GetFormularioIdAsync(int comentarioId) =>

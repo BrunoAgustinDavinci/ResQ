@@ -75,12 +75,12 @@ public class SecAccesoPorCasoTests
             new FormularioService(context, new EncryptionService(Clave)),
             new CatalogoService(context),
             new AdjuntoService(context, Path.GetTempPath(), new EncryptionService(Clave)),
-            new HistorialService(context),
+            new HistorialService(context, new EncryptionService(Clave)),
             new ComentarioService(context, new EncryptionService(Clave)),
             new TurnoService(context, new EncryptionService(Clave)),
             new NotificacionService(context),
             new UsuarioService(context),
-            new GrupoFamiliarService(context, new EncryptionService(Clave), new HistorialService(context)))
+            new GrupoFamiliarService(context, new EncryptionService(Clave), new HistorialService(context, new EncryptionService(Clave))))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };

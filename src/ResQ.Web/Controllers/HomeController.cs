@@ -481,10 +481,12 @@ public class HomeController : Controller
             return Json(new { success = false, message = "El caso no existe." });
 
         var resultado = await _comentarioService.PublicarAsync(request.FormularioId, UsuarioActualId, request.Texto ?? "");
-        // Solo la constancia: el texto no se copia al historial porque puede tener datos sensibles.
         if (resultado.Exito)
         {
-            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario publicado");
+            // HIS-01: el contenido real queda en el historial, cifrado (ver
+            // HistorialService), no un texto generico sin informacion.
+            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario publicado",
+                "Comentario", null, request.Texto);
 
             var formulario = await _formularioService.GetByIdAsync(resultado.IdFormulario);
             if (formulario != null)
@@ -504,7 +506,8 @@ public class HomeController : Controller
 
         var resultado = await _comentarioService.EditarAsync(request.ComentarioId, UsuarioActualId, request.Texto ?? "");
         if (resultado.Exito)
-            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario editado");
+            await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId, "Comentario editado",
+                "Comentario", resultado.Descripcion, request.Texto);
         return Json(new { success = resultado.Exito, message = resultado.Motivo });
     }
 

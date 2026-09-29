@@ -130,7 +130,9 @@ public class FormularioService : IFormularioService
     // Campos que se guardan encriptados (ver CreateAsync/MapToDto). Si un cambio
     // en alguno de estos quedara en HistorialDetalle en texto plano, anularia la
     // proteccion de CRIT-01: cualquiera con acceso al historial vería el DNI o
-    // el nombre del menor sin desencriptar nada.
+    // el nombre del menor sin desencriptar nada. HIS-01: se cifra el valor real
+    // (recuperable para quien ya tiene acceso al caso) en vez de redactarlo con
+    // un texto generico.
     private static readonly string[] _camposSensibles =
     {
         "NombreSolicitante", "MailSolicitante", "TelefonoSolicitante",
@@ -138,7 +140,6 @@ public class FormularioService : IFormularioService
         // Texto libre sobre la familia y el menor (SEG-06).
         "Comentarios"
     };
-    private const string _valorRedactado = "(dato sensible)";
 
     public async Task UpdateAsync(FormularioDto formularioDto, int usuarioActualId)
     {
@@ -155,8 +156,8 @@ public class FormularioService : IFormularioService
             cambios.Add(new HistorialDetalle
             {
                 CampoModificado = campo,
-                ValorAnterior = esSensible ? _valorRedactado : valorAnterior,
-                ValorNuevo = esSensible ? _valorRedactado : valorNuevo
+                ValorAnterior = esSensible ? _enc.Encrypt(valorAnterior) : valorAnterior,
+                ValorNuevo = esSensible ? _enc.Encrypt(valorNuevo) : valorNuevo
             });
         }
 

@@ -86,6 +86,22 @@ public class ComentarioServiceTests
         Assert.NotNull(editado.FechaEdicion);
     }
 
+    /// <summary>HIS-01: el texto anterior viaja en Descripcion para que HomeController
+    /// pueda dejarlo en el historial (se pierde si no se devuelve acá).</summary>
+    [Fact]
+    public async Task Editar_devuelve_el_texto_anterior_para_el_historial()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = CrearSut(context);
+        var (formularioId, autora, _) = await Sembrar(context);
+        await sut.PublicarAsync(formularioId, autora, "Texto original");
+        var id = context.Comentario.Single().Id;
+
+        var resultado = await sut.EditarAsync(id, autora, "Texto nuevo");
+
+        Assert.Equal("Texto original", resultado.Descripcion);
+    }
+
     [Fact]
     public async Task Los_comentarios_se_listan_del_mas_viejo_al_mas_nuevo()
     {

@@ -149,12 +149,15 @@ public class FormularioServiceTests
     }
 
     [Fact]
-    public async Task UpdateAsync_redacta_los_campos_sensibles_en_el_historial()
+    public async Task UpdateAsync_cifra_los_campos_sensibles_en_el_historial()
     {
-        // Si el DNI o el nombre del menor quedaran en texto plano en
+        // HIS-01: si el DNI o el nombre del menor quedaran en texto plano en
         // HistorialDetalle, anularian la encriptacion de CRIT-01: cualquiera
-        // con acceso al historial veria el dato sin desencriptar nada.
+        // con acceso al historial veria el dato sin desencriptar nada. Se
+        // cifran (recuperables para quien ya tiene acceso al caso) en vez de
+        // redactarlos con un texto generico.
         using var context = TestDbContextFactory.Create();
+        var enc = new EncryptionService("clave-de-prueba-para-los-tests-32b");
         var sut = CrearSut(context);
         var dto = await SembrarDtoDeAlta(context);
         var creado = await sut.CreateAsync(dto);
@@ -167,7 +170,9 @@ public class FormularioServiceTests
 
         Assert.DoesNotContain("11223344", detalle.ValorNuevo);
         Assert.DoesNotContain("45123678", detalle.ValorAnterior ?? string.Empty);
-        Assert.Equal("(dato sensible)", detalle.ValorNuevo);
+        Assert.StartsWith("ENC:", detalle.ValorNuevo);
+        Assert.Equal("11223344", enc.Decrypt(detalle.ValorNuevo));
+        Assert.Equal("45123678", enc.Decrypt(detalle.ValorAnterior));
     }
 
     [Fact]

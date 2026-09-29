@@ -12,7 +12,7 @@ namespace ResQ.Tests.Application;
 public class GrupoFamiliarServiceTests
 {
     private static GrupoFamiliarService CrearSut(ResQDbContext context) =>
-        new(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"), new HistorialService(context));
+        new(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"), new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b")));
 
     private static async Task<Formulario> Caso(ResQDbContext context, string nombre)
     {
@@ -188,7 +188,7 @@ public class GrupoFamiliarServiceTests
 
         await sut.VincularAsync(a.Id, b.Id, usuarioActualId: 1);
 
-        Assert.NotEmpty(await new HistorialService(context).GetPorFormularioAsync(a.Id));
-        Assert.NotEmpty(await new HistorialService(context).GetPorFormularioAsync(b.Id));
+        Assert.NotEmpty(await new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b")).GetPorFormularioAsync(a.Id));
+        Assert.NotEmpty(await new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b")).GetPorFormularioAsync(b.Id));
     }
 }

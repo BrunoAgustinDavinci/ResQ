@@ -24,7 +24,7 @@ public class HistorialServiceTests
     public async Task Registrar_agrega_una_entrada_con_su_detalle()
     {
         using var context = TestDbContextFactory.Create();
-        var sut = new HistorialService(context);
+        var sut = new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
         var (formularioId, usuarioId, _, _, _) = await Sembrar(context);
 
         await sut.RegistrarAsync(formularioId, usuarioId, "Adjunto agregado", "Adjunto", null, "informe.pdf");
@@ -43,7 +43,7 @@ public class HistorialServiceTests
         // El drag and drop y la reasignacion guardan ids ("1" -> "2"); en pantalla
         // tienen que leerse como "Estado: Sin Asignación -> En Progreso".
         using var context = TestDbContextFactory.Create();
-        var sut = new HistorialService(context);
+        var sut = new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
         var (formularioId, usuarioId, sin, prog, ana) = await Sembrar(context);
 
         var formularioService = new FormularioService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
@@ -60,12 +60,28 @@ public class HistorialServiceTests
         Assert.Equal("999", responsable.ValorAnterior);   // id que ya no existe: se muestra tal cual
     }
 
+    /// <summary>HIS-01: el contenido de un comentario se guarda cifrado (puede
+    /// tener datos sensibles), pero se lee legible por quien tiene acceso al caso.</summary>
+    [Fact]
+    public async Task El_campo_Comentario_se_guarda_cifrado_y_se_lee_legible()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
+        var (formularioId, usuarioId, _, _, _) = await Sembrar(context);
+
+        await sut.RegistrarAsync(formularioId, usuarioId, "Comentario publicado", "Comentario", null, "Visita a la familia, todo en orden.");
+
+        Assert.DoesNotContain("familia", context.HistorialDetalle.Single().ValorNuevo ?? "");
+        var detalle = (await sut.GetPorFormularioAsync(formularioId)).Single().Detalles.Single();
+        Assert.Equal("Visita a la familia, todo en orden.", detalle.ValorNuevo);
+    }
+
     [Fact]
     public async Task Los_valores_que_ya_son_texto_no_se_tocan()
     {
         // Los datos semilla guardan nombres ("Sin Asignación") y no ids.
         using var context = TestDbContextFactory.Create();
-        var sut = new HistorialService(context);
+        var sut = new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
         var (formularioId, usuarioId, _, _, _) = await Sembrar(context);
 
         await sut.RegistrarAsync(formularioId, usuarioId, "x", "IdEstado", "Sin Asignación", "En Progreso");
