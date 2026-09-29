@@ -92,6 +92,17 @@ internal sealed class NoopTempDataProvider : ITempDataProvider
     public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
 }
 
+/// <summary>MAPA-01: nunca pega a Nominatim de verdad en un test. Devuelve
+/// coordenadas fijas salvo que se le pida explicitamente devolver null.</summary>
+internal sealed class FakeGeocodificacionService : ResQ.Application.Interfaces.IGeocodificacionService
+{
+    private readonly (double Lat, double Lng)? _resultado;
+
+    public FakeGeocodificacionService((double Lat, double Lng)? resultado = null) => _resultado = resultado;
+
+    public Task<(double Lat, double Lng)?> GeocodificarAsync(string direccion) => Task.FromResult(_resultado);
+}
+
 /// <summary>Stub minimo de IWebHostEnvironment; los tests de MFA no dependen de sus valores.</summary>
 internal sealed class FakeWebHostEnvironment : IWebHostEnvironment
 {

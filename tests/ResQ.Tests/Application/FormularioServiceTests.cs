@@ -8,7 +8,7 @@ namespace ResQ.Tests.Application;
 public class FormularioServiceTests
 {
     private static FormularioService CrearSut(ResQDbContext context) =>
-        new(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
+        new(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"), new ResQ.Tests.Web.FakeGeocodificacionService());
 
     /// <summary>
     /// Formulario.Estado/Prioridad/UsuarioResponsable/Entidad son FK requeridas
@@ -196,6 +196,54 @@ public class FormularioServiceTests
         Assert.Equal("IdEstado", detalle.CampoModificado);
         Assert.Equal(creado.IdEstado.ToString(), detalle.ValorAnterior);
         Assert.Equal((creado.IdEstado + 1).ToString(), detalle.ValorNuevo);
+    }
+
+    /// <summary>MAPA-01: el alta geocodifica la direccion y guarda las coordenadas.</summary>
+    [Fact]
+    public async Task CreateAsync_guarda_las_coordenadas_geocodificadas()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = new FormularioService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"),
+            new ResQ.Tests.Web.FakeGeocodificacionService((-34.5, -58.7)));
+        var dto = await SembrarDtoDeAlta(context);
+
+        var creado = await sut.CreateAsync(dto);
+
+        Assert.Equal(-34.5, creado.Latitud);
+        Assert.Equal(-58.7, creado.Longitud);
+    }
+
+    /// <summary>MAPA-01: si la direccion no geocodifico, el caso se guarda igual, sin coordenadas.</summary>
+    [Fact]
+    public async Task CreateAsync_no_falla_si_no_se_pudo_geocodificar()
+    {
+        using var context = TestDbContextFactory.Create();
+        var sut = new FormularioService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"),
+            new ResQ.Tests.Web.FakeGeocodificacionService());
+        var dto = await SembrarDtoDeAlta(context);
+
+        var creado = await sut.CreateAsync(dto);
+
+        Assert.Null(creado.Latitud);
+        Assert.Null(creado.Longitud);
+    }
+
+    /// <summary>MAPA-01: editar sin tocar la direccion no vuelve a geocodificar.</summary>
+    [Fact]
+    public async Task UpdateAsync_no_regeocodifica_si_la_direccion_no_cambio()
+    {
+        using var context = TestDbContextFactory.Create();
+        var geo = new ResQ.Tests.Web.FakeGeocodificacionService((-34.5, -58.7));
+        var sut = new FormularioService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"), geo);
+        var dto = await SembrarDtoDeAlta(context);
+        var creado = await sut.CreateAsync(dto);
+
+        creado.NombreMenor = "Otro nombre"; // no toca calle/altura/CP
+        await sut.UpdateAsync(creado, usuarioActualId: 1);
+
+        var actualizado = context.Formulario.Single(f => f.Id == creado.Id);
+        Assert.Equal(-34.5, actualizado.Latitud);
+        Assert.Equal(-58.7, actualizado.Longitud);
     }
 
     /// <summary>EST-AUTO: base de la transicion automatica de estado.</summary>

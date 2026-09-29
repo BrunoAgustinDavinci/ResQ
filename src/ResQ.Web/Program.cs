@@ -31,6 +31,13 @@ builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
 // Registrar servicios de aplicación
 builder.Services.AddScoped<IFormularioService, FormularioService>();
+builder.Services.AddHttpClient<IGeocodificacionService, ResQ.Application.Services.GeocodificacionService>(client =>
+{
+    // MAPA-01: Nominatim exige un User-Agent que identifique la aplicacion.
+    client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("ResQ-DDA-SanMiguel/1.0 (proyecto de tesis academica)");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
 builder.Services.AddScoped<IExportacionService, ExportacionService>();

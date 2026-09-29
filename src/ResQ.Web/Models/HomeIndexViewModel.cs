@@ -11,6 +11,9 @@ public class HomeIndexViewModel
     // Columnas Kanban (dinámicas desde BD)
     public List<KanbanColumnaViewModel> Columnas { get; set; } = new();
 
+    /// <summary>MAPA-01: mismas situaciones ya filtradas, en una lista plana para el mapa.</summary>
+    public List<SituacionCardViewModel> Situaciones { get; set; } = new();
+
     // Datos para filtros
     public List<EstadoViewModel> Estados { get; set; } = new();
     public List<PrioridadViewModel> Prioridades { get; set; } = new();
@@ -32,6 +35,8 @@ public class SituacionCardViewModel
     public int Id { get; set; }
     public string IdFormateado => Id.ToString("D3"); // 001, 002, etc
     public Guid Codigo { get; set; }
+    public double? Latitud { get; set; }
+    public double? Longitud { get; set; }
     public string NombreMenor { get; set; } = string.Empty;
     public DateTime FechaCarga { get; set; }
     public string? NombreResponsable { get; set; }

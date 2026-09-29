@@ -221,6 +221,9 @@ BEGIN
         [FechaCarga] [datetime] NOT NULL DEFAULT GETDATE(),
         -- SEC-02: identificador no adivinable para la URL del detalle.
         [Codigo] [uniqueidentifier] NOT NULL DEFAULT NEWID(),
+        -- MAPA-01: geocodificadas al guardar el caso. Null si no geocodifico.
+        [Latitud] [float] NULL,
+        [Longitud] [float] NULL,
         [EntidadId] [int] NOT NULL,
         [IdEstado] [int] NOT NULL,
         [IdUsuarioResponsable] [int] NOT NULL,

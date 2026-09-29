@@ -157,6 +157,8 @@ public class HomeController : Controller
                 {
                     Id = f.Id,
                     Codigo = f.Codigo,
+                    Latitud = f.Latitud,
+                    Longitud = f.Longitud,
                     NombreMenor = f.NombreMenor ?? "Sin nombre",
                     FechaCarga = f.FechaCarga,
                     NombreResponsable = f.NombreResponsable,
@@ -173,6 +175,7 @@ public class HomeController : Controller
                 EstadoId = estadoId,
                 PrioridadId = prioridadId,
                 ResponsableId = responsableId,
+                Situaciones = cards.Select(c => c.Card).ToList(),
                 // Columnas en el orden y con los colores definidos en la tabla Estado.
                 Columnas = estados
                     .Select(e => new KanbanColumnaViewModel

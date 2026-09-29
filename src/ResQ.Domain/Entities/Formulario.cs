@@ -29,6 +29,11 @@ public class Formulario : BaseEntity
     /// en vez del Id secuencial de la base.</summary>
     public Guid Codigo { get; set; } = Guid.NewGuid();
 
+    // MAPA-01: geocodificadas al guardar el caso (ver GeocodificacionService).
+    // Null si la direccion no geocodifico.
+    public double? Latitud { get; set; }
+    public double? Longitud { get; set; }
+
     // Foreign Keys
     public int EntidadId { get; set; }
     public int IdEstado { get; set; }

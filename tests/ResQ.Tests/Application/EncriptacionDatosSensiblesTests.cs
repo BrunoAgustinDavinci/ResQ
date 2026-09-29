@@ -59,7 +59,7 @@ public class EncriptacionDatosSensiblesTests : IDisposable
         context.AddRange(estado, prioridad, usuario, entidad);
         await context.SaveChangesAsync();
 
-        return await new FormularioService(context, _enc).CreateAsync(new FormularioDto
+        return await new FormularioService(context, _enc, new ResQ.Tests.Web.FakeGeocodificacionService()).CreateAsync(new FormularioDto
         {
             NombreSolicitante = "s", MailSolicitante = "s@s.com", TelefonoSolicitante = "1",
             NombreMenor = "Sofía", DNI = "45123678", Altura = "1", CodigoPostal = "1704",
@@ -85,7 +85,7 @@ public class EncriptacionDatosSensiblesTests : IDisposable
         var caso = await SembrarCaso(context);
 
         caso.Comentarios = "Se mudaron con un tío.";
-        await new FormularioService(context, _enc).UpdateAsync(caso, usuarioActualId: 1);
+        await new FormularioService(context, _enc, new ResQ.Tests.Web.FakeGeocodificacionService()).UpdateAsync(caso, usuarioActualId: 1);
 
         var detalle = context.HistorialDetalle.Single(d => d.CampoModificado == "Comentarios");
         Assert.DoesNotContain("abuela", detalle.ValorAnterior ?? "");

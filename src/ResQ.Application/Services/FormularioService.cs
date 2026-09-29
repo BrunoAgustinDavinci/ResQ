@@ -10,12 +10,20 @@ public class FormularioService : IFormularioService
 {
     private readonly ResQDbContext _context;
     private readonly EncryptionService _enc;
+    private readonly IGeocodificacionService _geo;
 
-    public FormularioService(ResQDbContext context, EncryptionService enc)
+    public FormularioService(ResQDbContext context, EncryptionService enc, IGeocodificacionService geo)
     {
         _context = context;
         _enc = enc;
+        _geo = geo;
     }
+
+    /// <summary>Mismo formato de direccion que ya usa el mapa embebido del detalle (MODAL-01).</summary>
+    private static string ArmarDireccionParaGeocodificar(string? calle, string altura, string codigoPostal) =>
+        string.IsNullOrWhiteSpace(calle)
+            ? string.Empty
+            : $"{calle} {altura} ({codigoPostal}), San Miguel, Buenos Aires, Argentina";
 
     public async Task<FormularioDto?> GetByIdAsync(int id)
     {
@@ -103,8 +111,13 @@ public class FormularioService : IFormularioService
 
     public async Task<FormularioDto> CreateAsync(FormularioDto formularioDto)
     {
+        var coords = await _geo.GeocodificarAsync(
+            ArmarDireccionParaGeocodificar(formularioDto.Calle, formularioDto.Altura, formularioDto.CodigoPostal));
+
         var formulario = new Formulario
         {
+            Latitud = coords?.Lat,
+            Longitud = coords?.Lng,
             NombreSolicitante = _enc.Encrypt(formularioDto.NombreSolicitante),
             MailSolicitante = _enc.Encrypt(formularioDto.MailSolicitante),
             TelefonoSolicitante = _enc.Encrypt(formularioDto.TelefonoSolicitante),
@@ -202,6 +215,16 @@ public class FormularioService : IFormularioService
         formulario.MesaArticulacion = formularioDto.MesaArticulacion;
         formulario.EntidadId = formularioDto.EntidadId;
         formulario.IdPrioridad = formularioDto.IdPrioridad;
+
+        // MAPA-01: solo se vuelve a pedir la geocodificacion si cambio algo de
+        // la direccion; no tiene sentido pegarle a Nominatim en cada guardado.
+        if (cambios.Any(c => c.CampoModificado is "Calle" or "Altura" or "CodigoPostal"))
+        {
+            var coords = await _geo.GeocodificarAsync(
+                ArmarDireccionParaGeocodificar(formularioDto.Calle, formularioDto.Altura, formularioDto.CodigoPostal));
+            formulario.Latitud = coords?.Lat;
+            formulario.Longitud = coords?.Lng;
+        }
 
         await _context.SaveChangesAsync();
 
@@ -350,6 +373,8 @@ public class FormularioService : IFormularioService
         {
             Id = formulario.Id,
             Codigo = formulario.Codigo,
+            Latitud = formulario.Latitud,
+            Longitud = formulario.Longitud,
             NombreSolicitante = _enc.Decrypt(formulario.NombreSolicitante),
             MailSolicitante = _enc.Decrypt(formulario.MailSolicitante),
             TelefonoSolicitante = _enc.Decrypt(formulario.TelefonoSolicitante),

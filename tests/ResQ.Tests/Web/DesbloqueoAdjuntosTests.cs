@@ -47,7 +47,7 @@ public class DesbloqueoAdjuntosTests
 
         return new HomeController(
             NullLogger<HomeController>.Instance,
-            new FormularioService(context, new EncryptionService(Clave)),
+            new FormularioService(context, new EncryptionService(Clave), new FakeGeocodificacionService()),
             new CatalogoService(context),
             new AdjuntoService(context, Path.GetTempPath(), new EncryptionService(Clave)),
             new HistorialService(context, new EncryptionService(Clave)),
@@ -131,7 +131,7 @@ public class DesbloqueoAdjuntosTests
 
         var controller = new HomeController(
             NullLogger<HomeController>.Instance,
-            new FormularioService(context, new EncryptionService(Clave)),
+            new FormularioService(context, new EncryptionService(Clave), new FakeGeocodificacionService()),
             new CatalogoService(context),
             adjuntoService,
             new HistorialService(context, new EncryptionService(Clave)),
@@ -169,7 +169,7 @@ public class DesbloqueoAdjuntosTests
 
         var controller = new HomeController(
             NullLogger<HomeController>.Instance,
-            new FormularioService(context, new EncryptionService(Clave)),
+            new FormularioService(context, new EncryptionService(Clave), new FakeGeocodificacionService()),
             new CatalogoService(context),
             new AdjuntoService(context, Path.GetTempPath(), new EncryptionService(Clave)),
             new HistorialService(context, new EncryptionService(Clave)),

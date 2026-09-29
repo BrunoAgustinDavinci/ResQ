@@ -46,7 +46,7 @@ public class HistorialServiceTests
         var sut = new HistorialService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
         var (formularioId, usuarioId, sin, prog, ana) = await Sembrar(context);
 
-        var formularioService = new FormularioService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
+        var formularioService = new FormularioService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"), new ResQ.Tests.Web.FakeGeocodificacionService());
         await formularioService.CambiarEstadoAsync(formularioId, prog.Id, usuarioId);
         await sut.RegistrarAsync(formularioId, usuarioId, "Reasignación", "IdUsuarioResponsable", "999", ana.Id.ToString());
 
