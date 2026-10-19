@@ -18,14 +18,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     1, 'Carlos Gómez', 'cgomez@gmail.com', '011-6734-2210',
     'Sofía Gómez', '45123678', '2015-07-22', 10,
     'Rivadavia', '345', '1704',
     'Mesa Zonal Oeste', 'Niña con ausentismo reiterado. Docente detectó signos de negligencia en cuidados básicos.',
     '2026-03-15 09:30:00',
-    1, 1, 1, 2
+    1, 1, 1, 2, -34.557625, -58.694628
 );
 
 -- Caso 2: Crítico - Sin asignar
@@ -34,14 +34,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     2, 'Dra. Mónica Ruiz', 'mruiz@hospital.ar', '011-4589-0000',
     'Mateo Fernández', '46234567', '2016-03-10', 9,
     'San Martín', '1520', '1708',
     NULL, 'Menor ingresado por desnutrición severa. Familia en situación de calle.',
     '2026-03-18 14:20:00',
-    3, 1, 1, 1
+    3, 1, 1, 1, -34.524759, -58.689609
 );
 
 -- Caso 3: Media - Sin asignar  
@@ -50,14 +50,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     3, 'Prof. Roberto Sánchez', 'rsanchez@es12.ar', '011-4567-1234',
     'Valentina Morales', '44567890', '2012-11-05', 13,
     'Moreno', '890', '1744',
     'Mesa Zonal Norte', 'Adolescente con problemática de conducta. Antecedentes de violencia familiar.',
     '2026-03-19 10:15:00',
-    2, 1, 2, 3
+    2, 1, 2, 3, -34.553481, -58.709789
 );
 
 -- Caso 4: Alto - En progreso
@@ -66,14 +66,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     4, 'Lic. Patricia Rojas', 'projas@dessocial.ar', '011-4523-6000',
     'Lucas Ramírez', '45890123', '2014-05-18', 11,
     'Brown', '456', '1702',
     'Mesa Central', 'Familia derivada por situación de violencia de género. Seguimiento en curso.',
     '2026-03-10 11:00:00',
-    7, 2, 2, 2
+    7, 2, 2, 2, -34.553558, -58.731842
 );
 
 -- Caso 5: Medio - En progreso
@@ -82,14 +82,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     5, 'Dra. Ana Silva', 'asilva@cs8.ar', '011-4534-5678',
     'Camila Torres', '46123456', '2017-08-22', 8,
     'Mitre', '789', '1706',
     NULL, 'Menor sin controles de salud. Falta de vacunación.',
     '2026-03-12 15:45:00',
-    5, 2, 3, 3
+    5, 2, 3, 3, -34.538084, -58.699911
 );
 
 -- Caso 6: Alto - Demorado
@@ -98,14 +98,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     6, 'Of. Comisario López', 'clopez@policia.ar', '011-4523-9999',
     'Thiago Benítez', '45678901', '2013-01-30', 13,
     'Sarmiento', '234', '1710',
     'Mesa Zonal Sur', 'Menor encontrado en situación de calle. Pendiente contacto con familiares.',
     '2026-03-05 16:30:00',
-    4, 3, 3, 2
+    4, 3, 3, 2, -34.531266, -58.695902
 );
 
 -- Caso 7: Medio - Demorado
@@ -114,14 +114,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     7, 'Juez Martín Díaz', 'mdiaz@judicial.ar', '011-4598-7777',
     'Abril Castillo', '44234567', '2011-09-12', 14,
     'Belgrano', '567', '1712',
     'Mesa Central', 'Caso derivado por juzgado. Aguarda informe técnico.',
     '2026-02-28 09:00:00',
-    6, 3, 4, 3
+    6, 3, 4, 3, -34.550047, -58.729458
 );
 
 -- Caso 8: Bajo - Terminado
@@ -130,14 +130,14 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES (
     8, 'Prof. Andrea Paz', 'apaz@ep5.ar', '011-4523-7890',
     'Nicolás Vargas', '46345678', '2016-04-15', 9,
     'Libertad', '123', '1704',
     NULL, 'Seguimiento preventivo. Caso cerrado exitosamente tras articulación familiar.',
     '2026-02-20 10:30:00',
-    1, 4, 2, 4
+    1, 4, 2, 4, -34.553932, -58.688885
 );
 
 SET IDENTITY_INSERT Formulario OFF;
@@ -200,7 +200,7 @@ INSERT INTO Formulario (
     NombreMenor, DNI, FechaNacimiento, Edad,
     Calle, Altura, CodigoPostal,
     MesaArticulacion, Comentarios, FechaCarga,
-    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad
+    EntidadId, IdEstado, IdUsuarioResponsable, IdPrioridad, Latitud, Longitud
 ) VALUES
 (
     9, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
@@ -208,7 +208,7 @@ INSERT INTO Formulario (
     'Independencia', '3792', '1746',
     'Mesa Zonal Norte', 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2025-09-05 15:15:00',
-    4, 4, 4, 3
+    4, 4, 4, 3, -34.54448, -58.718334
 ),
 (
     10, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -216,7 +216,7 @@ INSERT INTO Formulario (
     'Colombia', '4333', '1708',
     'Mesa Zonal Oeste', 'Derivacion desde programa de acompanamiento familiar.',
     '2025-09-14 08:15:00',
-    7, 1, 3, 3
+    7, 1, 3, 3, -34.540144, -58.715556
 ),
 (
     11, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -224,7 +224,7 @@ INSERT INTO Formulario (
     'Colombia', '1549', '1708',
     'Mesa Zonal Oeste', 'Consulta reiterada sin adulto acompanante estable.',
     '2025-09-27 15:30:00',
-    3, 2, 4, 3
+    3, 2, 4, 3, -34.544905, -58.709011
 ),
 (
     12, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
@@ -232,7 +232,7 @@ INSERT INTO Formulario (
     'Merlo', '1039', '1702',
     NULL, 'Intervencion policial en el domicilio por conflicto familiar.',
     '2025-10-05 09:15:00',
-    4, 3, 5, 4
+    4, 3, 5, 4, -34.544017, -58.704126
 ),
 (
     13, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
@@ -240,7 +240,7 @@ INSERT INTO Formulario (
     'Dorrego', '1158', '1743',
     'Mesa Central', 'Se solicita acompanamiento para tratamiento cronico.',
     '2025-10-14 09:45:00',
-    5, 1, 5, 2
+    5, 1, 5, 2, -34.55264, -58.702737
 ),
 (
     14, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -248,7 +248,7 @@ INSERT INTO Formulario (
     'Belgrano', '4231', '1708',
     NULL, 'Se detecta dificultad para sostener la escolaridad.',
     '2025-10-23 13:00:00',
-    1, 2, 3, 1
+    1, 2, 3, 1, -34.558727, -58.701871
 ),
 (
     15, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
@@ -256,7 +256,7 @@ INSERT INTO Formulario (
     'Alsina', '3319', '1744',
     'Mesa Zonal Sur', 'Esquema de vacunacion incompleto y controles pediatricos vencidos.',
     '2025-11-07 17:15:00',
-    5, 1, 3, 3
+    5, 1, 3, 3, -34.52439, -58.736417
 ),
 (
     16, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
@@ -264,7 +264,7 @@ INSERT INTO Formulario (
     'Dorrego', '3244', '1704',
     NULL, 'Derivacion por seguimiento nutricional.',
     '2025-11-18 10:15:00',
-    5, 3, 2, 4
+    5, 3, 2, 4, -34.548539, -58.712976
 ),
 (
     17, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -272,7 +272,7 @@ INSERT INTO Formulario (
     'Independencia', '4369', '1743',
     NULL, 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2025-11-27 15:45:00',
-    2, 1, 3, 2
+    2, 1, 3, 2, -34.542121, -58.696665
 ),
 (
     18, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -280,7 +280,7 @@ INSERT INTO Formulario (
     'Asconape', '4460', '1742',
     'Mesa Central', 'Se reiteran inasistencias y episodios de conflicto en el aula.',
     '2025-12-06 10:30:00',
-    2, 2, 1, 2
+    2, 2, 1, 2, -34.555749, -58.703928
 ),
 (
     19, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -288,7 +288,7 @@ INSERT INTO Formulario (
     'Dorrego', '920', '1702',
     NULL, 'Tutora informa cambios de conducta y aislamiento.',
     '2025-12-21 08:30:00',
-    2, 3, 1, 3
+    2, 3, 1, 3, -34.535915, -58.697754
 ),
 (
     20, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
@@ -296,7 +296,7 @@ INSERT INTO Formulario (
     'Belgrano', '2588', '1744',
     'Mesa Zonal Oeste', 'Intervencion policial en el domicilio por conflicto familiar.',
     '2025-12-25 09:15:00',
-    4, 4, 1, 2
+    4, 4, 1, 2, -34.526774, -58.702687
 ),
 (
     21, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
@@ -304,7 +304,7 @@ INSERT INTO Formulario (
     'Uruguay', '2441', '1743',
     NULL, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2026-01-09 13:30:00',
-    4, 1, 1, 2
+    4, 1, 1, 2, -34.556402, -58.702512
 ),
 (
     22, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -312,7 +312,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '509', '1746',
     'Mesa Zonal Oeste', 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-01-21 16:30:00',
-    3, 3, 5, 1
+    3, 3, 5, 1, -34.524672, -58.729982
 ),
 (
     23, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -320,7 +320,7 @@ INSERT INTO Formulario (
     'Paraguay', '3196', '1708',
     NULL, 'Docente reporta ausentismo sostenido y falta de utiles.',
     '2026-01-30 10:30:00',
-    1, 1, 4, 3
+    1, 1, 4, 3, -34.526005, -58.68957
 ),
 (
     24, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -328,7 +328,7 @@ INSERT INTO Formulario (
     'Los Andes', '2628', '1742',
     NULL, 'La escuela no logra contacto con el adulto responsable.',
     '2026-02-07 15:45:00',
-    1, 1, 3, 2
+    1, 1, 3, 2, -34.534506, -58.69501
 ),
 (
     25, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -336,7 +336,7 @@ INSERT INTO Formulario (
     'Mitre', '1867', '1746',
     NULL, 'La escuela no logra contacto con el adulto responsable.',
     '2026-02-21 11:45:00',
-    1, 1, 1, 2
+    1, 1, 1, 2, -34.547922, -58.690661
 ),
 (
     26, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
@@ -344,7 +344,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '1346', '1746',
     NULL, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2026-03-04 15:30:00',
-    4, 1, 4, 1
+    4, 1, 4, 1, -34.533108, -58.726862
 ),
 (
     27, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -352,7 +352,7 @@ INSERT INTO Formulario (
     'Independencia', '200', '1702',
     NULL, 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-03-09 12:15:00',
-    3, 4, 3, 2
+    3, 4, 3, 2, -34.53706, -58.701932
 ),
 (
     28, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -360,7 +360,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '1378', '1704',
     'Mesa Central', 'Se constata bajo peso para la edad.',
     '2026-03-19 12:00:00',
-    3, 2, 5, 4
+    3, 2, 5, 4, -34.558482, -58.730457
 ),
 (
     29, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -368,7 +368,7 @@ INSERT INTO Formulario (
     'Dorrego', '282', '1744',
     'Mesa Central', 'La escuela no logra contacto con el adulto responsable.',
     '2026-04-01 16:15:00',
-    1, 3, 2, 4
+    1, 3, 2, 4, -34.541075, -58.719708
 ),
 (
     30, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -376,7 +376,7 @@ INSERT INTO Formulario (
     'Independencia', '2899', '1708',
     'Mesa Zonal Sur', 'Derivacion desde programa de acompanamiento familiar.',
     '2026-04-09 12:30:00',
-    7, 2, 1, 2
+    7, 2, 1, 2, -34.541437, -58.72254
 ),
 (
     31, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -384,7 +384,7 @@ INSERT INTO Formulario (
     'Merlo', '1429', '1704',
     'Mesa Zonal Sur', 'Derivacion desde programa de acompanamiento familiar.',
     '2026-04-24 12:30:00',
-    7, 3, 1, 1
+    7, 3, 1, 1, -34.562509, -58.73138
 ),
 (
     32, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -392,7 +392,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '1314', '1708',
     'Mesa Zonal Sur', 'Consulta reiterada sin adulto acompanante estable.',
     '2026-05-03 17:45:00',
-    3, 2, 3, 2
+    3, 2, 3, 2, -34.559903, -58.726319
 ),
 (
     33, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
@@ -400,7 +400,7 @@ INSERT INTO Formulario (
     'Asconape', '1059', '1704',
     'Mesa Zonal Norte', 'Derivacion por seguimiento nutricional.',
     '2026-05-17 13:15:00',
-    5, 2, 3, 4
+    5, 2, 3, 4, -34.540187, -58.705388
 ),
 (
     34, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -408,7 +408,7 @@ INSERT INTO Formulario (
     'Catamarca', '2757', '1744',
     NULL, 'Derivacion desde programa de acompanamiento familiar.',
     '2026-05-26 11:45:00',
-    7, 2, 5, 3
+    7, 2, 5, 3, -34.541843, -58.707713
 ),
 (
     35, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -416,7 +416,7 @@ INSERT INTO Formulario (
     'Merlo', '1039', '1746',
     'Mesa Central', 'Derivacion desde programa de acompanamiento familiar.',
     '2026-06-06 08:00:00',
-    7, 3, 4, 3
+    7, 3, 4, 3, -34.541052, -58.699473
 ),
 (
     36, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -424,7 +424,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '1449', '1746',
     'Mesa Central', 'Se detecta dificultad para sostener la escolaridad.',
     '2026-06-16 11:45:00',
-    1, 2, 2, 3
+    1, 2, 2, 3, -34.549852, -58.687839
 ),
 (
     37, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -432,7 +432,7 @@ INSERT INTO Formulario (
     'Piovano', '2845', '1704',
     NULL, 'Tutora informa cambios de conducta y aislamiento.',
     '2026-06-22 16:15:00',
-    2, 4, 5, 3
+    2, 4, 5, 3, -34.53572, -58.73242
 ),
 (
     38, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -440,7 +440,7 @@ INSERT INTO Formulario (
     'Catamarca', '2291', '1702',
     'Mesa Central', 'Se evalua acceso a prestaciones sociales.',
     '2026-07-05 15:15:00',
-    7, 4, 3, 1
+    7, 4, 3, 1, -34.537421, -58.715549
 ),
 (
     39, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -448,7 +448,7 @@ INSERT INTO Formulario (
     'Piovano', '2654', '1746',
     NULL, 'Se detecta dificultad para sostener la escolaridad.',
     '2026-07-17 17:30:00',
-    1, 4, 5, 2
+    1, 4, 5, 2, -34.554606, -58.71773
 ),
 (
     40, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -456,7 +456,7 @@ INSERT INTO Formulario (
     'Paraguay', '4211', '1743',
     'Mesa Zonal Sur', 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2026-07-26 11:15:00',
-    2, 1, 1, 4
+    2, 1, 1, 4, -34.544656, -58.693107
 ),
 (
     41, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -464,7 +464,7 @@ INSERT INTO Formulario (
     'Victorica', '1304', '1746',
     NULL, 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-08-07 17:15:00',
-    3, 4, 4, 3
+    3, 4, 4, 3, -34.547759, -58.725464
 ),
 (
     42, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -472,7 +472,7 @@ INSERT INTO Formulario (
     'Dorrego', '1310', '1708',
     'Mesa Zonal Norte', 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2026-08-15 10:00:00',
-    2, 2, 4, 1
+    2, 2, 4, 1, -34.537423, -58.735749
 ),
 (
     43, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -480,7 +480,7 @@ INSERT INTO Formulario (
     'Piovano', '111', '1744',
     'Mesa Zonal Norte', 'Se reiteran inasistencias y episodios de conflicto en el aula.',
     '2026-08-27 16:00:00',
-    2, 1, 3, 3
+    2, 1, 3, 3, -34.561458, -58.702189
 );
 
 SET IDENTITY_INSERT Formulario OFF;

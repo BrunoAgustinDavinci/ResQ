@@ -233,15 +233,15 @@ public class HomeController : Controller
 
     // SEC-02: el detalle se pide por un codigo no adivinable, no por el Id
     // secuencial de la base.
-    public async Task<IActionResult> GetSituacionDetalle(Guid codigo)
+    public async Task<IActionResult> GetSituacionDetalle(Guid id)  // se llama "id" para que bindee con la ruta {id}
     {
         try
         {
-            var idResuelto = await _formularioService.GetIdByCodigoAsync(codigo);
+            var idResuelto = await _formularioService.GetIdByCodigoAsync(id);
             if (idResuelto == null) return NotFound();
-            var id = idResuelto.Value;
+            var formularioId = idResuelto.Value;
 
-            var formulario = await ObtenerCasoAccesibleAsync(id);
+            var formulario = await ObtenerCasoAccesibleAsync(formularioId);
             if (formulario == null) return NotFound();
 
             var usuarios = await _catalogoService.GetUsuariosAsync();
@@ -249,22 +249,22 @@ public class HomeController : Controller
             ViewBag.Usuarios = usuarios
                 .Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre })
                 .ToList();
-            ViewBag.Adjuntos = await _adjuntoService.GetPorFormularioAsync(id);
-            ViewBag.Historial = await _historialService.GetPorFormularioAsync(id);
-            ViewBag.Comentarios = await _comentarioService.GetPorFormularioAsync(id);
-            ViewBag.Turnos = await _turnoService.GetPorFormularioAsync(id);
+            ViewBag.Adjuntos = await _adjuntoService.GetPorFormularioAsync(formularioId);
+            ViewBag.Historial = await _historialService.GetPorFormularioAsync(formularioId);
+            ViewBag.Comentarios = await _comentarioService.GetPorFormularioAsync(formularioId);
+            ViewBag.Turnos = await _turnoService.GetPorFormularioAsync(formularioId);
             ViewBag.UsuarioActualId = UsuarioActualId;
             ViewBag.Estados = await _catalogoService.GetEstadosAsync();
             ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
             ViewBag.ExtensionesAdjunto = string.Join(",", _adjuntoService.ExtensionesPermitidas);
             ViewBag.AdjuntosDesbloqueados = AdjuntosDesbloqueados;
-            ViewBag.Hermanos = await _grupoFamiliarService.GetHermanosAsync(id);
+            ViewBag.Hermanos = await _grupoFamiliarService.GetHermanosAsync(formularioId);
 
             return PartialView("_SituacionDetalle", formulario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar detalle de situación {Codigo}", codigo);
+            _logger.LogError(ex, "Error al cargar detalle de situación {Codigo}", id);
             return StatusCode(500, "Error al cargar los detalles");
         }
     }

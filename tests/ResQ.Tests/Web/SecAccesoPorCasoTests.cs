@@ -112,6 +112,16 @@ public class SecAccesoPorCasoTests
         Assert.Contains(vm.Columnas, c => c.Situaciones.Count > 0);
     }
 
+    /// <summary>La ruta por defecto es {controller}/{action}/{id?}: si el parametro
+    /// no se llama "id", el codigo nunca llega y abrir un caso da siempre 404.</summary>
+    [Fact]
+    public void GetSituacionDetalle_recibe_el_codigo_en_el_parametro_id_de_la_ruta()
+    {
+        var parametro = Assert.Single(typeof(HomeController).GetMethod(nameof(HomeController.GetSituacionDetalle))!.GetParameters());
+        Assert.Equal("id", parametro.Name);
+        Assert.Equal(typeof(Guid), parametro.ParameterType);
+    }
+
     /// <summary>SEC-02: un codigo que no existe no distingue "no es tuyo" de
     /// "no existe" (los dos dan 404).</summary>
     [Fact]
