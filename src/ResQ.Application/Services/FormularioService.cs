@@ -130,7 +130,8 @@ public class FormularioService : IFormularioService
             CodigoPostal = _enc.Encrypt(formularioDto.CodigoPostal),
             MesaArticulacion = formularioDto.MesaArticulacion,
             Comentarios = _enc.Encrypt(formularioDto.Comentarios),
-            FechaCarga = DateTime.Now,
+            // La importacion trae la marca temporal del Google Form; el alta comun no manda fecha.
+            FechaCarga = formularioDto.FechaCarga == default ? DateTime.Now : formularioDto.FechaCarga,
             EntidadId = formularioDto.EntidadId,
             IdEstado = formularioDto.IdEstado,
             IdUsuarioResponsable = formularioDto.IdUsuarioResponsable,

@@ -210,61 +210,176 @@ public class FormularioController : Controller
         }
     }
 
+    private const long TamanoMaximoImportacion = 5 * 1024 * 1024;
+
     /// <summary>
-    /// Lee el Excel y devuelve los datos para que el JS los vuelque en el
-    /// formulario en pantalla. No guarda nada: la persona revisa lo importado y
-    /// recien al apretar Guardar corren las validaciones y se crea el caso.
+    /// Importacion desde la hoja de respuestas del Google Form: primer paso.
+    /// Lee el archivo y devuelve cada caso detectado con sus errores y avisos,
+    /// para mostrarlos en una vista previa. No guarda nada.
     /// </summary>
     [HttpPost]
-    public async Task<IActionResult> ImportarFormulario(IFormFile? archivo)
+    public async Task<IActionResult> ImportarPreview(IFormFile? archivo)
+    {
+        var (resultado, mensaje) = await LeerYValidarArchivoAsync(archivo);
+        if (resultado is null) return Json(new { success = false, message = mensaje });
+
+        var prioridades = await _catalogoService.GetPrioridadesAsync();
+        var responsables = await _catalogoService.GetUsuariosAsync();
+
+        return Json(new
+        {
+            success = true,
+            filas = resultado.Filas.Select(f => new
+            {
+                fila = f.Fila,
+                nombreMenor = f.NombreMenor,
+                dni = f.DNI,
+                domicilio = $"{f.Calle} {f.Altura}".Trim(),
+                entidad = f.NombreEntidad,
+                criterios = f.CriteriosSeleccionados.Count,
+                errores = f.Errores,
+                advertencias = f.Advertencias,
+                dniDuplicado = f.DniDuplicado,
+                valida = f.Valida
+            }),
+            prioridades = prioridades.Select(p => new { p.Id, p.Nombre }),
+            responsables = responsables.Select(u => new { u.Id, u.Nombre }),
+            responsablePorDefecto = UsuarioActualId
+        });
+    }
+
+    /// <summary>
+    /// Segundo paso: vuelve a leer y validar el archivo (no se confia en lo que
+    /// mostro la vista previa) y crea los casos elegidos. Una fila que falla no
+    /// frena a las demas.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ImportarConfirmar(IFormFile? archivo, int prioridadId, int responsableId, int[]? filas)
+    {
+        if (filas is null || filas.Length == 0)
+            return Json(new { success = false, message = "No hay casos seleccionados para crear." });
+
+        if (!(await _catalogoService.GetPrioridadesAsync()).Any(p => p.Id == prioridadId))
+            return Json(new { success = false, message = "Elegí una prioridad." });
+        if (!(await _catalogoService.GetUsuariosAsync()).Any(u => u.Id == responsableId))
+            return Json(new { success = false, message = "Elegí un responsable." });
+
+        var estadoInicial = await _catalogoService.GetEstadoInicialAsync();
+        if (estadoInicial is null)
+            return Json(new { success = false, message = "No se encontró el estado inicial en la base de datos." });
+
+        var (resultado, mensaje) = await LeerYValidarArchivoAsync(archivo);
+        if (resultado is null) return Json(new { success = false, message = mensaje });
+
+        var creados = 0;
+        var omitidos = new List<string>();
+
+        foreach (var caso in resultado.Filas.Where(f => filas.Contains(f.Fila)))
+        {
+            if (!caso.Valida)
+            {
+                omitidos.Add($"Fila {caso.Fila}: {string.Join(" ", caso.Errores)}");
+                continue;
+            }
+
+            try
+            {
+                var creado = await _formularioService.CreateAsync(new FormularioDto
+                {
+                    NombreSolicitante = caso.NombreSolicitante,
+                    MailSolicitante = caso.MailSolicitante,
+                    TelefonoSolicitante = caso.TelefonoSolicitante,
+                    NombreMenor = caso.NombreMenor,
+                    DNI = caso.DNI,
+                    FechaNacimiento = caso.FechaNacimiento,
+                    Edad = caso.Edad,
+                    Calle = caso.Calle,
+                    Altura = caso.Altura ?? string.Empty,
+                    CodigoPostal = ValidacionImportacion.CodigoPostalPorDefecto,
+                    Comentarios = caso.Comentarios,
+                    MesaArticulacion = caso.MesaArticulacion,
+                    EntidadId = caso.EntidadId,
+                    IdEstado = estadoInicial.Id,
+                    IdUsuarioResponsable = responsableId,
+                    IdPrioridad = prioridadId,
+                    FechaCarga = caso.FechaCarga ?? DateTime.Now
+                });
+
+                if (caso.CriteriosSeleccionados.Count > 0)
+                    await _formularioService.ReemplazarCriteriosAsync(creado.Id, caso.CriteriosSeleccionados);
+
+                creados++;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear el caso de la fila {Fila} de la importacion", caso.Fila);
+                omitidos.Add($"Fila {caso.Fila}: no se pudo guardar.");
+            }
+        }
+
+        return Json(new { success = true, creados, omitidos });
+    }
+
+    /// <summary>Lee el archivo, aplica las reglas del alta a cada fila y marca los DNI que ya existen.</summary>
+    private async Task<(ImportacionResultadoDto? Resultado, string? Mensaje)> LeerYValidarArchivoAsync(IFormFile? archivo)
     {
         if (archivo is null || archivo.Length == 0)
-            return Json(new { success = false, message = "No se seleccionó ningún archivo." });
-
+            return (null, "No se seleccionó ningún archivo.");
         if (!Path.GetExtension(archivo.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
-            return Json(new { success = false, message = "El archivo debe ser un Excel .xlsx. Descargá la plantilla." });
-
-        if (archivo.Length > 5 * 1024 * 1024)
-            return Json(new { success = false, message = "El archivo supera el tamaño máximo de 5 MB." });
+            return (null, "El archivo debe ser un Excel .xlsx (descargá la hoja de respuestas del Google Form como Excel).");
+        if (archivo.Length > TamanoMaximoImportacion)
+            return (null, "El archivo supera el tamaño máximo de 5 MB.");
 
         try
         {
-            var maestros = await CargarDatosMaestros();
-
             using var stream = new MemoryStream();
             await archivo.CopyToAsync(stream);
             stream.Position = 0;
 
-            var resultado = _importacionService.Leer(stream, maestros);
+            var resultado = _importacionService.Leer(stream, await CargarDatosMaestros());
+            if (!resultado.Exito) return (null, string.Join(" ", resultado.Errores));
 
-            if (!resultado.Exito)
-                return Json(new { success = false, message = string.Join(" ", resultado.Errores) });
-
-            return Json(new
+            // El DNI esta cifrado en la base (con IV al azar), asi que no se puede
+            // buscar por SQL: se compara contra los casos ya descifrados.
+            var existentes = new Dictionary<string, int>();
+            foreach (var f in await _formularioService.GetAllAsync())
             {
-                success = true,
-                advertencias = resultado.Advertencias,
-                datos = resultado.Datos
-            });
+                var digitos = new string((f.DNI ?? string.Empty).Where(char.IsDigit).ToArray());
+                if (digitos.Length > 0) existentes.TryAdd(digitos, f.Id);
+            }
+
+            foreach (var caso in resultado.Filas)
+            {
+                ValidacionImportacion.Validar(caso);
+
+                var digitos = new string(caso.DNI.Where(char.IsDigit).ToArray());
+                if (existentes.TryGetValue(digitos, out var idExistente))
+                {
+                    caso.DniDuplicado = true;
+                    caso.Advertencias.Add($"Ya existe un caso con este DNI (#SIT-{idExistente:D3}).");
+                }
+            }
+
+            return (resultado, null);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al importar formulario desde Excel");
-            return Json(new { success = false, message = "No se pudo leer el archivo. Verificá que uses la plantilla." });
+            _logger.LogError(ex, "Error al leer el Excel de importacion");
+            return (null, "No se pudo leer el archivo. Verificá que sea la hoja de respuestas del Google Form.");
         }
     }
 
     private async Task<DatosMaestrosDto> CargarDatosMaestros()
     {
         var grupos = await _catalogoService.GetGruposConCriteriosAsync();
+        var todas = await _catalogoService.GetEntidadesAsync(soloNoGenericas: false);
+        var comunes = await _catalogoService.GetEntidadesAsync();
 
         return new DatosMaestrosDto
         {
-            Entidades = await _catalogoService.GetEntidadesAsync(),
-            Prioridades = (await _catalogoService.GetPrioridadesAsync())
-                .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
-                .ToList(),
-
+            Entidades = comunes,
+            EntidadGenericaId = todas.FirstOrDefault(e => comunes.All(c => c.Id != e.Id))?.Id,
             Criterios = grupos
                 .SelectMany(g => g.Criterios.Select(c => new CriterioConGrupoDto
                 {

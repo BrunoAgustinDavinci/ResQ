@@ -1,173 +1,25 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
-using System.Globalization;
 
 namespace ResQ.Application.Services;
 
 /// <summary>
-/// Plantilla e importacion de casos desde Excel.
-///
-/// El formato es vertical (campo en la columna A, valor en la B) en vez de una
-/// tabla con un caso por fila, porque la plantilla se completa de a un caso y
-/// asi se parece al formulario de pantalla, que es lo que la persona conoce.
+/// Lee la hoja de respuestas del Google Form de la DDA: una fila por caso,
+/// con los encabezados del formulario. Los encabezados se buscan por palabras
+/// clave y no por texto exacto, para tolerar que alguien retoque el wording
+/// del form (el asterisco de obligatorio, un salto de linea, etc.).
 /// </summary>
 public class ImportacionService : IImportacionService
 {
-    private const string HojaFormulario = "Formulario";
-    private const string HojaCriterios = "Criterios";
-    private const string HojaAyuda = "Valores válidos";
-    private const string ListaSiNo = "\"Sí,No\"";
-    private const string HojaAyudaRef = "'Valores válidos'";
-
     private static readonly CultureInfo Cultura = new("es-AR");
 
-    // Etiqueta que se ve en el Excel -> nombre interno del campo.
-    private static readonly (string Etiqueta, string Campo)[] Campos =
-    {
-        ("Nombre del menor",            nameof(FormularioImportadoDto.NombreMenor)),
-        ("DNI",                         nameof(FormularioImportadoDto.DNI)),
-        ("Fecha de nacimiento",         nameof(FormularioImportadoDto.FechaNacimiento)),
-        ("Edad",                        nameof(FormularioImportadoDto.Edad)),
-        ("Calle",                       nameof(FormularioImportadoDto.Calle)),
-        ("Altura",                      nameof(FormularioImportadoDto.Altura)),
-        ("Código postal",               nameof(FormularioImportadoDto.CodigoPostal)),
-        ("Institución educativa",       nameof(FormularioImportadoDto.InstitucionEducativa)),
-        ("Nombre del solicitante",      nameof(FormularioImportadoDto.NombreSolicitante)),
-        ("Email del solicitante",       nameof(FormularioImportadoDto.MailSolicitante)),
-        ("Teléfono del solicitante",    nameof(FormularioImportadoDto.TelefonoSolicitante)),
-        ("Institución (entidad)",       nameof(FormularioImportadoDto.EntidadId)),
-        ("Prioridad",                   nameof(FormularioImportadoDto.PrioridadId)),
-        ("¿Requiere mesa de articulación? (Sí/No)", nameof(FormularioImportadoDto.RequiereMesaArticulacion)),
-        ("Mesa de articulación",        nameof(FormularioImportadoDto.MesaArticulacion)),
-        ("Comentarios",                 nameof(FormularioImportadoDto.Comentarios))
-    };
-
-    public byte[] GenerarPlantilla(DatosMaestrosDto maestros)
-    {
-        using var workbook = new XLWorkbook();
-
-        ArmarHojaFormulario(workbook, maestros);
-        ArmarHojaCriterios(workbook, maestros);
-        ArmarHojaAyuda(workbook, maestros);
-
-        using var stream = new MemoryStream();
-        workbook.SaveAs(stream);
-        return stream.ToArray();
-    }
-
-    private static void ArmarHojaFormulario(XLWorkbook workbook, DatosMaestrosDto maestros)
-    {
-        var hoja = workbook.Worksheets.Add(HojaFormulario);
-
-        hoja.Cell(1, 1).Value = "ResQ — Plantilla de carga de situación";
-        hoja.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14);
-
-        hoja.Cell(2, 1).Value =
-            "Completá la columna \"Valor\". No cambies los nombres de la columna \"Campo\" ni el orden de las hojas.";
-        hoja.Cell(2, 1).Style.Font.SetFontColor(XLColor.Gray);
-
-        hoja.Cell(4, 1).Value = "Campo";
-        hoja.Cell(4, 2).Value = "Valor";
-        hoja.Range(4, 1, 4, 2).Style.Font.SetBold();
-        hoja.Range(4, 1, 4, 2).Style.Fill.SetBackgroundColor(XLColor.LightGray);
-
-        var fila = 5;
-        foreach (var (etiqueta, _) in Campos)
-        {
-            hoja.Cell(fila, 1).Value = etiqueta;
-            hoja.Cell(fila, 1).Style.Font.SetBold();
-            hoja.Cell(fila, 2).Style.Fill.SetBackgroundColor(XLColor.LightYellow);
-            hoja.Cell(fila, 2).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            fila++;
-        }
-
-        // Desplegables en vez de texto libre: quien completa elige de la lista y
-        // Excel rechaza lo que no esta. Las listas largas salen de la hoja de
-        // ayuda (se mantienen sincronizadas con la base); Si/No va en linea.
-        Desplegable(hoja, FilaDe(nameof(FormularioImportadoDto.EntidadId)),
-            $"={HojaAyudaRef}!$A$2:$A${maestros.Entidades.Count + 1}");
-        Desplegable(hoja, FilaDe(nameof(FormularioImportadoDto.PrioridadId)),
-            $"={HojaAyudaRef}!$B$2:$B${maestros.Prioridades.Count + 1}");
-        Desplegable(hoja, FilaDe(nameof(FormularioImportadoDto.RequiereMesaArticulacion)), ListaSiNo);
-
-        hoja.Cell(fila + 1, 1).Value =
-            "Institución, Prioridad y Mesa de articulación se eligen de la lista desplegable de cada celda.";
-        hoja.Cell(fila + 1, 1).Style.Font.SetItalic().Font.SetFontColor(XLColor.Gray);
-
-        hoja.Column(1).Width = 42;
-        hoja.Column(2).Width = 46;
-    }
-
-    private static void ArmarHojaCriterios(XLWorkbook workbook, DatosMaestrosDto maestros)
-    {
-        var hoja = workbook.Worksheets.Add(HojaCriterios);
-
-        hoja.Cell(1, 1).Value = "Elegí Sí en los criterios que apliquen.";
-        hoja.Cell(1, 1).Style.Font.SetBold();
-
-        hoja.Cell(3, 1).Value = "Grupo";
-        hoja.Cell(3, 2).Value = "Criterio";
-        hoja.Cell(3, 3).Value = "Marcar";
-        hoja.Range(3, 1, 3, 3).Style.Font.SetBold();
-        hoja.Range(3, 1, 3, 3).Style.Fill.SetBackgroundColor(XLColor.LightGray);
-
-        var fila = 4;
-        foreach (var criterio in maestros.Criterios.OrderBy(c => c.Grupo).ThenBy(c => c.Descripcion))
-        {
-            hoja.Cell(fila, 1).Value = criterio.Grupo;
-            hoja.Cell(fila, 2).Value = criterio.Descripcion;
-            hoja.Cell(fila, 3).Style.Fill.SetBackgroundColor(XLColor.LightYellow);
-            hoja.Cell(fila, 3).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            Desplegable(hoja, fila, ListaSiNo, columna: 3);
-            // El id viaja en una columna oculta: si alguien edita la descripcion,
-            // el criterio se sigue reconociendo.
-            hoja.Cell(fila, 4).Value = criterio.Id;
-            fila++;
-        }
-
-        hoja.Column(4).Hide();
-        hoja.Column(1).Width = 32;
-        hoja.Column(2).Width = 60;
-        hoja.Column(3).Width = 10;
-    }
-
-    private static void ArmarHojaAyuda(XLWorkbook workbook, DatosMaestrosDto maestros)
-    {
-        var hoja = workbook.Worksheets.Add(HojaAyuda);
-
-        void Columna(int col, string titulo, IEnumerable<string> valores)
-        {
-            hoja.Cell(1, col).Value = titulo;
-            hoja.Cell(1, col).Style.Font.SetBold();
-            hoja.Cell(1, col).Style.Fill.SetBackgroundColor(XLColor.LightGray);
-
-            var fila = 2;
-            foreach (var valor in valores)
-            {
-                hoja.Cell(fila, col).Value = valor;
-                fila++;
-            }
-            hoja.Column(col).Width = 38;
-        }
-
-        Columna(1, "Institución (entidad)", maestros.Entidades.Select(e => e.Nombre));
-        Columna(2, "Prioridad", maestros.Prioridades.Select(p => p.Nombre));
-    }
-
-    /// <summary>Fila de la hoja Formulario donde queda un campo (empiezan en la 5).</summary>
-    private static int FilaDe(string propiedad) =>
-        5 + Array.FindIndex(Campos, c => c.Campo == propiedad);
-
-    private static void Desplegable(IXLWorksheet hoja, int fila, string lista, int columna = 2)
-    {
-        var validacion = hoja.Cell(fila, columna).CreateDataValidation();
-        validacion.List(lista, true);
-        validacion.IgnoreBlanks = true;
-        validacion.ErrorTitle = "Valor no válido";
-        validacion.ErrorMessage = "Elegí una opción de la lista.";
-        validacion.ShowErrorMessage = true;
-    }
+    // Calle y altura salen del domicilio de texto libre: el ultimo token es la
+    // altura (numero de hasta 5 cifras, o S/N) y lo anterior es la calle.
+    private static readonly Regex Domicilio = new(
+        @"^(?<calle>.+?)[\s,]+(?<altura>\d{1,5}|[Ss]/?[Nn])\s*$", RegexOptions.Compiled);
 
     public ImportacionResultadoDto Leer(Stream archivo, DatosMaestrosDto maestros)
     {
@@ -180,177 +32,239 @@ public class ImportacionService : IImportacionService
         }
         catch (Exception)
         {
-            resultado.Errores.Add("El archivo no es un Excel válido (.xlsx). Descargá la plantilla y completala.");
+            resultado.Errores.Add("El archivo no es un Excel válido (.xlsx). Descargá la hoja de respuestas del Google Form como Excel.");
             return resultado;
         }
 
         using (workbook)
         {
-            if (!workbook.Worksheets.TryGetWorksheet(HojaFormulario, out var hoja))
+            var hoja = workbook.Worksheets.FirstOrDefault();
+            var usado = hoja?.RangeUsed();
+            if (hoja is null || usado is null)
+            {
+                resultado.Errores.Add("El archivo está vacío.");
+                return resultado;
+            }
+
+            var filaEncabezado = usado.FirstRow().RowNumber();
+            var encabezados = usado.FirstRow().Cells()
+                .ToDictionary(c => c.Address.ColumnNumber, c => Normalizar(c.GetFormattedString()));
+
+            int? Columna(params string[] palabras) => encabezados
+                .Where(e => palabras.All(p => e.Value.Contains(p)))
+                .Select(e => (int?)e.Key)
+                .FirstOrDefault();
+
+            var cMarca = Columna("marca temporal");
+            var cCorreo = Columna("correo");
+            var cMenor = Columna("nombre", "nino");
+            var cDni = Columna("dni");
+            var cNacimiento = Columna("nacimiento");
+            var cDomicilio = Columna("domicilio");
+            var cEscuela = Columna("escuela");
+            var cComentarios = Columna("comentarios");
+            var cMesa = Columna("mesa de articulacion");
+            var cArea = Columna("area que solicita");
+            var cSolicitante = Columna("nombre", "solicitante");
+            var cTelefono = Columna("telefono");
+            var columnasGrupo = encabezados.Where(e => e.Value.StartsWith("grupo")).Select(e => e.Key).ToList();
+
+            var faltantes = new List<string>();
+            if (cMenor is null) faltantes.Add("Apellido y Nombre del niño/a");
+            if (cDni is null) faltantes.Add("DNI");
+            if (cNacimiento is null) faltantes.Add("Fecha de Nacimiento");
+            if (cDomicilio is null) faltantes.Add("Domicilio");
+            if (cSolicitante is null) faltantes.Add("Apellido y nombre del/la solicitante");
+            if (cTelefono is null) faltantes.Add("Teléfono de contacto");
+            if (cCorreo is null) faltantes.Add("Correo");
+            if (faltantes.Count > 0)
             {
                 resultado.Errores.Add(
-                    $"El archivo no tiene la hoja \"{HojaFormulario}\". Usá la plantilla descargable, sin renombrar las hojas.");
+                    "No se encontraron las columnas: " + string.Join(", ", faltantes) +
+                    ". ¿Es la hoja de respuestas del Google Form?");
                 return resultado;
             }
 
-            var valores = LeerParesCampoValor(hoja);
-            if (valores.Count == 0)
+            string Texto(int fila, int? columna) =>
+                columna is null ? string.Empty : TextoDe(hoja.Cell(fila, columna.Value));
+
+            var dnisVistos = new HashSet<string>();
+
+            for (var fila = filaEncabezado + 1; fila <= usado.LastRow().RowNumber(); fila++)
             {
-                resultado.Errores.Add("La plantilla está vacía: no se completó ningún campo.");
+                var caso = new FilaImportadaDto
+                {
+                    Fila = fila,
+                    NombreMenor = Texto(fila, cMenor),
+                    DNI = Texto(fila, cDni),
+                    NombreSolicitante = Texto(fila, cSolicitante),
+                    MailSolicitante = Texto(fila, cCorreo),
+                    TelefonoSolicitante = Texto(fila, cTelefono)
+                };
+
+                // Una fila sin menor ni DNI ni solicitante es una fila en blanco.
+                if (caso.NombreMenor.Length == 0 && caso.DNI.Length == 0 && caso.NombreSolicitante.Length == 0)
+                    continue;
+
+                if (cMarca is not null && FechaDe(hoja.Cell(fila, cMarca.Value)) is DateTime marca)
+                    caso.FechaCarga = marca;
+
+                if (FechaDe(hoja.Cell(fila, cNacimiento!.Value)) is DateTime nacimiento)
+                {
+                    caso.FechaNacimiento = nacimiento;
+                    caso.Edad = EdadA(nacimiento, DateTime.Today);
+                }
+                else
+                {
+                    caso.Errores.Add("Falta la fecha de nacimiento o no se entiende.");
+                }
+
+                var domicilio = Texto(fila, cDomicilio);
+                var coincidencia = Domicilio.Match(domicilio);
+                if (coincidencia.Success)
+                {
+                    caso.Calle = coincidencia.Groups["calle"].Value.Trim();
+                    caso.Altura = coincidencia.Groups["altura"].Value;
+                }
+                else
+                {
+                    caso.Errores.Add(domicilio.Length == 0
+                        ? "Falta el domicilio."
+                        : $"No se pudo separar calle y número del domicilio \"{domicilio}\".");
+                }
+
+                AsignarEntidad(caso, Texto(fila, cArea), maestros);
+                AsignarCriterios(caso, columnasGrupo.Select(c => Texto(fila, c)), maestros);
+
+                var jardin = Texto(fila, cEscuela);
+                var comentarios = Texto(fila, cComentarios);
+                var partes = new List<string>();
+                if (jardin.Length > 0) partes.Add($"Jardín / Escuela: {jardin}");
+                if (comentarios.Length > 0) partes.Add(comentarios);
+                caso.Comentarios = partes.Count > 0 ? string.Join("\n\n", partes) : null;
+
+                if (EsAfirmativo(Texto(fila, cMesa))) caso.MesaArticulacion = "A definir";
+
+                var dniNormalizado = new string(caso.DNI.Where(char.IsDigit).ToArray());
+                if (dniNormalizado.Length > 0 && !dnisVistos.Add(dniNormalizado))
+                {
+                    caso.DniDuplicado = true;
+                    caso.Advertencias.Add("El DNI está repetido en este mismo archivo.");
+                }
+
+                resultado.Filas.Add(caso);
+            }
+
+            if (resultado.Filas.Count == 0)
+            {
+                resultado.Errores.Add("El archivo no tiene ningún caso cargado.");
                 return resultado;
             }
 
-            resultado.Datos = MapearCampos(valores, maestros, resultado);
-            resultado.Datos.CriteriosSeleccionados = LeerCriterios(workbook, maestros, resultado);
-            resultado.Exito = resultado.Errores.Count == 0;
+            resultado.Exito = true;
         }
 
         return resultado;
     }
 
-    private static Dictionary<string, string> LeerParesCampoValor(IXLWorksheet hoja)
+    private static void AsignarEntidad(FilaImportadaDto caso, string area, DatosMaestrosDto maestros)
     {
-        var etiquetasConocidas = Campos.ToDictionary(c => Normalizar(c.Etiqueta), c => c.Campo);
-        var valores = new Dictionary<string, string>();
+        var buscada = Normalizar(area);
+        var candidatas = buscada.Length == 0
+            ? new List<OpcionDto>()
+            : maestros.Entidades.Where(e => Normalizar(e.Nombre) == buscada).ToList();
 
-        var usado = hoja.RangeUsed();
-        if (usado is null) return valores;
+        // "Escuela Primaria" sin numero: si hay una sola entidad que la contiene, es esa.
+        if (candidatas.Count == 0 && buscada.Length > 0)
+            candidatas = maestros.Entidades.Where(e => Normalizar(e.Nombre).Contains(buscada)).ToList();
 
-        foreach (var fila in usado.Rows())
+        if (candidatas.Count == 1)
         {
-            var etiqueta = Normalizar(fila.Cell(1).GetFormattedString());
-            if (!etiquetasConocidas.TryGetValue(etiqueta, out var campo)) continue;
-
-            var valor = fila.Cell(2).GetFormattedString().Trim();
-            if (!string.IsNullOrWhiteSpace(valor))
-                valores[campo] = valor;
+            caso.EntidadId = candidatas[0].Id;
+            caso.NombreEntidad = candidatas[0].Nombre;
+            return;
         }
 
-        return valores;
-    }
-
-    private static FormularioImportadoDto MapearCampos(
-        Dictionary<string, string> valores, DatosMaestrosDto maestros, ImportacionResultadoDto resultado)
-    {
-        string? Texto(string campo) => valores.TryGetValue(campo, out var v) ? v : null;
-
-        var datos = new FormularioImportadoDto
+        if (maestros.EntidadGenericaId is int generica)
         {
-            NombreMenor = Texto(nameof(FormularioImportadoDto.NombreMenor)),
-            DNI = Texto(nameof(FormularioImportadoDto.DNI)),
-            Calle = Texto(nameof(FormularioImportadoDto.Calle)),
-            Altura = Texto(nameof(FormularioImportadoDto.Altura)),
-            CodigoPostal = Texto(nameof(FormularioImportadoDto.CodigoPostal)),
-            InstitucionEducativa = Texto(nameof(FormularioImportadoDto.InstitucionEducativa)),
-            NombreSolicitante = Texto(nameof(FormularioImportadoDto.NombreSolicitante)),
-            MailSolicitante = Texto(nameof(FormularioImportadoDto.MailSolicitante)),
-            TelefonoSolicitante = Texto(nameof(FormularioImportadoDto.TelefonoSolicitante)),
-            MesaArticulacion = Texto(nameof(FormularioImportadoDto.MesaArticulacion)),
-            Comentarios = Texto(nameof(FormularioImportadoDto.Comentarios))
-        };
-
-        var fechaTexto = Texto(nameof(FormularioImportadoDto.FechaNacimiento));
-        if (fechaTexto is not null)
-        {
-            if (TryParsearFecha(fechaTexto, out var fecha))
-                datos.FechaNacimiento = fecha.ToString("yyyy-MM-dd");
-            else
-                resultado.Advertencias.Add($"No se entendió la fecha de nacimiento \"{fechaTexto}\"; quedó vacía.");
+            caso.EntidadId = generica;
+            caso.NombreEntidad = "Entidad Genérica";
+            caso.Advertencias.Add(buscada.Length == 0
+                ? "No indica el área que solicita: quedó con la entidad genérica."
+                : candidatas.Count == 0
+                    ? $"El área \"{area}\" no coincide con ninguna entidad: quedó con la entidad genérica."
+                    : $"El área \"{area}\" coincide con varias entidades: quedó con la entidad genérica.");
         }
-
-        var edadTexto = Texto(nameof(FormularioImportadoDto.Edad));
-        if (edadTexto is not null)
+        else
         {
-            if (int.TryParse(edadTexto, out var edad))
-                datos.Edad = edad;
-            else
-                resultado.Advertencias.Add($"No se entendió la edad \"{edadTexto}\"; quedó vacía.");
+            caso.Errores.Add($"El área \"{area}\" no coincide con ninguna entidad y no hay una entidad genérica.");
         }
-
-        var mesaTexto = Texto(nameof(FormularioImportadoDto.RequiereMesaArticulacion));
-        datos.RequiereMesaArticulacion = EsAfirmativo(mesaTexto);
-
-        var entidadTexto = Texto(nameof(FormularioImportadoDto.EntidadId));
-        if (entidadTexto is not null)
-        {
-            var entidad = BuscarPorNombre(maestros.Entidades, entidadTexto);
-            if (entidad is not null) datos.EntidadId = entidad.Id;
-            else resultado.Advertencias.Add($"La institución \"{entidadTexto}\" no está en la lista; quedó sin seleccionar.");
-        }
-
-        var prioridadTexto = Texto(nameof(FormularioImportadoDto.PrioridadId));
-        if (prioridadTexto is not null)
-        {
-            var prioridad = BuscarPorNombre(maestros.Prioridades, prioridadTexto);
-            if (prioridad is not null) datos.PrioridadId = prioridad.Id;
-            else resultado.Advertencias.Add($"La prioridad \"{prioridadTexto}\" no está en la lista; quedó sin seleccionar.");
-        }
-
-        return datos;
-    }
-
-    private static List<int> LeerCriterios(
-        XLWorkbook workbook, DatosMaestrosDto maestros, ImportacionResultadoDto resultado)
-    {
-        var seleccionados = new List<int>();
-
-        if (!workbook.Worksheets.TryGetWorksheet(HojaCriterios, out var hoja))
-        {
-            resultado.Advertencias.Add(
-                $"El archivo no tiene la hoja \"{HojaCriterios}\"; no se importó ningún criterio.");
-            return seleccionados;
-        }
-
-        var usado = hoja.RangeUsed();
-        if (usado is null) return seleccionados;
-
-        var porDescripcion = maestros.Criterios
-            .GroupBy(c => Normalizar(c.Descripcion))
-            .ToDictionary(g => g.Key, g => g.First().Id);
-
-        foreach (var fila in usado.Rows())
-        {
-            // "Sí" es lo que ofrece el desplegable; la X sigue valiendo para
-            // plantillas descargadas antes de que existiera.
-            if (!EsAfirmativo(fila.Cell(3).GetFormattedString().Trim())) continue;
-
-            // Primero el id de la columna oculta; si no esta, se cae a la descripcion.
-            var idTexto = fila.Cell(4).GetFormattedString().Trim();
-            if (int.TryParse(idTexto, out var id) && maestros.Criterios.Any(c => c.Id == id))
-            {
-                seleccionados.Add(id);
-                continue;
-            }
-
-            var descripcion = Normalizar(fila.Cell(2).GetFormattedString());
-            if (porDescripcion.TryGetValue(descripcion, out var idPorTexto))
-                seleccionados.Add(idPorTexto);
-            else if (!string.IsNullOrWhiteSpace(descripcion))
-                resultado.Advertencias.Add($"El criterio marcado \"{fila.Cell(2).GetFormattedString()}\" no se reconoció.");
-        }
-
-        return seleccionados.Distinct().ToList();
-    }
-
-    private static OpcionDto? BuscarPorNombre(List<OpcionDto> opciones, string texto)
-    {
-        var buscado = Normalizar(texto);
-        return opciones.FirstOrDefault(o => Normalizar(o.Nombre) == buscado);
-    }
-
-    private static bool EsAfirmativo(string? texto) =>
-        texto is not null && Normalizar(texto) is "si" or "s" or "true" or "1" or "x";
-
-    private static bool TryParsearFecha(string texto, out DateTime fecha)
-    {
-        string[] formatos = { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" };
-        return DateTime.TryParseExact(texto, formatos, Cultura, DateTimeStyles.None, out fecha)
-            || DateTime.TryParse(texto, Cultura, DateTimeStyles.None, out fecha);
     }
 
     /// <summary>
-    /// Compara sin distinguir mayusculas, acentos ni espacios de mas: quien
-    /// completa la plantilla escribe a mano y no tiene por que clavar el texto exacto.
+    /// Reconoce en el texto de cada columna de grupo los criterios de la base.
+    /// No se parte por comas: hay criterios que tienen comas adentro. Se busca
+    /// cada descripcion (la mas larga primero, para que una no "robe" el texto
+    /// de otra que la contiene) y se tacha lo encontrado; lo que sobra se avisa.
+    /// </summary>
+    private static void AsignarCriterios(
+        FilaImportadaDto caso, IEnumerable<string> textosPorGrupo, DatosMaestrosDto maestros)
+    {
+        var ordenados = maestros.Criterios
+            .Select(c => (Criterio: c, Texto: Normalizar(c.Descripcion)))
+            .Where(c => c.Texto.Length > 0)
+            .OrderByDescending(c => c.Texto.Length)
+            .ToList();
+
+        foreach (var celda in textosPorGrupo)
+        {
+            var resto = Normalizar(celda);
+            foreach (var (criterio, texto) in ordenados)
+            {
+                var posicion = resto.IndexOf(texto, StringComparison.Ordinal);
+                if (posicion < 0) continue;
+
+                caso.CriteriosSeleccionados.Add(criterio.Id);
+                resto = resto.Remove(posicion, texto.Length).Insert(posicion, " ");
+            }
+
+            if (resto.Any(char.IsLetterOrDigit))
+                caso.Advertencias.Add($"Criterio no reconocido: \"{resto.Trim(' ', ',', '.', ';')}\".");
+        }
+
+        caso.CriteriosSeleccionados = caso.CriteriosSeleccionados.Distinct().ToList();
+    }
+
+    private static string TextoDe(IXLCell celda)
+    {
+        // Un numero entero (DNI, telefono) viene como 80569754.0: se lee sin decimales.
+        if (celda.DataType == XLDataType.Number && celda.GetDouble() is var n && n == Math.Floor(n))
+            return ((long)n).ToString(CultureInfo.InvariantCulture);
+
+        return celda.GetFormattedString().Trim();
+    }
+
+    private static DateTime? FechaDe(IXLCell celda)
+    {
+        if (celda.DataType == XLDataType.DateTime) return celda.GetDateTime();
+
+        var texto = celda.GetFormattedString().Trim();
+        string[] formatos = { "dd/MM/yyyy", "d/M/yyyy", "dd/MM/yyyy HH:mm:ss", "d/M/yyyy H:mm:ss", "yyyy-MM-dd", "dd-MM-yyyy" };
+        return DateTime.TryParseExact(texto, formatos, Cultura, DateTimeStyles.None, out var fecha) ? fecha : null;
+    }
+
+    private static int EdadA(DateTime nacimiento, DateTime hoy)
+    {
+        var edad = hoy.Year - nacimiento.Year;
+        if (nacimiento.Date > hoy.AddYears(-edad)) edad--;
+        return edad;
+    }
+
+    private static bool EsAfirmativo(string texto) => Normalizar(texto) is "si" or "s" or "true" or "1" or "x";
+
+    /// <summary>
+    /// Compara sin distinguir mayusculas, acentos ni espacios de mas: lo que
+    /// se escribe a mano en un form no tiene por que clavar el texto exacto.
     /// </summary>
     private static string Normalizar(string? texto)
     {
@@ -358,10 +272,9 @@ public class ImportacionService : IImportacionService
 
         var descompuesto = texto.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
         var sinAcentos = new string(descompuesto
-            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c)
-                        != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
             .ToArray());
 
-        return string.Join(" ", sinAcentos.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return string.Join(" ", sinAcentos.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries));
     }
 }

@@ -4,325 +4,252 @@ using ResQ.Application.Services;
 
 namespace ResQ.Tests.Application;
 
+/// <summary>Lectura de la hoja de respuestas del Google Form de la DDA.</summary>
 public class ImportacionServiceTests
 {
     private readonly ImportacionService _sut = new();
 
-    private static DatosMaestrosDto Maestros() => new()
+    private static readonly string[] Encabezados =
+    {
+        "Marca temporal", "Correo", "Apellido y Nombre del niño/a o adolescente*", "DNI", "Fecha de Nacimiento*", "Edad",
+        "Domicilio", "Jardín / Escuela a la que asiste (en caso de que corresponda)", "CRITERIOS",
+        "GRUPO Nº1: SALUD", "GRUPO Nº2: EDUCACIÓN", "GRUPO Nº3: VIOLENCIAS", "GRUPO Nº4: VULNERABILIDAD SOCIAL",
+        "GRUPO Nº5: DISCAPACIDAD",
+        "COMENTARIOS (Aquí volcar los datos que se crean relevantes conocer y ampliar. Ej: situación habitacional, grupo familiar, contexto social).",
+        "¿Requiere mesa de articulación?", "Área que solicita el ingreso a la DDA*",
+        "Apellido y nombre del/la solicitante (persona que completa el formulario)*\n",
+        "Teléfono de contacto del/la solicitante (persona que completa el formulario)", "¿Es derivado desde HSU? "
+    };
+
+    private static DatosMaestrosDto Maestros(int? genericaId = 99) => new()
     {
         Entidades = new()
         {
             new OpcionDto { Id = 5, Nombre = "Escuela Primaria N° 5" },
-            new OpcionDto { Id = 9, Nombre = "Hospital Central" }
+            new OpcionDto { Id = 6, Nombre = "Escuela Secundaria N° 12" },
+            new OpcionDto { Id = 7, Nombre = "Hospital Municipal" }
         },
-        Prioridades = new()
-        {
-            new OpcionDto { Id = 1, Nombre = "Crítico" },
-            new OpcionDto { Id = 3, Nombre = "Medio" }
-        },
+        EntidadGenericaId = genericaId,
         Criterios = new()
         {
-            new CriterioConGrupoDto { Id = 11, Grupo = "Vulnerabilidad Familiar", Descripcion = "Ausentismo escolar reiterado" },
-            new CriterioConGrupoDto { Id = 22, Grupo = "Salud", Descripcion = "Ausencia de controles médicos" }
+            new CriterioConGrupoDto { Id = 1, Grupo = "Salud", Descripcion = "SIN PROBLEMAS DE SALUD." },
+            new CriterioConGrupoDto { Id = 2, Grupo = "Educación", Descripcion = "Niña/o en edad escolar con alto grado de analfabetismo." },
+            new CriterioConGrupoDto { Id = 3, Grupo = "Educación", Descripcion = "Riesgo de deserción escolar." },
+            new CriterioConGrupoDto { Id = 4, Grupo = "Educación", Descripcion = "Riesgo de deserción escolar y laboral." },
+            new CriterioConGrupoDto { Id = 5, Grupo = "Violencias", Descripcion = "Ambiente hostil/violento en el hogar." },
+            new CriterioConGrupoDto { Id = 6, Grupo = "Vulnerabilidad", Descripcion = "Vivienda precaria, sin servicios básicos." },
+            new CriterioConGrupoDto { Id = 7, Grupo = "Discapacidad", Descripcion = "SIN PROBLEMAS DE DISCAPACIDAD." }
         }
     };
 
-    /// <summary>
-    /// Completa la plantilla real generada por el servicio, como haria una
-    /// persona: escribe en la columna Valor y marca criterios con una X.
-    /// </summary>
-    private MemoryStream CompletarPlantilla(
-        Dictionary<string, string> valores, params string[] criteriosAMarcar)
+    /// <summary>La fila del ejemplo real que mando el usuario.</summary>
+    private static object?[] FilaEjemplo() => new object?[]
     {
-        var plantilla = _sut.GenerarPlantilla(Maestros());
+        new DateTime(2026, 10, 5, 19, 43, 28), "lourdes.nu98@gmail.com", "Mario Gutierrez", 80569754.0,
+        new DateTime(2020, 7, 20), 6.0, "Dr Angel Gallardo 842", "Cooperativa Escuela Media N4", null,
+        "SIN PROBLEMAS DE SALUD.",
+        "Niña/o en edad escolar con alto grado de analfabetismo., Riesgo de deserción escolar.",
+        "Ambiente hostil/violento en el hogar.", "Vivienda precaria, sin servicios básicos.",
+        "SIN PROBLEMAS DE DISCAPACIDAD.",
+        "Mario ha llegado varias veces al colegio con lesiones.", "Sí", "Escuela Primaria", "Alberto Martinez",
+        1130221838.0, "No"
+    };
 
-        using var original = new MemoryStream(plantilla);
-        using var workbook = new XLWorkbook(original);
+    private static MemoryStream Excel(params object?[][] filas)
+    {
+        using var workbook = new XLWorkbook();
+        var hoja = workbook.Worksheets.Add("Respuestas de formulario 1");
+        for (var c = 0; c < Encabezados.Length; c++) hoja.Cell(1, c + 1).Value = Encabezados[c];
 
-        var hoja = workbook.Worksheet("Formulario");
-        foreach (var fila in hoja.RangeUsed()!.Rows())
-        {
-            var etiqueta = fila.Cell(1).GetFormattedString().Trim();
-            if (valores.TryGetValue(etiqueta, out var valor))
-                fila.Cell(2).Value = valor;
-        }
+        for (var f = 0; f < filas.Length; f++)
+            for (var c = 0; c < filas[f].Length; c++)
+            {
+                var valor = filas[f][c];
+                if (valor is null) continue;
+                hoja.Cell(f + 2, c + 1).Value = valor switch
+                {
+                    DateTime d => d,
+                    double n => n,
+                    _ => valor.ToString()!
+                };
+            }
 
-        var hojaCriterios = workbook.Worksheet("Criterios");
-        foreach (var fila in hojaCriterios.RangeUsed()!.Rows())
-        {
-            var descripcion = fila.Cell(2).GetFormattedString().Trim();
-            if (criteriosAMarcar.Contains(descripcion))
-                fila.Cell(3).Value = "X";
-        }
-
-        var completado = new MemoryStream();
-        workbook.SaveAs(completado);
-        completado.Position = 0;
-        return completado;
+        var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        stream.Position = 0;
+        return stream;
     }
 
-    [Fact]
-    public void GenerarPlantilla_produce_un_xlsx_con_las_tres_hojas()
+    private static object?[] Con(int columna, object? valor)
     {
-        var bytes = _sut.GenerarPlantilla(Maestros());
-
-        using var stream = new MemoryStream(bytes);
-        using var workbook = new XLWorkbook(stream);
-
-        Assert.Equal(
-            new[] { "Formulario", "Criterios", "Valores válidos" },
-            workbook.Worksheets.Select(w => w.Name));
+        var fila = FilaEjemplo();
+        fila[columna] = valor;
+        return fila;
     }
 
-    [Fact]
-    public void GenerarPlantilla_lista_los_valores_validos_de_los_desplegables()
-    {
-        // Sin esto, quien completa la plantilla afuera no tiene como saber que
-        // escribir en Institucion o Prioridad.
-        var bytes = _sut.GenerarPlantilla(Maestros());
-
-        using var stream = new MemoryStream(bytes);
-        using var workbook = new XLWorkbook(stream);
-        var ayuda = string.Join(" ", workbook.Worksheet("Valores válidos").RangeUsed()!.Cells()
-            .Select(c => c.GetFormattedString()));
-
-        Assert.Contains("Escuela Primaria N° 5", ayuda);
-        Assert.Contains("Crítico", ayuda);
-    }
+    private const int ColDni = 3, ColDomicilio = 6, ColGrupo2 = 10, ColArea = 16;
 
     [Fact]
-    public void GenerarPlantilla_ofrece_desplegables_en_los_campos_de_valores_cerrados()
+    public void Lee_el_caso_del_ejemplo_del_google_form()
     {
-        // FUN-02: quien completa elige de una lista en vez de escribir a mano.
-        var bytes = _sut.GenerarPlantilla(Maestros());
-
-        using var stream = new MemoryStream(bytes);
-        using var workbook = new XLWorkbook(stream);
-
-        var hoja = workbook.Worksheet("Formulario");
-        string? ListaDe(string etiqueta)
-        {
-            var fila = hoja.RangeUsed()!.Rows().First(r => r.Cell(1).GetFormattedString() == etiqueta);
-            var celda = hoja.Cell(fila.RowNumber(), 2);
-            return hoja.DataValidations.FirstOrDefault(v => v.Ranges.Any(r => r.Contains(celda)))?.Value;
-        }
-
-        Assert.Contains("Valores válidos", ListaDe("Institución (entidad)"));
-        Assert.Contains("Valores válidos", ListaDe("Prioridad"));
-        Assert.Equal("\"Sí,No\"", ListaDe("¿Requiere mesa de articulación? (Sí/No)"));
-
-        var criterios = workbook.Worksheet("Criterios");
-        Assert.Contains(criterios.DataValidations,
-            v => v.Value == "\"Sí,No\"" && v.Ranges.Any(r => r.Contains(criterios.Cell(4, 3))));
-    }
-
-    [Fact]
-    public void Leer_toma_como_marcado_el_Si_del_desplegable_y_la_X_de_plantillas_viejas()
-    {
-        // CompletarPlantilla marca con X (plantillas viejas); se reemplaza por el
-        // "Sí" que ofrece el desplegable y ambos tienen que contar.
-        using var completada = CompletarPlantilla(new() { ["Nombre del menor"] = "Test" },
-            "Ausentismo escolar reiterado", "Ausencia de controles médicos");
-
-        using var workbook = new XLWorkbook(completada);
-        foreach (var fila in workbook.Worksheet("Criterios").RangeUsed()!.Rows())
-            if (fila.Cell(2).GetFormattedString() == "Ausentismo escolar reiterado")
-                fila.Cell(3).Value = "Sí";
-
-        using var archivo = new MemoryStream();
-        workbook.SaveAs(archivo);
-        archivo.Position = 0;
-
-        var seleccionados = _sut.Leer(archivo, Maestros()).Datos.CriteriosSeleccionados;
-        Assert.Equal(new[] { 11, 22 }, seleccionados.OrderBy(x => x));
-    }
-
-    [Fact]
-    public void GenerarPlantilla_incluye_todos_los_criterios_agrupados()
-    {
-        var bytes = _sut.GenerarPlantilla(Maestros());
-
-        using var stream = new MemoryStream(bytes);
-        using var workbook = new XLWorkbook(stream);
-        var criterios = string.Join(" ", workbook.Worksheet("Criterios").RangeUsed()!.Cells()
-            .Select(c => c.GetFormattedString()));
-
-        Assert.Contains("Vulnerabilidad Familiar", criterios);
-        Assert.Contains("Ausentismo escolar reiterado", criterios);
-        Assert.Contains("Ausencia de controles médicos", criterios);
-    }
-
-    [Fact]
-    public void Leer_una_plantilla_completada_devuelve_todos_los_campos()
-    {
-        // Round-trip completo: se genera la plantilla, se completa, y se lee.
-        // Si la plantilla y el lector se desincronizan, este test falla.
-        using var archivo = CompletarPlantilla(new()
-        {
-            ["Nombre del menor"] = "Sofía Gómez",
-            ["DNI"] = "45123678",
-            ["Fecha de nacimiento"] = "22/07/2015",
-            ["Edad"] = "10",
-            ["Calle"] = "Rivadavia",
-            ["Altura"] = "345",
-            ["Código postal"] = "1704",
-            ["Nombre del solicitante"] = "Carlos Gómez",
-            ["Email del solicitante"] = "cgomez@gmail.com",
-            ["Teléfono del solicitante"] = "011-6734-2210",
-            ["Institución (entidad)"] = "Escuela Primaria N° 5",
-            ["Prioridad"] = "Crítico",
-            ["Comentarios"] = "Detectado por la docente."
-        }, "Ausentismo escolar reiterado");
-
-        var resultado = _sut.Leer(archivo, Maestros());
+        var resultado = _sut.Leer(Excel(FilaEjemplo()), Maestros());
 
         Assert.True(resultado.Exito);
-        Assert.Empty(resultado.Errores);
-
-        var d = resultado.Datos;
-        Assert.Equal("Sofía Gómez", d.NombreMenor);
-        Assert.Equal("45123678", d.DNI);
-        Assert.Equal("2015-07-22", d.FechaNacimiento);   // normalizado para un input date
-        Assert.Equal(10, d.Edad);
-        Assert.Equal("1704", d.CodigoPostal);
-        Assert.Equal(5, d.EntidadId);                     // nombre traducido a id
-        Assert.Equal(1, d.PrioridadId);
-        Assert.Equal(new[] { 11 }, d.CriteriosSeleccionados);
+        var caso = Assert.Single(resultado.Filas);
+        Assert.Equal(2, caso.Fila);
+        Assert.Equal("Mario Gutierrez", caso.NombreMenor);
+        Assert.Equal("80569754", caso.DNI);
+        Assert.Equal(new DateTime(2020, 7, 20), caso.FechaNacimiento);
+        Assert.Equal("Dr Angel Gallardo", caso.Calle);
+        Assert.Equal("842", caso.Altura);
+        Assert.Equal("lourdes.nu98@gmail.com", caso.MailSolicitante);
+        Assert.Equal("Alberto Martinez", caso.NombreSolicitante);
+        Assert.Equal("1130221838", caso.TelefonoSolicitante);
+        Assert.Equal(new DateTime(2026, 10, 5, 19, 43, 28), caso.FechaCarga);
+        Assert.Equal("A definir", caso.MesaArticulacion);
+        Assert.Empty(caso.Errores);
     }
 
     [Fact]
-    public void Leer_tolera_diferencias_de_mayusculas_acentos_y_espacios()
+    public void El_area_que_solicita_se_asigna_a_la_entidad_aunque_falte_el_numero()
     {
-        // Quien completa la plantilla escribe a mano: no tiene por que clavar
-        // el texto exacto de la lista.
-        using var archivo = CompletarPlantilla(new()
-        {
-            ["Nombre del menor"] = "Test",
-            ["Prioridad"] = "  critico  ",
-            ["Institución (entidad)"] = "hospital central"
-        });
+        var caso = _sut.Leer(Excel(FilaEjemplo()), Maestros()).Filas.Single();
 
-        var resultado = _sut.Leer(archivo, Maestros());
-
-        Assert.Equal(1, resultado.Datos.PrioridadId);
-        Assert.Equal(9, resultado.Datos.EntidadId);
-        Assert.Empty(resultado.Advertencias);
+        Assert.Equal(5, caso.EntidadId);   // "Escuela Primaria" -> "Escuela Primaria N° 5"
+        Assert.DoesNotContain(caso.Advertencias, a => a.Contains("entidad"));
     }
 
     [Fact]
-    public void Leer_avisa_cuando_un_valor_no_esta_en_la_lista_pero_no_falla()
+    public void El_jardin_o_escuela_se_antepone_a_los_comentarios_y_hsu_se_ignora()
     {
-        using var archivo = CompletarPlantilla(new()
-        {
-            ["Nombre del menor"] = "Test",
-            ["Institución (entidad)"] = "Escuela que no existe"
-        });
+        var caso = _sut.Leer(Excel(FilaEjemplo()), Maestros()).Filas.Single();
 
-        var resultado = _sut.Leer(archivo, Maestros());
-
-        Assert.True(resultado.Exito);   // el resto de los datos sirve igual
-        Assert.Null(resultado.Datos.EntidadId);
-        Assert.Contains(resultado.Advertencias, a => a.Contains("Escuela que no existe"));
+        Assert.StartsWith("Jardín / Escuela: Cooperativa Escuela Media N4", caso.Comentarios);
+        Assert.Contains("Mario ha llegado varias veces al colegio", caso.Comentarios);
+        Assert.DoesNotContain("HSU", caso.Comentarios);
     }
 
     [Fact]
-    public void Leer_avisa_cuando_la_fecha_no_se_entiende()
+    public void Reconoce_los_criterios_sin_partir_por_comas_y_prefiere_el_mas_largo()
     {
-        using var archivo = CompletarPlantilla(new()
-        {
-            ["Nombre del menor"] = "Test",
-            ["Fecha de nacimiento"] = "el año pasado"
-        });
+        var resultado = _sut.Leer(Excel(FilaEjemplo(),
+            Con(ColGrupo2, "Riesgo de deserción escolar y laboral.")), Maestros());
 
-        var resultado = _sut.Leer(archivo, Maestros());
+        // Fila 1: la coma interna de "Vivienda precaria, sin servicios básicos." no lo parte.
+        Assert.Equal(new[] { 1, 2, 3, 5, 6, 7 }, resultado.Filas[0].CriteriosSeleccionados.Order());
+        Assert.Empty(resultado.Filas[0].Advertencias);
 
-        Assert.Null(resultado.Datos.FechaNacimiento);
-        Assert.Contains(resultado.Advertencias, a => a.Contains("fecha de nacimiento"));
+        // Fila 2: el criterio largo no se confunde con el corto que contiene.
+        Assert.Contains(4, resultado.Filas[1].CriteriosSeleccionados);
+        Assert.DoesNotContain(3, resultado.Filas[1].CriteriosSeleccionados);
+    }
+
+    [Fact]
+    public void Un_criterio_que_no_existe_da_advertencia_pero_no_error()
+    {
+        var caso = _sut.Leer(Excel(Con(ColGrupo2, "Algo inventado por alguien")), Maestros()).Filas.Single();
+
+        Assert.True(caso.Valida);
+        Assert.Contains(caso.Advertencias, a => a.Contains("algo inventado por alguien"));
+    }
+
+    [Fact]
+    public void Lee_varios_casos_uno_abajo_del_otro_y_saltea_las_filas_en_blanco()
+    {
+        var resultado = _sut.Leer(Excel(FilaEjemplo(), new object?[0], Con(ColDni, 12345678.0)), Maestros());
+
+        Assert.Equal(new[] { 2, 4 }, resultado.Filas.Select(f => f.Fila));
+        Assert.Equal("12345678", resultado.Filas[1].DNI);
     }
 
     [Theory]
-    [InlineData("Sí", true)]
-    [InlineData("si", true)]
-    [InlineData("SI", true)]
-    [InlineData("X", true)]
-    [InlineData("No", false)]
-    [InlineData("", false)]
-    public void Leer_interpreta_la_mesa_de_articulacion_en_varias_formas(string escrito, bool esperado)
+    [InlineData("Av. Sin Numero")]
+    [InlineData("")]
+    public void Un_domicilio_sin_numero_es_un_error_de_esa_fila(string domicilio)
     {
-        using var archivo = CompletarPlantilla(new()
-        {
-            ["Nombre del menor"] = "Test",
-            ["¿Requiere mesa de articulación? (Sí/No)"] = escrito
-        });
+        var caso = _sut.Leer(Excel(Con(ColDomicilio, domicilio)), Maestros()).Filas.Single();
 
-        var resultado = _sut.Leer(archivo, Maestros());
+        Assert.False(caso.Valida);
+        Assert.Contains(caso.Errores, e => e.Contains("omicilio"));
+    }
 
-        Assert.Equal(esperado, resultado.Datos.RequiereMesaArticulacion);
+    [Theory]
+    [InlineData("Calle 25 de Mayo 1234", "Calle 25 de Mayo", "1234")]
+    [InlineData("Piovano, 111", "Piovano", "111")]
+    [InlineData("Ruta 8 S/N", "Ruta 8", "S/N")]
+    public void Separa_calle_y_altura_tomando_el_ultimo_numero(string domicilio, string calle, string altura)
+    {
+        var caso = _sut.Leer(Excel(Con(ColDomicilio, domicilio)), Maestros()).Filas.Single();
+
+        Assert.Equal(calle, caso.Calle);
+        Assert.Equal(altura, caso.Altura);
     }
 
     [Fact]
-    public void Leer_un_archivo_que_no_es_excel_devuelve_un_error_legible()
+    public void Un_area_desconocida_usa_la_entidad_generica_y_avisa()
     {
-        using var basura = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("esto no es un xlsx"));
+        var caso = _sut.Leer(Excel(Con(ColArea, "Club de barrio")), Maestros()).Filas.Single();
 
-        var resultado = _sut.Leer(basura, Maestros());
+        Assert.Equal(99, caso.EntidadId);
+        Assert.True(caso.Valida);
+        Assert.Contains(caso.Advertencias, a => a.Contains("Club de barrio"));
+    }
+
+    [Fact]
+    public void Un_area_que_coincide_con_varias_entidades_no_adivina()
+    {
+        var caso = _sut.Leer(Excel(Con(ColArea, "Escuela")), Maestros()).Filas.Single();
+
+        Assert.Equal(99, caso.EntidadId);
+        Assert.Contains(caso.Advertencias, a => a.Contains("varias"));
+    }
+
+    [Fact]
+    public void Sin_entidad_generica_un_area_desconocida_es_un_error()
+    {
+        var caso = _sut.Leer(Excel(Con(ColArea, "Club de barrio")), Maestros(genericaId: null)).Filas.Single();
+
+        Assert.False(caso.Valida);
+    }
+
+    [Fact]
+    public void Un_dni_repetido_dentro_del_archivo_se_marca_como_duplicado()
+    {
+        var resultado = _sut.Leer(Excel(FilaEjemplo(), FilaEjemplo()), Maestros());
+
+        Assert.False(resultado.Filas[0].DniDuplicado);
+        Assert.True(resultado.Filas[1].DniDuplicado);
+    }
+
+    [Fact]
+    public void Un_archivo_que_no_es_excel_da_error()
+    {
+        var resultado = _sut.Leer(new MemoryStream(new byte[] { 1, 2, 3 }), Maestros());
 
         Assert.False(resultado.Exito);
-        Assert.Contains(resultado.Errores, e => e.Contains("no es un Excel válido"));
+        Assert.NotEmpty(resultado.Errores);
     }
 
     [Fact]
-    public void Leer_un_excel_sin_la_hoja_Formulario_explica_que_falta()
+    public void Una_hoja_sin_las_columnas_del_form_da_error_indicando_cuales()
     {
-        using var otro = new XLWorkbook();
-        otro.Worksheets.Add("Otra cosa").Cell(1, 1).Value = "x";
-        using var stream = new MemoryStream();
-        otro.SaveAs(stream);
+        using var workbook = new XLWorkbook();
+        workbook.Worksheets.Add("Hoja").Cell(1, 1).Value = "Otra cosa";
+        var stream = new MemoryStream();
+        workbook.SaveAs(stream);
         stream.Position = 0;
 
         var resultado = _sut.Leer(stream, Maestros());
 
         Assert.False(resultado.Exito);
-        Assert.Contains(resultado.Errores, e => e.Contains("Formulario"));
+        Assert.Contains("DNI", resultado.Errores.Single());
     }
 
     [Fact]
-    public void Leer_una_plantilla_vacia_avisa_en_vez_de_devolver_datos_en_blanco()
+    public void Una_hoja_con_encabezados_pero_sin_casos_da_error()
     {
-        using var archivo = CompletarPlantilla(new());
-
-        var resultado = _sut.Leer(archivo, Maestros());
+        var resultado = _sut.Leer(Excel(), Maestros());
 
         Assert.False(resultado.Exito);
-        Assert.Contains(resultado.Errores, e => e.Contains("vacía"));
-    }
-
-    [Fact]
-    public void Leer_reconoce_el_criterio_aunque_le_hayan_editado_la_descripcion()
-    {
-        // El id viaja en una columna oculta justamente para este caso.
-        var plantilla = _sut.GenerarPlantilla(Maestros());
-        using var original = new MemoryStream(plantilla);
-        using var workbook = new XLWorkbook(original);
-
-        workbook.Worksheet("Formulario").Cell(5, 2).Value = "Test";
-
-        var hojaCriterios = workbook.Worksheet("Criterios");
-        foreach (var fila in hojaCriterios.RangeUsed()!.Rows())
-        {
-            if (fila.Cell(4).GetFormattedString().Trim() == "22")
-            {
-                fila.Cell(2).Value = "texto cambiado a mano por alguien";
-                fila.Cell(3).Value = "X";
-            }
-        }
-
-        using var completado = new MemoryStream();
-        workbook.SaveAs(completado);
-        completado.Position = 0;
-
-        var resultado = _sut.Leer(completado, Maestros());
-
-        Assert.Equal(new[] { 22 }, resultado.Datos.CriteriosSeleccionados);
     }
 }

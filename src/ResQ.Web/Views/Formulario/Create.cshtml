@@ -10,8 +10,8 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-outline-primary" onclick="importarFormulario()"
-                    title="Cargar un Excel completado: los datos se vuelcan acá para revisarlos antes de guardar">
-                <i class="bi bi-upload"></i> Importar Formulario
+                    title="Importar la hoja de respuestas del Google Form (Excel): ves una vista previa antes de crear los casos">
+                <i class="bi bi-upload"></i> Importar desde Google Forms
             </button>
         </div>
     </div>
@@ -233,6 +233,49 @@
     </style>
 }
 
+<div class="modal fade" id="modalImportacion" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Importar casos desde Google Forms</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="importacionResultado" class="d-none" role="status"></div>
+                <div id="importacionContenido">
+                    <p class="small text-muted">
+                        Revisá los casos detectados. Las filas en rojo tienen errores y no se pueden crear;
+                        los avisos en amarillo se crean igual pero conviene revisarlos. El código postal queda
+                        en 1663 y se corrige desde el detalle del caso.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-light">
+                                <tr><th></th><th>Fila</th><th>Menor</th><th>DNI</th><th>Domicilio</th><th>Entidad</th><th>Criterios</th><th>Avisos</th></tr>
+                            </thead>
+                            <tbody id="importacionFilas"></tbody>
+                        </table>
+                    </div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="importacionPrioridad">Prioridad para todos los casos</label>
+                            <select id="importacionPrioridad" class="form-select"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="importacionResponsable">Responsable de todos los casos</label>
+                            <select id="importacionResponsable" class="form-select"></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" id="importacionPie">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmarImportacion" onclick="confirmarImportacion()" disabled>Crear casos</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
         // Calcular edad automáticamente
@@ -257,6 +300,18 @@
             });
         });
 
+        // Importacion desde la hoja de respuestas del Google Form (Excel).
+        // Paso 1: se sube el archivo y se muestra una vista previa; no se guarda
+        // nada. Paso 2: al confirmar se vuelve a subir el mismo archivo y el
+        // servidor lo vuelve a leer y validar antes de crear los casos.
+        let archivoImportado = null;
+
+        const escapar = texto => {
+            const nodo = document.createElement('div');
+            nodo.textContent = texto ?? '';
+            return nodo.innerHTML;
+        };
+
         function importarFormulario() {
             const input = document.createElement('input');
             input.type = 'file';
@@ -270,80 +325,102 @@
 
                 mostrarAvisoImportacion('Leyendo el archivo...', 'info');
 
-                fetch('@Url.Action("ImportarFormulario", "Formulario")', {
-                    method: 'POST',
-                    body: formData
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (!data.success) {
-                        mostrarAvisoImportacion(data.message, 'danger');
-                        return;
-                    }
-                    // Los datos se vuelcan en el formulario; NO se guarda nada
-                    // todavia. La persona revisa y recien al apretar Guardar se
-                    // valida y se crea el caso.
-                    const cantidad = volcarDatosImportados(data.datos);
-                    let mensaje = `Se completaron ${cantidad} campos desde el archivo. `
-                                + 'Revisá los datos y apretá "Guardar Situación" para confirmar.';
-                    if (data.advertencias && data.advertencias.length) {
-                        mensaje += '<ul class="mb-0 mt-2 small">'
-                                 + data.advertencias.map(a => `<li>${a}</li>`).join('')
-                                 + '</ul>';
-                    }
-                    mostrarAvisoImportacion(mensaje, data.advertencias && data.advertencias.length ? 'warning' : 'success');
-                })
-                .catch(() => mostrarAvisoImportacion('No se pudo procesar el archivo.', 'danger'));
+                fetch('@Url.Action("ImportarPreview", "Formulario")', { method: 'POST', body: formData })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) {
+                            mostrarAvisoImportacion(escapar(data.message), 'danger');
+                            return;
+                        }
+                        archivoImportado = archivo;
+                        document.getElementById('avisoImportacion')?.remove();
+                        mostrarVistaPrevia(data);
+                    })
+                    .catch(() => mostrarAvisoImportacion('No se pudo procesar el archivo.', 'danger'));
             };
             input.click();
         }
 
-        function volcarDatosImportados(datos) {
-            const form = document.getElementById('formularioIngreso');
-            let completados = 0;
+        function mostrarVistaPrevia(data) {
+            const cuerpo = document.getElementById('importacionFilas');
+            cuerpo.innerHTML = data.filas.map(f => {
+                const problemas = [
+                    ...f.errores.map(t => `<div class="text-danger">${escapar(t)}</div>`),
+                    ...f.advertencias.map(t => `<div class="text-warning-emphasis">${escapar(t)}</div>`)
+                ].join('');
+                const marcada = f.valida && !f.dniDuplicado ? 'checked' : '';
+                return `<tr class="${f.valida ? '' : 'table-danger'}">
+                    <td><input type="checkbox" class="form-check-input" data-fila="${f.fila}" ${marcada} ${f.valida ? '' : 'disabled'}
+                               aria-label="Crear el caso de la fila ${f.fila}"></td>
+                    <td>${f.fila}</td>
+                    <td>${escapar(f.nombreMenor)}</td>
+                    <td>${escapar(f.dni)}</td>
+                    <td>${escapar(f.domicilio)}</td>
+                    <td>${escapar(f.entidad)}</td>
+                    <td>${f.criterios}</td>
+                    <td class="small">${problemas}</td>
+                </tr>`;
+            }).join('');
 
-            const asignar = (nombre, valor) => {
-                if (valor === null || valor === undefined || valor === '') return;
-                const campo = form.querySelector(`[name="${nombre}"]`);
-                if (!campo) return;
-                campo.value = valor;
-                campo.dispatchEvent(new Event('change', { bubbles: true }));
-                completados++;
-            };
+            const opciones = (lista, elegido) => lista
+                .map(o => `<option value="${o.id}" ${o.id === elegido ? 'selected' : ''}>${escapar(o.nombre)}</option>`).join('');
+            document.getElementById('importacionPrioridad').innerHTML = '<option value="">Elegí…</option>' + opciones(data.prioridades);
+            document.getElementById('importacionResponsable').innerHTML = opciones(data.responsables, data.responsablePorDefecto);
 
-            ['NombreMenor', 'DNI', 'FechaNacimiento', 'Edad', 'Calle', 'Altura', 'CodigoPostal',
-             'InstitucionEducativa', 'NombreSolicitante', 'MailSolicitante', 'TelefonoSolicitante',
-             'Comentarios', 'MesaArticulacion', 'EntidadId', 'PrioridadId']
-                .forEach(nombre => asignar(nombre, datos[nombre.charAt(0).toLowerCase() + nombre.slice(1)]));
+            document.getElementById('importacionResultado').classList.add('d-none');
+            document.getElementById('importacionContenido').classList.remove('d-none');
+            document.getElementById('importacionPie').classList.remove('d-none');
+            actualizarBotonImportacion();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalImportacion')).show();
+        }
 
-            // Mesa de articulación es un par de radios, no un input suelto.
-            const radio = form.querySelector(
-                `input[name="RequiereMesaArticulacion"][value="${datos.requiereMesaArticulacion}"]`);
-            if (radio) {
-                radio.checked = true;
-                radio.dispatchEvent(new Event('change', { bubbles: true }));
-                completados++;
-            }
+        const filasMarcadas = () =>
+            [...document.querySelectorAll('#importacionFilas input[data-fila]:checked')].map(c => c.dataset.fila);
 
-            // Criterios: se destildan todos y se marcan los importados.
-            const checkboxes = form.querySelectorAll('input[name="CriteriosSeleccionados"]');
-            checkboxes.forEach(c => c.checked = false);
-            (datos.criteriosSeleccionados || []).forEach(id => {
-                const check = form.querySelector(`input[name="CriteriosSeleccionados"][value="${id}"]`);
-                if (check) {
-                    check.checked = true;
-                    completados++;
-                    // Abrir el acordeón del grupo para que los criterios marcados se vean.
-                    const cuerpo = check.closest('.accordion-collapse');
-                    if (cuerpo && !cuerpo.classList.contains('show')) {
-                        cuerpo.classList.add('show');
-                        const boton = document.querySelector(`[data-bs-target="#${cuerpo.id}"]`);
-                        if (boton) boton.classList.remove('collapsed');
+        function actualizarBotonImportacion() {
+            const cantidad = filasMarcadas().length;
+            const boton = document.getElementById('btnConfirmarImportacion');
+            boton.textContent = `Crear ${cantidad} caso${cantidad === 1 ? '' : 's'}`;
+            boton.disabled = cantidad === 0 || !document.getElementById('importacionPrioridad').value;
+        }
+
+        document.getElementById('modalImportacion').addEventListener('change', actualizarBotonImportacion);
+
+        function confirmarImportacion() {
+            const boton = document.getElementById('btnConfirmarImportacion');
+            boton.disabled = true;
+
+            const formData = new FormData();
+            formData.append('archivo', archivoImportado);
+            formData.append('prioridadId', document.getElementById('importacionPrioridad').value);
+            formData.append('responsableId', document.getElementById('importacionResponsable').value);
+            filasMarcadas().forEach(f => formData.append('filas', f));
+            formData.append('__RequestVerificationToken',
+                document.querySelector('#formularioIngreso input[name="__RequestVerificationToken"]').value);
+
+            fetch('@Url.Action("ImportarConfirmar", "Formulario")', { method: 'POST', body: formData })
+                .then(response => response.json())
+                .then(data => {
+                    const resultado = document.getElementById('importacionResultado');
+                    if (!data.success) {
+                        resultado.className = 'alert alert-danger';
+                        resultado.textContent = data.message;
+                        boton.disabled = false;
+                        return;
                     }
-                }
-            });
-
-            return completados;
+                    document.getElementById('importacionContenido').classList.add('d-none');
+                    document.getElementById('importacionPie').classList.add('d-none');
+                    resultado.className = data.omitidos.length ? 'alert alert-warning' : 'alert alert-success';
+                    resultado.innerHTML = `<p class="mb-2">Se crearon <strong>${data.creados}</strong> caso(s).</p>`
+                        + (data.omitidos.length ? '<ul class="mb-2">' + data.omitidos.map(o => `<li>${escapar(o)}</li>`).join('') + '</ul>' : '')
+                        + '<a class="btn btn-primary btn-sm" href="@Url.Action("Index", "Home")">Ver situaciones</a>';
+                })
+                .catch(() => {
+                    const resultado = document.getElementById('importacionResultado');
+                    resultado.className = 'alert alert-danger';
+                    resultado.textContent = 'No se pudieron crear los casos.';
+                    boton.disabled = false;
+                });
         }
 
         function mostrarAvisoImportacion(mensajeHtml, tipo) {
