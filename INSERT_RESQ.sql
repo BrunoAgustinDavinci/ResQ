@@ -36,11 +36,11 @@ SET IDENTITY_INSERT Entidad ON;
 INSERT INTO Entidad (Id, Nombre, Direccion, Telefono, Mail, EsGenerica) VALUES 
 (1, 'Escuela Primaria N° 5', 'Av. San Martín 1250', '011-4523-7890', 'ep5@edu.ar', 0),
 (2, 'Escuela Secundaria N° 12', 'Calle Rivadavia 890', '011-4567-1234', 'es12@edu.ar', 0),
-(3, 'Hospital Municipal de Moreno', 'Av. Libertador 3400', '011-4589-0000', 'hospital@moreno.gob.ar', 0),
-(4, 'Comisaría 1ra de Moreno', 'Calle Brown 567', '011-4523-9999', 'comisaria1@policia.ar', 0),
-(5, 'Centro de Salud N° 8', 'Calle Mitre 234', '011-4534-5678', 'cs8@moreno.gob.ar', 0),
+(3, 'Hospital Municipal de San Miguel', 'Av. Libertador 3400', '011-4589-0000', 'hospital@sanmiguel.gob.ar', 0),
+(4, 'Comisaría 1ra de San Miguel', 'Calle Brown 567', '011-4523-9999', 'comisaria1@policia.ar', 0),
+(5, 'Centro de Salud N° 8', 'Calle Mitre 234', '011-4534-5678', 'cs8@sanmiguel.gob.ar', 0),
 (6, 'Juzgado de Familia N° 2', 'Av. Constitución 1890', '011-4598-7777', 'juzgado2@judicial.ar', 0),
-(7, 'Desarrollo Social Municipal', 'Av. del Libertador 500', '011-4523-6000', 'dessocial@moreno.gob.ar', 0),
+(7, 'Desarrollo Social Municipal', 'Av. del Libertador 500', '011-4523-6000', 'dessocial@sanmiguel.gob.ar', 0),
 (8, 'Entidad Genérica', NULL, NULL, NULL, 1);
 SET IDENTITY_INSERT Entidad OFF;
 

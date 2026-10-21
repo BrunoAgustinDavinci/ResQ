@@ -50,7 +50,7 @@ public class EntidadServiceTests
             Nombre = "Hospital Central",
             Direccion = "Av. Siempre Viva 123",
             Telefono = "011-4444-5555",
-            Mail = "hospital@moreno.gob.ar"
+            Mail = "hospital@sanmiguel.gob.ar"
         });
 
         Assert.True(creada.Id > 0);
