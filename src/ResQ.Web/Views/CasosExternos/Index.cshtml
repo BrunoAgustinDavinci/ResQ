@@ -1,0 +1,108 @@
+@model List<ResQ.Application.DTOs.FormularioExternoDto>
+@{
+    ViewData["Title"] = "Casos externos";
+}
+
+<div class="container-fluid p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h4 mb-1">Casos externos pendientes</h1>
+            <p class="text-muted small mb-0">
+                Pedidos enviados desde la página pública. Al aceptar se crea la situación (prioridad más urgente,
+                con vos como responsable); al rechazar se le avisa por email a quien lo envió con el motivo.
+            </p>
+        </div>
+        <a asp-controller="CasoExterno" asp-action="Nuevo" target="_blank" rel="noopener"
+           class="btn btn-sm btn-outline-secondary">Ver el formulario público</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-light border">No hay casos externos para revisar.</div>
+    }
+
+    @foreach (var caso in Model)
+    {
+        <div class="bg-white border rounded-3 p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                    <strong>@caso.NombreMenor</strong>
+                    <span class="text-muted small">· DNI @caso.DNI · @(caso.FechaNacimiento?.ToString("dd/MM/yyyy")) (@caso.Edad años)</span>
+                </div>
+                <span class="text-muted small">Recibido el @caso.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+
+            <div class="row g-3 mt-1 small">
+                <div class="col-md-4">
+                    <div class="text-muted">Domicilio</div>
+                    @caso.Calle @caso.Altura (CP @caso.CodigoPostal)
+                </div>
+                <div class="col-md-4">
+                    <div class="text-muted">Solicita</div>
+                    @caso.NombreEntidad
+                    @if (caso.MesaArticulacion != null)
+                    {
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">Requiere mesa de articulación</span>
+                    }
+                </div>
+                <div class="col-md-4">
+                    <div class="text-muted">Enviado por</div>
+                    @caso.NombreSolicitante · @caso.MailSolicitante · @caso.TelefonoSolicitante
+                </div>
+            </div>
+
+            @if (caso.CriteriosTexto.Any())
+            {
+                <ul class="small mt-3 mb-0 ps-3">
+                    @foreach (var criterio in caso.CriteriosTexto)
+                    {
+                        <li>@criterio</li>
+                    }
+                </ul>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(caso.Comentarios))
+            {
+                <div class="small mt-3 border-top pt-2" style="white-space: pre-wrap;">@caso.Comentarios</div>
+            }
+
+            <div class="d-flex gap-2 justify-content-end mt-3">
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirRechazo(@caso.Id)">Rechazar</button>
+                <form asp-action="Aceptar" method="post" class="d-inline">
+                    <input type="hidden" name="id" value="@caso.Id" />
+                    <button type="submit" class="btn btn-sm btn-primary">Aceptar</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="modalRechazo" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="Rechazar" method="post" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Rechazar caso</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="rechazoId" />
+                <label class="form-label fw-semibold small" for="rechazoMotivo">Motivo (se le envía por email a quien lo mandó)</label>
+                <textarea id="rechazoMotivo" name="motivo" class="form-control" rows="4" required maxlength="500"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger">Rechazar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function abrirRechazo(id) {
+            document.getElementById('rechazoId').value = id;
+            document.getElementById('rechazoMotivo').value = '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRechazo')).show();
+        }
+    </script>
+}

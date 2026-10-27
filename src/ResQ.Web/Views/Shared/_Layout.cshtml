@@ -334,6 +334,14 @@
                 <span class="material-symbols-outlined">description</span>
                 <span>Formularios</span>
             </a>
+            @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
+            {
+                @* FORM-EXT: bandeja de casos mandados desde la pagina publica. *@
+                <a asp-controller="CasosExternos" asp-action="Index" title="Casos externos" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "CasosExternos" ? "active" : "")">
+                    <span class="material-symbols-outlined">inbox</span>
+                    <span>Casos externos</span>
+                </a>
+            }
             @if (User.IsInRole(RolesSistema.Administrador))
             {
                 @* ABM-01: una sola entrada para todos los maestros (usuarias,
