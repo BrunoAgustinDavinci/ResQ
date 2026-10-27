@@ -246,6 +246,59 @@ BEGIN
 END
 GO
 
+-- Tabla: FormularioExterno (FORM-EXT)
+-- Staging de los casos mandados desde la pagina publica. Nunca escribe en
+-- Formulario: un supervisor lo acepta (se crea el caso real) o lo rechaza.
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[FormularioExterno]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[FormularioExterno](
+        [Id] [int] IDENTITY(1,1) NOT NULL,
+        -- Cifrados con AES-256 en la capa de aplicacion, igual que Formulario.
+        [NombreSolicitante] [nvarchar](max) NOT NULL,
+        [MailSolicitante] [nvarchar](max) NOT NULL,
+        [TelefonoSolicitante] [nvarchar](max) NOT NULL,
+        [NombreMenor] [nvarchar](max) NULL,
+        [DNI] [nvarchar](max) NULL,
+        [FechaNacimiento] [date] NULL,
+        [Edad] [int] NULL,
+        [Calle] [nvarchar](max) NULL,
+        [Altura] [nvarchar](max) NOT NULL,
+        [CodigoPostal] [nvarchar](max) NOT NULL,
+        [MesaArticulacion] [nvarchar](100) NULL,
+        [Comentarios] [nvarchar](max) NULL,
+        [EntidadId] [int] NOT NULL,
+        [Estado] [nvarchar](20) NOT NULL DEFAULT 'Pendiente',
+        [MotivoRechazo] [nvarchar](500) NULL,
+        [FechaEnvio] [datetime] NOT NULL DEFAULT GETDATE(),
+        [FechaRevision] [datetime] NULL,
+        [IdUsuarioRevisor] [int] NULL,
+        [IdFormularioCreado] [int] NULL,
+        CONSTRAINT [PK_FormularioExterno] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_FormularioExterno_Entidad] FOREIGN KEY([EntidadId])
+            REFERENCES [dbo].[Entidad] ([Id]),
+        CONSTRAINT [FK_FormularioExterno_Usuario] FOREIGN KEY([IdUsuarioRevisor])
+            REFERENCES [dbo].[Usuario] ([Id]),
+        CONSTRAINT [FK_FormularioExterno_Formulario] FOREIGN KEY([IdFormularioCreado])
+            REFERENCES [dbo].[Formulario] ([Id])
+    );
+END
+GO
+
+-- Tabla: FormularioExternoCriterio
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[FormularioExternoCriterio]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [dbo].[FormularioExternoCriterio](
+        [IdFormularioExterno] [int] NOT NULL,
+        [IdCriterio] [int] NOT NULL,
+        CONSTRAINT [PK_FormularioExternoCriterio] PRIMARY KEY CLUSTERED ([IdFormularioExterno] ASC, [IdCriterio] ASC),
+        CONSTRAINT [FK_FormularioExternoCriterio_FormularioExterno] FOREIGN KEY([IdFormularioExterno])
+            REFERENCES [dbo].[FormularioExterno] ([Id]),
+        CONSTRAINT [FK_FormularioExternoCriterio_Criterio] FOREIGN KEY([IdCriterio])
+            REFERENCES [dbo].[Criterio] ([Id])
+    );
+END
+GO
+
 -- =============================================
 -- TABLAS CON DEPENDENCIAS NIVEL 3
 -- =============================================

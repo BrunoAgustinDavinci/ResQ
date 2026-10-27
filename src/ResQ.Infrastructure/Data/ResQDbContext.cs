@@ -26,6 +26,8 @@ public class ResQDbContext : DbContext
     public DbSet<Turno> Turno { get; set; }
     public DbSet<Notificacion> Notificacion { get; set; }
     public DbSet<GrupoFamiliar> GrupoFamiliar { get; set; }
+    public DbSet<FormularioExterno> FormularioExterno { get; set; }
+    public DbSet<FormularioExternoCriterio> FormularioExternoCriterio { get; set; }
     // El nombre de la propiedad DbSet define el nombre de la tabla cuando no hay
     // un ToTable() explicito. Van en singular como el resto del modelo.
     public DbSet<LogSistema> LogSistema { get; set; }
@@ -141,6 +143,41 @@ public class ResQDbContext : DbContext
             .HasOne(t => t.Usuario)
             .WithMany(u => u.Tokens)
             .HasForeignKey(t => t.IdUsuario)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // FORM-EXT: staging de casos externos. Restrict en todo para que borrar un
+        // maestro o un caso nunca se lleve puesto el pedido original.
+        modelBuilder.Entity<FormularioExternoCriterio>()
+            .HasKey(x => new { x.IdFormularioExterno, x.IdCriterio });
+
+        modelBuilder.Entity<FormularioExternoCriterio>()
+            .HasOne(x => x.FormularioExterno)
+            .WithMany(f => f.Criterios)
+            .HasForeignKey(x => x.IdFormularioExterno)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<FormularioExternoCriterio>()
+            .HasOne(x => x.Criterio)
+            .WithMany()
+            .HasForeignKey(x => x.IdCriterio)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<FormularioExterno>()
+            .HasOne(f => f.Entidad)
+            .WithMany()
+            .HasForeignKey(f => f.EntidadId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<FormularioExterno>()
+            .HasOne(f => f.UsuarioRevisor)
+            .WithMany()
+            .HasForeignKey(f => f.IdUsuarioRevisor)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<FormularioExterno>()
+            .HasOne(f => f.FormularioCreado)
+            .WithMany()
+            .HasForeignKey(f => f.IdFormularioCreado)
             .OnDelete(DeleteBehavior.Restrict);
 
         // EST-AUTO: Estado se referencia a si mismo (destino de la transicion
