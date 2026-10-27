@@ -1,0 +1,138 @@
+@model CasoExternoViewModel
+@{
+    Layout = null;
+    var hoy = DateTime.Today;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enviar un caso - DDA San Miguel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body { background: #f1f5f9; }
+        /* Honeypot: fuera de pantalla (display:none lo detectan algunos bots). */
+        .campo-trampa { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+    </style>
+</head>
+<body>
+<div class="container py-4" style="max-width: 820px;">
+    <h1 class="h4 mb-1">Enviar un caso a la DDA</h1>
+    <p class="text-muted">
+        Completá el formulario con los datos de la situación. Un equipo de la DDA lo va a revisar y te
+        avisamos por email si fue aceptado o, si no, el motivo.
+    </p>
+
+    <form asp-action="Nuevo" method="post" class="bg-white border rounded-3 p-4">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="campo-trampa" aria-hidden="true">
+            <label asp-for="Sitio">No completar este campo</label>
+            <input asp-for="Sitio" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <h2 class="h6 text-primary border-bottom pb-2">Quién envía el pedido</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label asp-for="NombreSolicitante" class="form-label fw-semibold"></label>
+                <input asp-for="NombreSolicitante" class="form-control" autocomplete="name" />
+                <span asp-validation-for="NombreSolicitante" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="EntidadId" class="form-label fw-semibold"></label>
+                <select asp-for="EntidadId" class="form-select">
+                    <option value="0">Elegí…</option>
+                    @foreach (var entidad in Model.Entidades)
+                    {
+                        <option value="@entidad.Id" selected="@(entidad.Id == Model.EntidadId)">@entidad.Nombre</option>
+                    }
+                </select>
+                <span asp-validation-for="EntidadId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-7">
+                <label asp-for="MailSolicitante" class="form-label fw-semibold"></label>
+                <input asp-for="MailSolicitante" type="email" class="form-control" autocomplete="email" />
+                <span asp-validation-for="MailSolicitante" class="text-danger small"></span>
+            </div>
+            <div class="col-md-5">
+                <label asp-for="TelefonoSolicitante" class="form-label fw-semibold"></label>
+                <input asp-for="TelefonoSolicitante" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="TelefonoSolicitante" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <h2 class="h6 text-primary border-bottom pb-2">Niño/a o adolescente</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label asp-for="NombreMenor" class="form-label fw-semibold"></label>
+                <input asp-for="NombreMenor" class="form-control" />
+                <span asp-validation-for="NombreMenor" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="DNI" class="form-label fw-semibold"></label>
+                <input asp-for="DNI" class="form-control" inputmode="numeric" placeholder="12.345.678" />
+                <span asp-validation-for="DNI" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="FechaNacimiento" class="form-label fw-semibold"></label>
+                <input asp-for="FechaNacimiento" type="date" class="form-control"
+                       value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")"
+                       max="@hoy.ToString("yyyy-MM-dd")"
+                       min="@hoy.AddYears(-(ReglasFormulario.EdadMaxima + 1)).AddDays(1).ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Calle" class="form-label fw-semibold"></label>
+                <input asp-for="Calle" class="form-control" />
+                <span asp-validation-for="Calle" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Altura" class="form-label fw-semibold"></label>
+                <input asp-for="Altura" class="form-control" />
+                <span asp-validation-for="Altura" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="CodigoPostal" class="form-label fw-semibold"></label>
+                <input asp-for="CodigoPostal" class="form-control" />
+                <span asp-validation-for="CodigoPostal" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <h2 class="h6 text-primary border-bottom pb-2">Criterios que aplican</h2>
+        <div class="mb-4">
+            @foreach (var grupo in Model.Grupos)
+            {
+                <p class="fw-semibold small text-muted mb-1 mt-3">@grupo.Nombre</p>
+                @foreach (var criterio in grupo.Criterios)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="CriteriosSeleccionados" value="@criterio.Id"
+                               id="criterio-@criterio.Id" checked="@Model.CriteriosSeleccionados.Contains(criterio.Id)" />
+                        <label class="form-check-label small" for="criterio-@criterio.Id">@criterio.Descripcion</label>
+                    </div>
+                }
+            }
+        </div>
+
+        <h2 class="h6 text-primary border-bottom pb-2">Más información</h2>
+        <div class="mb-3">
+            <label asp-for="Comentarios" class="form-label fw-semibold"></label>
+            <textarea asp-for="Comentarios" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Comentarios" class="text-danger small"></span>
+        </div>
+        <div class="form-check mb-4">
+            <input asp-for="RequiereMesaArticulacion" class="form-check-input" />
+            <label asp-for="RequiereMesaArticulacion" class="form-check-label"></label>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Enviar pedido</button>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+@{
+    await Html.RenderPartialAsync("_ValidationScriptsPartial");
+}
+</body>
+</html>
