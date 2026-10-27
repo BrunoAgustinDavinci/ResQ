@@ -50,6 +50,7 @@ builder.Services.AddScoped<IAdministracionService, AdministracionService>();
 builder.Services.AddScoped<ITurnoService, TurnoService>();
 builder.Services.AddScoped<INotificacionService, NotificacionService>();
 builder.Services.AddScoped<IGrupoFamiliarService, GrupoFamiliarService>();
+builder.Services.AddScoped<IFormularioExternoService, FormularioExternoService>();
 
 // NOT-01: manda los mails pendientes y arma los recordatorios de turnos aunque
 // nadie tenga la aplicacion abierta.

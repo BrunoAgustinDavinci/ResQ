@@ -14,6 +14,7 @@ public class NotificacionService : INotificacionService
     public const string TipoEstado = "Estado";
     public const string TipoComentario = "Comentario";
     public const string TipoTurno = "Turno";
+    public const string TipoCasoExterno = "CasoExterno";
 
     private readonly ResQDbContext _context;
 
