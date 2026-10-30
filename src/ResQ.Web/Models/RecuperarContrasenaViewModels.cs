@@ -23,7 +23,8 @@ public class RestablecerContrasenaViewModel
     public string Codigo { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La contraseña es obligatoria")]
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña tiene que tener al menos 8 caracteres")]
+    [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
+    [ContrasenaSegura]
     [DataType(DataType.Password)]
     [Display(Name = "Nueva contraseña")]
     public string Contrasena { get; set; } = string.Empty;
@@ -39,7 +40,8 @@ public class RestablecerContrasenaViewModel
 public class CambiarContrasenaObligatoriaViewModel
 {
     [Required(ErrorMessage = "La contraseña es obligatoria")]
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña tiene que tener al menos 8 caracteres")]
+    [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
+    [ContrasenaSegura]
     [DataType(DataType.Password)]
     [Display(Name = "Contraseña nueva")]
     public string Contrasena { get; set; } = string.Empty;

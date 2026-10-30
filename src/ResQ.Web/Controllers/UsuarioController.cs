@@ -32,28 +32,15 @@ public class UsuarioController : Controller
         _logger = logger;
     }
 
-    private const int PageSize = 10;
+    /// <summary>
+    /// El listado vive en la solapa Usuarias del ABM. Esta ruta queda por si
+    /// alguien la tiene guardada, y es adonde vuelven Cancelar y los guardados:
+    /// la pantalla vieja no tenia la barra de solapas.
+    /// </summary>
+    public IActionResult Index() => VolverAlAbm();
 
-    public async Task<IActionResult> Index(int page = 1)
-    {
-        if (page < 1) page = 1;
-
-        var (usuarios, total) = await _usuarioService.GetPaginadoAsync(page, PageSize);
-        var vm = usuarios
-            .Select(u => new UsuarioListViewModel
-            {
-                Id = u.Id,
-                NombreCompleto = u.NombreCompleto,
-                Mail = u.Mail,
-                NombreRol = u.NombreRol,
-                FechaDeIngreso = u.FechaDeIngreso
-            }).ToList();
-
-        ViewBag.PaginaActual = page;
-        ViewBag.TotalPaginas = (int)Math.Ceiling(total / (double)PageSize);
-
-        return View(vm);
-    }
+    private IActionResult VolverAlAbm() =>
+        RedirectToAction("Index", "Administracion", new { tab = "usuarias" });
 
     [HttpGet]
     public async Task<IActionResult> Create()
@@ -99,7 +86,7 @@ public class UsuarioController : Controller
 
         TempData["SuccessMessage"] = $"Usuario creado. Se envió un código de verificación a {model.Mail}. " +
             "Va a tener que elegir su propia contraseña en el primer inicio de sesión.";
-        return RedirectToAction(nameof(Index));
+        return VolverAlAbm();
     }
 
     [HttpGet]
@@ -141,7 +128,7 @@ public class UsuarioController : Controller
 
         await _usuarioService.UpdateAsync(dto);
         TempData["SuccessMessage"] = "Usuario actualizado correctamente";
-        return RedirectToAction(nameof(Index));
+        return VolverAlAbm();
     }
 
     [HttpPost]
@@ -154,7 +141,7 @@ public class UsuarioController : Controller
         if (!exito)
         {
             TempData["ErrorMessage"] = motivo;
-            return RedirectToAction(nameof(Index));
+            return VolverAlAbm();
         }
 
         if (aEliminar != null)
@@ -166,7 +153,7 @@ public class UsuarioController : Controller
         }
 
         TempData["SuccessMessage"] = "Usuario eliminado";
-        return RedirectToAction(nameof(Index));
+        return VolverAlAbm();
     }
 
     private async Task CargarRoles(List<RolViewModel> roles)

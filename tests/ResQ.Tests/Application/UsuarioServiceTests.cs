@@ -197,12 +197,11 @@ public class UsuarioServiceTests
     }
 
     [Fact]
-    public async Task DeleteAsync_con_tokens_asociados_no_elimina_y_explica_el_motivo()
+    public async Task DeleteAsync_de_un_usuario_recien_creado_lo_elimina_junto_con_sus_codigos()
     {
-        // Regresion: antes de este fix, borrar un usuario con TokenAutenticacion
-        // asociado (cualquiera que haya iniciado sesion o pasado por verificacion
-        // de cuenta) tiraba SqlException por la FK con DeleteBehavior.Restrict,
-        // como Internal Server Error sin manejar.
+        // Al crear un usuario se genera su codigo de verificacion: eso no es
+        // actividad. Antes contaba como tal y un usuario sin tocar no se podia
+        // borrar. Tampoco puede quedar la FK (Restrict) tirando un error 500.
         using var context = TestDbContextFactory.Create();
         var usuario = new Usuario
         {
@@ -221,9 +220,10 @@ public class UsuarioServiceTests
 
         var (exito, motivo) = await sut.DeleteAsync(usuario.Id);
 
-        Assert.False(exito);
-        Assert.NotNull(motivo);
-        Assert.Single(context.Usuario); // no se borro
+        Assert.True(exito);
+        Assert.Null(motivo);
+        Assert.Empty(context.Usuario);
+        Assert.Empty(context.TokenAutenticacion);
     }
 
     [Fact]

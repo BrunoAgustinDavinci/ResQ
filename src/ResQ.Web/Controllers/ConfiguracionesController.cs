@@ -17,26 +17,14 @@ public class ConfiguracionesController : Controller
         _entidadService = entidadService;
     }
 
-    private const int PageSize = 10;
+    /// <summary>
+    /// El listado vive en la solapa Entidades del ABM. Esta ruta queda por si
+    /// alguien la tiene guardada, y es adonde vuelven Cancelar y los guardados.
+    /// </summary>
+    public IActionResult Index() => VolverAlAbm();
 
-    public async Task<IActionResult> Index(int page = 1)
-    {
-        if (page < 1) page = 1;
-
-        var (entidades, total) = await _entidadService.GetPaginadoAsync(page, PageSize);
-
-        ViewBag.PaginaActual = page;
-        ViewBag.TotalPaginas = (int)Math.Ceiling(total / (double)PageSize);
-
-        return View(entidades.Select(e => new EntidadListViewModel
-        {
-            Id = e.Id,
-            Nombre = e.Nombre,
-            Direccion = e.Direccion,
-            Telefono = e.Telefono,
-            Mail = e.Mail
-        }).ToList());
-    }
+    private IActionResult VolverAlAbm() =>
+        RedirectToAction("Index", "Administracion", new { tab = "entidades" });
 
     [HttpGet]
     public IActionResult Create() => View(new EntidadFormViewModel());
@@ -51,7 +39,7 @@ public class ConfiguracionesController : Controller
         await _entidadService.CreateAsync(AViewModelDto(model));
 
         TempData["SuccessMessage"] = "Entidad creada correctamente";
-        return RedirectToAction(nameof(Index));
+        return VolverAlAbm();
     }
 
     [HttpGet]
@@ -82,7 +70,7 @@ public class ConfiguracionesController : Controller
             return NotFound();
 
         TempData["SuccessMessage"] = "Entidad actualizada correctamente";
-        return RedirectToAction(nameof(Index));
+        return VolverAlAbm();
     }
 
     [HttpPost]
@@ -94,7 +82,7 @@ public class ConfiguracionesController : Controller
         if (exito) TempData["SuccessMessage"] = "Entidad eliminada";
         else TempData["ErrorMessage"] = motivo;
 
-        return RedirectToAction(nameof(Index));
+        return VolverAlAbm();
     }
 
     private static EntidadDto AViewModelDto(EntidadFormViewModel model) => new()

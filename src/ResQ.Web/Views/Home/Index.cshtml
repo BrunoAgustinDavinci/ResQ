@@ -55,6 +55,8 @@
         </form>
     </div>
 
+    @if (Model.Situaciones.Any())
+    {
     <div class="mb-3 d-flex justify-content-end">
         <div class="btn-group" role="group" aria-label="Vista de situaciones">
             <button type="button" id="btnVistaTablero" class="btn btn-sm btn-primary" onclick="resqCambiarVista('tablero')">
@@ -111,6 +113,23 @@
             </div>
         }
     </div>
+    }
+    else
+    {
+        var hayFiltros = Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
+                         || !string.IsNullOrWhiteSpace(Model.SearchTerm);
+        <div class="text-center text-muted py-5" role="status">
+            <span class="material-symbols-outlined d-block mb-2" style="font-size:3rem;" aria-hidden="true">search_off</span>
+            <h2 class="h5 mb-1">No hay situaciones para mostrar</h2>
+            <p class="mb-3">
+                @(hayFiltros ? "Ninguna situación coincide con la búsqueda o los filtros elegidos." : "Todavía no hay situaciones cargadas.")
+            </p>
+            @if (hayFiltros)
+            {
+                <a asp-action="Index" class="btn btn-outline-primary btn-sm">Limpiar filtros</a>
+            }
+        </div>
+    }
 </div>
 
 <div class="modal fade" id="situationDetailModal" tabindex="-1">

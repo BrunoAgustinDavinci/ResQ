@@ -106,8 +106,10 @@ public class UsuarioService : IUsuarioService
         // y perder esas filas de todos modos destruiria el rastro de auditoria que
         // el resto del sistema esta construyendo (ver MED-02, MED-05). Se verifica
         // antes de intentar, para devolver un motivo legible en vez de un 500.
+        // Los codigos de verificacion y de MFA no cuentan como actividad: un
+        // usuario recien creado ya tiene su codigo de verificacion y, si no, no
+        // se lo podria borrar nunca. Se borran junto con el usuario.
         var tieneActividad =
-            await _context.TokenAutenticacion.AnyAsync(t => t.IdUsuario == id) ||
             await _context.Historial.AnyAsync(h => h.IdUsuario == id) ||
             await _context.LogSistema.AnyAsync(l => l.IdUsuario == id) ||
             await _context.Formulario.AnyAsync(f => f.IdUsuarioResponsable == id);
@@ -119,6 +121,7 @@ public class UsuarioService : IUsuarioService
                            "el rol o reasignar sus casos en su lugar.");
         }
 
+        _context.TokenAutenticacion.RemoveRange(_context.TokenAutenticacion.Where(t => t.IdUsuario == id));
         _context.Usuario.Remove(usuario);
         await _context.SaveChangesAsync();
         return (true, null);
@@ -129,8 +132,6 @@ public class UsuarioService : IUsuarioService
 
     /// <summary>Cuanto dura el bloqueo. Se levanta solo, sin que intervenga nadie.</summary>
     public static readonly TimeSpan DuracionBloqueo = TimeSpan.FromMinutes(15);
-
-    private const int LargoMinimoContrasena = 8;
 
     public async Task<(bool Bloqueada, DateTime? Hasta)> EstadoBloqueoAsync(string email)
     {
@@ -166,8 +167,8 @@ public class UsuarioService : IUsuarioService
 
     public async Task<(bool Exito, string? Motivo)> CambiarContrasenaAsync(int usuarioId, string nueva)
     {
-        if (string.IsNullOrWhiteSpace(nueva) || nueva.Trim().Length < LargoMinimoContrasena)
-            return (false, $"La contraseña tiene que tener al menos {LargoMinimoContrasena} caracteres.");
+        var errorPolitica = PoliticaContrasena.Validar(nueva);
+        if (errorPolitica is not null) return (false, errorPolitica);
 
         var usuario = await _context.Usuario.FindAsync(usuarioId);
         if (usuario == null) return (false, "No se encontró el usuario.");

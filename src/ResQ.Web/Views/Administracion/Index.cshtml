@@ -1,6 +1,6 @@
 @model AdministracionViewModel
 @{
-    ViewData["Title"] = "ABM del sistema";
+    ViewData["Title"] = "Administración";
     var solapas = new (string Clave, string Titulo, int Cantidad)[]
     {
         ("usuarias", "Trabajadoras sociales", Model.Usuarias.Count),
@@ -65,9 +65,16 @@
                                 <td>@(u.EmailVerificado ? "Sí" : "No")</td>
                                 <td class="text-end pe-4">
                                     <a asp-controller="Usuario" asp-action="Edit" asp-route-id="@u.Id"
-                                       class="btn btn-sm btn-outline-secondary" aria-label="Editar a @u.NombreCompleto" title="Editar">
+                                       class="btn btn-sm btn-outline-secondary me-1" aria-label="Editar a @u.NombreCompleto" title="Editar">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </a>
+                                    <form asp-controller="Usuario" asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar a @u.NombreCompleto?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                aria-label="Eliminar a @u.NombreCompleto" title="Eliminar">
+                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         }
@@ -99,9 +106,16 @@
                                 <td class="text-muted">@(e.Mail ?? "—")</td>
                                 <td class="text-end pe-4">
                                     <a asp-controller="Configuraciones" asp-action="Edit" asp-route-id="@e.Id"
-                                       class="btn btn-sm btn-outline-secondary" aria-label="Editar @e.Nombre" title="Editar">
+                                       class="btn btn-sm btn-outline-secondary me-1" aria-label="Editar @e.Nombre" title="Editar">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </a>
+                                    <form asp-controller="Configuraciones" asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar @e.Nombre?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                aria-label="Eliminar @e.Nombre" title="Eliminar">
+                                            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         }
@@ -444,6 +458,10 @@
             // El "como estaba al abrirlo" es este momento, no la carga de la
             // pagina: el form ya existia vacio en el DOM antes de completarlo.
             resqGatearGuardar(form);
+            // El aviso de "cambios sin guardar" compara contra la foto tomada al
+            // cargar la pagina, con el modal vacio: sin esto, abrir uno para
+            // editar parecia modificado y avisaba aunque no se hubiera tocado nada.
+            form.dataset.fotoInicial = resqSerializarFormulario(form);
             bootstrap.Modal.getOrCreateInstance(modal).show();
         }
 

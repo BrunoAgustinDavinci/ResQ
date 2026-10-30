@@ -330,25 +330,25 @@
                 <span class="material-symbols-outlined">apartment</span>
                 <span>Entidades</span>
             </a>
-            <a asp-controller="Formulario" asp-action="Create" title="Formularios" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Formulario" ? "active" : "")">
+            <a asp-controller="Formulario" asp-action="Create" title="Importación" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Formulario" ? "active" : "")">
                 <span class="material-symbols-outlined">description</span>
-                <span>Formularios</span>
+                <span>Importación</span>
             </a>
             @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
             {
                 @* FORM-EXT: bandeja de casos mandados desde la pagina publica. *@
-                <a asp-controller="CasosExternos" asp-action="Index" title="Casos externos" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "CasosExternos" ? "active" : "")">
+                <a asp-controller="CasosExternos" asp-action="Index" title="Bandeja de situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "CasosExternos" ? "active" : "")">
                     <span class="material-symbols-outlined">inbox</span>
-                    <span>Casos externos</span>
+                    <span>Bandeja de situaciones</span>
                 </a>
             }
             @if (User.IsInRole(RolesSistema.Administrador))
             {
                 @* ABM-01: una sola entrada para todos los maestros (usuarias,
                    entidades, estados, prioridades, grupos, criterios, roles). *@
-                <a asp-controller="Administracion" asp-action="Index" title="ABM del sistema" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() is "Administracion" or "Usuario" or "Configuraciones" ? "active" : "")">
+                <a asp-controller="Administracion" asp-action="Index" title="Administración" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() is "Administracion" or "Usuario" or "Configuraciones" ? "active" : "")">
                     <span class="material-symbols-outlined">tune</span>
-                    <span>ABM</span>
+                    <span>Administración</span>
                 </a>
             }
         </nav>
@@ -367,8 +367,10 @@
             <div class="d-flex align-items-center gap-3">
                 <form method="get" asp-controller="Home" asp-action="Index" role="search" class="search-input-group d-none d-md-flex">
                     <span class="material-symbols-outlined text-muted fs-5 me-2" aria-hidden="true">search</span>
+                    @* Sin value: la pantalla de Situaciones ya muestra lo buscado en su propio filtro,
+                       y repetirlo aca hacia que ambos buscadores quedaran con el mismo texto. *@
                     <input name="searchTerm" placeholder="Buscar por ID o nombre..." type="search"
-                           aria-label="Buscar situación por ID o nombre del menor" value="@Context.Request.Query["searchTerm"]" />
+                           aria-label="Buscar situación por ID o nombre del menor" />
                 </form>
                 @* NOT-01: la campanita consulta cada minuto; no hay conexion permanente. *@
                 <div class="dropdown">

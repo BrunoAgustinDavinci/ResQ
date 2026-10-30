@@ -27,7 +27,7 @@ public class UsuarioCreateViewModel
     public string Mail { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La contraseña es obligatoria")]
-    [MinLength(6, ErrorMessage = "La contraseña debe tener al menos 6 caracteres")]
+    [ContrasenaSegura]
     [DataType(DataType.Password)]
     [Display(Name = "Contraseña")]
     public string Contraseña { get; set; } = string.Empty;
