@@ -365,12 +365,15 @@
                 <h5 class="mb-0 fw-bold">@ViewData["Title"]</h5>
             </div>
             <div class="d-flex align-items-center gap-3">
-                <form method="get" asp-controller="Home" asp-action="Index" role="search" class="search-input-group d-none d-md-flex">
+                <form method="get" asp-controller="Home" asp-action="Index" role="search" id="buscadorNavbar" class="search-input-group position-relative d-none d-md-flex">
                     <span class="material-symbols-outlined text-muted fs-5 me-2" aria-hidden="true">search</span>
                     @* Sin value: la pantalla de Situaciones ya muestra lo buscado en su propio filtro,
                        y repetirlo aca hacia que ambos buscadores quedaran con el mismo texto. *@
-                    <input name="searchTerm" placeholder="Buscar por ID o nombre..." type="search"
+                    <input name="searchTerm" placeholder="Buscar por ID o nombre..." type="search" autocomplete="off"
                            aria-label="Buscar situación por ID o nombre del menor" />
+                    @* NAV-01: sugerencias mientras se escribe (se llenan por JS). *@
+                    <div id="sugerenciasBusqueda" class="list-group position-absolute shadow" hidden
+                         style="top: 100%; left: 0; min-width: 100%; z-index: 1050;"></div>
                 </form>
                 @* NOT-01: la campanita consulta cada minuto; no hay conexion permanente. *@
                 <div class="dropdown">
@@ -655,6 +658,66 @@
                 return r.json();
             });
         }
+    </script>
+    <script>
+        // NAV-01: autocompletado del buscador de arriba. Lista los casos que
+        // coinciden (mismo alcance que Situaciones: un operador ve solo los suyos)
+        // y al elegir uno lo abre. Fuera de Situaciones el modal no existe, asi que
+        // se va a esa pantalla con el caso ya abierto (?abrir=).
+        (function () {
+            const form = document.getElementById('buscadorNavbar');
+            if (!form) return;
+            const input = form.querySelector('input[name="searchTerm"]');
+            const lista = document.getElementById('sugerenciasBusqueda');
+            let temporizador = null;
+            let pedido = 0;
+
+            const cerrar = () => { lista.hidden = true; lista.innerHTML = ''; };
+
+            function abrir(codigo) {
+                cerrar();
+                input.value = '';
+                if (typeof openSituationDetail === 'function') openSituationDetail(codigo);
+                else location.href = '@Url.Action("Index", "Home")?abrir=' + encodeURIComponent(codigo);
+            }
+
+            function mostrar(items) {
+                lista.innerHTML = '';
+                if (!items.length) {
+                    const vacio = document.createElement('div');
+                    vacio.className = 'list-group-item small text-muted';
+                    vacio.textContent = 'Sin resultados';
+                    lista.appendChild(vacio);
+                }
+                items.forEach(item => {
+                    const boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.className = 'list-group-item list-group-item-action small';
+                    boton.textContent = `${item.numero} — ${item.nombre}`;
+                    boton.addEventListener('click', () => abrir(item.codigo));
+                    lista.appendChild(boton);
+                });
+                lista.hidden = false;
+            }
+
+            input.addEventListener('input', () => {
+                clearTimeout(temporizador);
+                const texto = input.value.trim();
+                if (texto.length < 2) { cerrar(); return; }
+
+                temporizador = setTimeout(async () => {
+                    const este = ++pedido;
+                    try {
+                        const respuesta = await fetch('@Url.Action("BuscarSituaciones", "Home")?q=' + encodeURIComponent(texto));
+                        if (!respuesta.ok || este !== pedido) return;
+                        mostrar(await respuesta.json());
+                    } catch { cerrar(); }
+                }, 250);
+            });
+
+            input.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+            document.addEventListener('click', e => { if (!form.contains(e.target)) cerrar(); });
+        })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

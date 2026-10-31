@@ -402,6 +402,11 @@ public class FormularioService : IFormularioService
             TipoGrupo = formulario.FormularioCriterio
                 .Select(fc => fc.Criterio?.Grupo?.Nombre)
                 .FirstOrDefault(n => n != null) ?? "Sin grupo",
+            GruposConProblemas = formulario.FormularioCriterio
+                .Where(fc => fc.Criterio != null && !fc.Criterio.EsSinProblemas)
+                .Select(fc => fc.Criterio!.IdGrupo)
+                .Distinct()
+                .ToList(),
             CriteriosPorGrupo = formulario.FormularioCriterio
                 .Where(fc => fc.Criterio != null)
                 .GroupBy(fc => fc.Criterio!.Grupo?.Nombre ?? "Sin grupo")

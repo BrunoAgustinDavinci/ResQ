@@ -33,6 +33,9 @@ public class FormularioDto
     // Grupo principal del caso (primer grupo con criterio marcado)
     public string TipoGrupo { get; set; } = "Sin grupo";
 
+    /// <summary>Ids de los grupos de evaluacion con algun criterio marcado que no sea "SIN PROBLEMAS" (para filtrar).</summary>
+    public List<int> GruposConProblemas { get; set; } = new();
+
     // Criterios seleccionados agrupados por nombre de grupo
     public Dictionary<string, List<string>> CriteriosPorGrupo { get; set; } = new();
 

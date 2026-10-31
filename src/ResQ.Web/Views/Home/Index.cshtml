@@ -33,6 +33,14 @@
                     <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
                 }
             </select>
+            <select name="grupoId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;"
+                    aria-label="Grupo de evaluación">
+                <option value="">Todos los grupos</option>
+                @foreach (var grupo in Model.Grupos)
+                {
+                    <option value="@grupo.Id" selected="@(grupo.Id == Model.GrupoId)">@grupo.Nombre</option>
+                }
+            </select>
             <label for="filtroResponsable" class="small text-muted mb-0">Asignado a</label>
             <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
                 <option value="">Todos</option>
@@ -45,7 +53,7 @@
             @* Los combos filtran al cambiar (onchange) y el texto con Enter: el boton
                Filtrar ya no hace falta. Solo aparece Limpiar filtros cuando hay alguno. *@
             @if (Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
-                 || !string.IsNullOrWhiteSpace(Model.SearchTerm))
+                 || Model.GrupoId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm))
             {
                 <a asp-action="Index" class="btn btn-outline-secondary ms-auto px-2 d-flex align-items-center"
                    aria-label="Limpiar filtros" title="Limpiar filtros">
@@ -117,7 +125,7 @@
     else
     {
         var hayFiltros = Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
-                         || !string.IsNullOrWhiteSpace(Model.SearchTerm);
+                         || Model.GrupoId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm);
         <div class="text-center text-muted py-5" role="status">
             <span class="material-symbols-outlined d-block mb-2" style="font-size:3rem;" aria-hidden="true">search_off</span>
             <h2 class="h5 mb-1">No hay situaciones para mostrar</h2>
@@ -348,6 +356,10 @@
         window.resqCambiosPendientes.push(hayCambiosSinGuardar);   // aviso al salir de la pagina
 
         document.addEventListener('DOMContentLoaded', () => {
+            // NAV-01: el autocompletado de otra pantalla llega con ?abrir=<codigo>.
+            const abrir = new URLSearchParams(location.search).get('abrir');
+            if (abrir) openSituationDetail(abrir);
+
             modalDetalle().addEventListener('hide.bs.modal', e => {
                 if (hayCambiosSinGuardar() && !confirm('Hay cambios sin guardar. ¿Cerrar igual?')) e.preventDefault();
             });

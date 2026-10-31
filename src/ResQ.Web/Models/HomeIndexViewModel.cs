@@ -8,6 +8,9 @@ public class HomeIndexViewModel
     public int? PrioridadId { get; set; }
     public int? ResponsableId { get; set; }
 
+    /// <summary>FIL-01: grupo de evaluacion (Salud, Educacion, ...).</summary>
+    public int? GrupoId { get; set; }
+
     // Columnas Kanban (dinámicas desde BD)
     public List<KanbanColumnaViewModel> Columnas { get; set; } = new();
 
@@ -18,6 +21,7 @@ public class HomeIndexViewModel
     public List<EstadoViewModel> Estados { get; set; } = new();
     public List<PrioridadViewModel> Prioridades { get; set; } = new();
     public List<UsuarioViewModel> Usuarios { get; set; } = new();
+    public List<GrupoViewModel> Grupos { get; set; } = new();
 }
 
 public class KanbanColumnaViewModel

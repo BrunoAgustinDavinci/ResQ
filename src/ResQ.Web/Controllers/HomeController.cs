@@ -112,7 +112,7 @@ public class HomeController : Controller
         return Json(new { success = true });
     }
 
-    public async Task<IActionResult> Index(string? searchTerm, int? estadoId, int? prioridadId, int? responsableId)
+    public async Task<IActionResult> Index(string? searchTerm, int? estadoId, int? prioridadId, int? responsableId, int? grupoId = null)
     {
         try
         {
@@ -122,19 +122,7 @@ public class HomeController : Controller
                 formularios = formularios.Where(f => f.IdUsuarioResponsable == UsuarioActualId);
 
             if (!string.IsNullOrEmpty(searchTerm))
-            {
-                // El numero de situacion que se ve en pantalla es #SIT-012 (con
-                // ceros y prefijo), pero el Id de la base es 12. Se sacan los
-                // digitos de lo que se escribio para poder buscar "012",
-                // "SIT-012" o "12" y que las tres encuentren el mismo caso.
-                var soloDigitos = new string(searchTerm.Where(char.IsDigit).ToArray());
-
-                formularios = formularios.Where(f =>
-                    f.Id.ToString().Contains(searchTerm) ||
-                    (soloDigitos.Length > 0 && f.Id.ToString("D3").Contains(soloDigitos)) ||
-                    (f.NombreMenor != null && f.NombreMenor.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
-                );
-            }
+                formularios = formularios.Where(f => CoincideConLaBusqueda(f, searchTerm));
 
             if (estadoId.HasValue)
                 formularios = formularios.Where(f => f.IdEstado == estadoId.Value);
@@ -144,6 +132,9 @@ public class HomeController : Controller
 
             if (responsableId.HasValue)
                 formularios = formularios.Where(f => f.IdUsuarioResponsable == responsableId.Value);
+
+            if (grupoId.HasValue)
+                formularios = formularios.Where(f => f.GruposConProblemas.Contains(grupoId.Value));
 
             var estados = await _catalogoService.GetEstadosAsync();
             var prioridades = await _catalogoService.GetPrioridadesAsync();
@@ -175,6 +166,7 @@ public class HomeController : Controller
                 EstadoId = estadoId,
                 PrioridadId = prioridadId,
                 ResponsableId = responsableId,
+                GrupoId = grupoId,
                 Situaciones = cards.Select(c => c.Card).ToList(),
                 // Columnas en el orden y con los colores definidos en la tabla Estado.
                 Columnas = estados
@@ -190,7 +182,10 @@ public class HomeController : Controller
                     .ToList(),
                 Estados = estados.Select(e => new EstadoViewModel { Id = e.Id, Nombre = e.Nombre }).ToList(),
                 Prioridades = prioridades.Select(p => new PrioridadViewModel { Id = p.Id, Nombre = p.Nombre }).ToList(),
-                Usuarios = usuarios.Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre }).ToList()
+                Usuarios = usuarios.Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre }).ToList(),
+                Grupos = (await _catalogoService.GetGruposConCriteriosAsync())
+                    .Select(g => new GrupoViewModel { Id = g.Id, Nombre = g.Nombre })
+                    .ToList()
             };
 
             return View(viewModel);
@@ -200,6 +195,41 @@ public class HomeController : Controller
             _logger.LogError(ex, "Error al cargar situaciones");
             return View(new HomeIndexViewModel());
         }
+    }
+
+    /// <summary>
+    /// El numero de situacion que se ve en pantalla es #SIT-012 (con ceros y
+    /// prefijo), pero el Id de la base es 12. Se sacan los digitos de lo que se
+    /// escribio para poder buscar "012", "SIT-012" o "12" y que las tres
+    /// encuentren el mismo caso.
+    /// </summary>
+    private static bool CoincideConLaBusqueda(FormularioDto f, string searchTerm)
+    {
+        var soloDigitos = new string(searchTerm.Where(char.IsDigit).ToArray());
+
+        return f.Id.ToString().Contains(searchTerm) ||
+               (soloDigitos.Length > 0 && f.Id.ToString("D3").Contains(soloDigitos)) ||
+               (f.NombreMenor != null && f.NombreMenor.Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// NAV-01: autocompletado del buscador de arriba. Mismo criterio de busqueda
+    /// y mismo alcance que la pantalla de Situaciones (un operador ve solo los suyos).
+    /// </summary>
+    public async Task<IActionResult> BuscarSituaciones(string? q)
+    {
+        q = q?.Trim();
+        if (string.IsNullOrEmpty(q) || q.Length < 2) return Json(Array.Empty<object>());
+
+        var formularios = await _formularioService.GetAllAsync();
+        if (!VeTodosLosCasos)
+            formularios = formularios.Where(f => f.IdUsuarioResponsable == UsuarioActualId);
+
+        return Json(formularios
+            .Where(f => CoincideConLaBusqueda(f, q))
+            .OrderBy(f => f.Id)
+            .Take(8)
+            .Select(f => new { codigo = f.Codigo, numero = $"#SIT-{f.Id:D3}", nombre = f.NombreMenor ?? "Sin nombre" }));
     }
 
     [HttpPost]
