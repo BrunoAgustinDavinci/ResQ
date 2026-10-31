@@ -11,7 +11,7 @@ using ResQ.Web.Models;
 
 namespace ResQ.Tests.Web;
 
-/// <summary>Importacion desde el Google Form: validacion de filas y creacion de casos.</summary>
+/// <summary>Importacion del Excel del Google Form: validacion de filas y carga como pendientes.</summary>
 public class ImportacionControllerTests
 {
     private const string Clave = "clave-de-prueba-para-los-tests-32b";
@@ -67,8 +67,8 @@ public class ImportacionControllerTests
         Assert.Equal(2, fila.Errores.Count);
     }
 
-    // ------------------------------------------------------------ confirmacion
-    private static byte[] ExcelConDosCasos()
+    // ------------------------------------------------------------ importar
+    private static byte[] Excel(string area = "Escuela Primaria")
     {
         using var workbook = new XLWorkbook();
         var hoja = workbook.Worksheets.Add("Respuestas de formulario 1");
@@ -90,7 +90,7 @@ public class ImportacionControllerTests
             hoja.Cell(r, 6).Value = domicilio;
             hoja.Cell(r, 7).Value = "SIN PROBLEMAS DE SALUD.";
             hoja.Cell(r, 8).Value = "No";
-            hoja.Cell(r, 9).Value = "Escuela Primaria";
+            hoja.Cell(r, 9).Value = area;
             hoja.Cell(r, 10).Value = "Alberto Martinez";
             hoja.Cell(r, 11).Value = "1130221838";
         }
@@ -102,30 +102,31 @@ public class ImportacionControllerTests
         return stream.ToArray();
     }
 
-    private static async Task<(FormularioController Controller, ResQDbContext Context, int PrioridadId, int ResponsableId)> Armar()
+    private static async Task<(FormularioController Controller, ResQDbContext Context)> Armar()
     {
         var context = TestDbContextFactory.Create();
         var estado = new Estado { Nombre = "Sin asignar", EsInicial = true };
-        var prioridad = new Prioridad { Nombre = "Media", Descripcion = "m", Orden = 2 };
-        var usuario = new Usuario { Nombre = "Ana", Apellido = "L", Mail = "a@resq.org", Contraseña = "x", IdRol = 1 };
         var escuela = new Entidad { Nombre = "Escuela Primaria N° 5" };
         var generica = new Entidad { Nombre = "Entidad Genérica", EsGenerica = true };
         var grupo = new Grupo { Nombre = "Salud" };
-        context.AddRange(estado, prioridad, usuario, escuela, generica, grupo);
+        context.AddRange(estado, escuela, generica, grupo);
         await context.SaveChangesAsync();
         context.Criterio.Add(new Criterio { IdGrupo = grupo.Id, Descripcion = "SIN PROBLEMAS DE SALUD." });
         await context.SaveChangesAsync();
 
         var enc = new EncryptionService(Clave);
+        var formularios = new FormularioService(context, enc, new FakeGeocodificacionService());
+        var externos = new FormularioExternoService(
+            context, enc, formularios, new NotificacionService(context),
+            new EmailService(new SmtpSettings()), NullLogger<FormularioExternoService>.Instance);
+
         var controller = new FormularioController(
-            NullLogger<FormularioController>.Instance,
-            new FormularioService(context, enc, new FakeGeocodificacionService()),
-            new ImportacionService(),
-            new CatalogoService(context))
+            NullLogger<FormularioController>.Instance, formularios, new ImportacionService(),
+            new CatalogoService(context), externos)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
-        return (controller, context, prioridad.Id, usuario.Id);
+        return (controller, context);
     }
 
     private static IFormFile Archivo(byte[] contenido) =>
@@ -135,59 +136,69 @@ public class ImportacionControllerTests
         (T)json.GetType().GetProperty(nombre)!.GetValue(json)!;
 
     [Fact]
-    public async Task Confirmar_crea_solo_las_filas_validas_elegidas_con_los_valores_del_lote()
+    public async Task Importar_carga_las_filas_validas_como_pendientes_y_lista_las_invalidas()
     {
-        var (controller, context, prioridadId, responsableId) = await Armar();
+        var (controller, context) = await Armar();
 
-        var resultado = await controller.ImportarConfirmar(
-            Archivo(ExcelConDosCasos()), prioridadId, responsableId, new[] { 2, 3 });
+        var json = Assert.IsType<JsonResult>(await controller.ImportarArchivo(Archivo(Excel()))).Value!;
 
-        var json = Assert.IsType<JsonResult>(resultado).Value!;
-        Assert.Equal(1, Propiedad<int>(json, "creados"));
-        Assert.Single(Propiedad<List<string>>(json, "omitidos"));   // la fila 3 (sin numero)
+        Assert.True(Propiedad<bool>(json, "success"));
+        Assert.Equal(1, Propiedad<int>(json, "cargados"));
+        var omitido = Assert.Single(Propiedad<List<string>>(json, "omitidos"));
+        Assert.StartsWith("Fila 3:", omitido);
 
-        var caso = context.Formulario.Single();
-        Assert.Equal(prioridadId, caso.IdPrioridad);
-        Assert.Equal(responsableId, caso.IdUsuarioResponsable);
-        Assert.Equal(context.Estado.Single().Id, caso.IdEstado);
-        Assert.Equal(context.Entidad.Single(e => !e.EsGenerica).Id, caso.EntidadId);
-        Assert.Equal(new DateTime(2026, 10, 5, 19, 43, 0), caso.FechaCarga);
-        Assert.Single(context.FormularioCriterio);
+        var pendiente = context.FormularioExterno.Single();
+        Assert.Equal(FormularioExterno.OrigenImportacion, pendiente.Origen);
+        Assert.Equal(FormularioExterno.EstadoPendiente, pendiente.Estado);
+        Assert.Equal(new DateTime(2026, 10, 5, 19, 43, 0), pendiente.FechaEnvio);
+        Assert.Equal(context.Entidad.Single(e => !e.EsGenerica).Id, pendiente.EntidadId);
+        Assert.StartsWith("ENC:", pendiente.MailSolicitante);
+        Assert.Single(context.FormularioExternoCriterio);
+        Assert.Empty(context.Formulario);   // la importacion no crea casos: eso lo hace la Bandeja al aceptar
     }
 
     [Fact]
-    public async Task Confirmar_sin_filas_o_sin_prioridad_valida_no_crea_nada()
+    public async Task Los_avisos_de_la_importacion_viajan_con_el_pendiente()
     {
-        var (controller, context, prioridadId, responsableId) = await Armar();
+        var (controller, context) = await Armar();
 
-        await controller.ImportarConfirmar(Archivo(ExcelConDosCasos()), prioridadId, responsableId, Array.Empty<int>());
-        await controller.ImportarConfirmar(Archivo(ExcelConDosCasos()), 999, responsableId, new[] { 2 });
+        await controller.ImportarArchivo(Archivo(Excel(area: "Club de barrio")));
 
-        Assert.Empty(context.Formulario);
+        var pendiente = context.FormularioExterno.Single();
+        Assert.Equal(context.Entidad.Single(e => e.EsGenerica).Id, pendiente.EntidadId);
+        Assert.StartsWith("ENC:", pendiente.Avisos);
     }
 
     [Fact]
-    public async Task Preview_marca_el_dni_que_ya_existe_en_la_base()
+    public async Task El_codigo_postal_de_lo_importado_queda_en_el_valor_por_defecto()
     {
-        var (controller, _, prioridadId, responsableId) = await Armar();
-        await controller.ImportarConfirmar(Archivo(ExcelConDosCasos()), prioridadId, responsableId, new[] { 2 });
+        var (controller, context) = await Armar();
+        var enc = new EncryptionService(Clave);
 
-        var resultado = await controller.ImportarPreview(Archivo(ExcelConDosCasos()));
+        await controller.ImportarArchivo(Archivo(Excel()));
 
-        var json = Assert.IsType<JsonResult>(resultado).Value!;
-        var filas = Propiedad<System.Collections.IEnumerable>(json, "filas").Cast<object>().ToList();
-        Assert.True(Propiedad<bool>(filas[0], "dniDuplicado"));
-        Assert.False(Propiedad<bool>(filas[1], "dniDuplicado"));
+        Assert.Equal(ValidacionImportacion.CodigoPostalPorDefecto, enc.Decrypt(context.FormularioExterno.Single().CodigoPostal));
     }
 
     [Fact]
     public async Task Un_archivo_que_no_es_xlsx_se_rechaza()
     {
-        var (controller, _, _, _) = await Armar();
+        var (controller, context) = await Armar();
         var archivo = new FormFile(new MemoryStream(new byte[] { 1 }), 0, 1, "archivo", "datos.csv");
 
-        var resultado = await controller.ImportarPreview(archivo);
+        var json = Assert.IsType<JsonResult>(await controller.ImportarArchivo(archivo)).Value!;
 
-        Assert.False(Propiedad<bool>(Assert.IsType<JsonResult>(resultado).Value!, "success"));
+        Assert.False(Propiedad<bool>(json, "success"));
+        Assert.Empty(context.FormularioExterno);
+    }
+
+    [Fact]
+    public void El_alta_manual_ya_no_existe_y_la_importacion_exige_token()
+    {
+        var tipo = typeof(FormularioController);
+
+        Assert.DoesNotContain(tipo.GetMethods(), m => m.Name is "Create" or "ImportarPreview" or "ImportarConfirmar");
+        Assert.NotEmpty(tipo.GetMethod(nameof(FormularioController.ImportarArchivo))!
+            .GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), inherit: true));
     }
 }

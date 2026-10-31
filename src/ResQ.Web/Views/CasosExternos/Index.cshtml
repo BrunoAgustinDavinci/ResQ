@@ -1,108 +1,216 @@
-@model List<ResQ.Application.DTOs.FormularioExternoDto>
+@model RevisionCasoViewModel
 @{
     ViewData["Title"] = "Bandeja de situaciones";
+    var caso = Model.Caso;
 }
 
-<div class="container-fluid p-4">
+<div class="container-fluid p-4" style="max-width: 1100px;">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h1 class="h4 mb-1">Bandeja de situaciones</h1>
             <p class="text-muted small mb-0">
-                Pedidos enviados desde la página pública. Al aceptar se crea la situación (prioridad más urgente,
-                con vos como responsable); al rechazar se le avisa por email a quien lo envió con el motivo.
+                Casos que llegaron por la página pública o por la importación. Se revisan de a uno: elegí la prioridad
+                y el responsable y aceptá el caso, o devolvelo con un motivo.
             </p>
         </div>
         <a asp-controller="CasoExterno" asp-action="Nuevo" target="_blank" rel="noopener"
            class="btn btn-sm btn-outline-secondary">Ver el formulario público</a>
     </div>
 
-    @if (!Model.Any())
+    @if (caso is null)
     {
-        <div class="alert alert-light border">No hay casos externos para revisar.</div>
-    }
-
-    @foreach (var caso in Model)
-    {
-        <div class="bg-white border rounded-3 p-3 mb-3">
-            <div class="d-flex flex-wrap justify-content-between gap-2">
-                <div>
-                    <strong>@caso.NombreMenor</strong>
-                    <span class="text-muted small">· DNI @caso.DNI · @(caso.FechaNacimiento?.ToString("dd/MM/yyyy")) (@caso.Edad años)</span>
-                </div>
-                <span class="text-muted small">Recibido el @caso.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
-            </div>
-
-            <div class="row g-3 mt-1 small">
-                <div class="col-md-4">
-                    <div class="text-muted">Domicilio</div>
-                    @caso.Calle @caso.Altura (CP @caso.CodigoPostal)
-                </div>
-                <div class="col-md-4">
-                    <div class="text-muted">Solicita</div>
-                    @caso.NombreEntidad
-                    @if (caso.MesaArticulacion != null)
-                    {
-                        <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">Requiere mesa de articulación</span>
-                    }
-                </div>
-                <div class="col-md-4">
-                    <div class="text-muted">Enviado por</div>
-                    @caso.NombreSolicitante · @caso.MailSolicitante · @caso.TelefonoSolicitante
-                </div>
-            </div>
-
-            @if (caso.CriteriosTexto.Any())
-            {
-                <ul class="small mt-3 mb-0 ps-3">
-                    @foreach (var criterio in caso.CriteriosTexto)
-                    {
-                        <li>@criterio</li>
-                    }
-                </ul>
-            }
-
-            @if (!string.IsNullOrWhiteSpace(caso.Comentarios))
-            {
-                <div class="small mt-3 border-top pt-2" style="white-space: pre-wrap;">@caso.Comentarios</div>
-            }
-
-            <div class="d-flex gap-2 justify-content-end mt-3">
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="abrirRechazo(@caso.Id)">Rechazar</button>
-                <form asp-action="Aceptar" method="post" class="d-inline">
-                    <input type="hidden" name="id" value="@caso.Id" />
-                    <button type="submit" class="btn btn-sm btn-primary">Aceptar</button>
-                </form>
-            </div>
+        <div class="text-center text-muted py-5" role="status">
+            <span class="material-symbols-outlined d-block mb-2" style="font-size:3rem;" aria-hidden="true">inbox</span>
+            <h2 class="h5 mb-1">No hay situaciones para revisar</h2>
+            <p class="mb-3">Cuando llegue un caso por el formulario público o se importe un Excel, aparece acá.</p>
+            <a asp-controller="Formulario" asp-action="Importar" class="btn btn-outline-primary btn-sm">Ir a Importación</a>
         </div>
     }
-</div>
+    else
+    {
+        var avisos = new List<string>(caso.Avisos);
+        if (caso.DniExistente is int existente)
+        {
+            avisos.Add($"Ya existe un caso con este DNI (#SIT-{existente:D3}).");
+        }
+        if (caso.DniRepetidoEnBandeja)
+        {
+            avisos.Add("Hay otro pedido pendiente con este mismo DNI.");
+        }
 
-<div class="modal fade" id="modalRechazo" tabindex="-1">
-    <div class="modal-dialog">
-        <form asp-action="Rechazar" method="post" class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Rechazar caso</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <a asp-action="Index" asp-route-n="@(Model.Posicion - 1)" asp-route-prioridadId="@Model.PrioridadId" asp-route-responsableId="@Model.ResponsableId"
+                   class="btn btn-sm btn-outline-secondary @(Model.Posicion <= 1 ? "disabled" : "")" aria-label="Caso anterior">&larr;</a>
+                <strong>Caso @Model.Posicion de @Model.Total</strong>
+                <a asp-action="Index" asp-route-n="@(Model.Posicion + 1)" asp-route-prioridadId="@Model.PrioridadId" asp-route-responsableId="@Model.ResponsableId"
+                   class="btn btn-sm btn-outline-secondary @(Model.Posicion >= Model.Total ? "disabled" : "")" aria-label="Caso siguiente">&rarr;</a>
             </div>
-            <div class="modal-body">
-                <input type="hidden" name="id" id="rechazoId" />
-                <label class="form-label fw-semibold small" for="rechazoMotivo">Motivo (se le envía por email a quien lo mandó)</label>
-                <textarea id="rechazoMotivo" name="motivo" class="form-control" rows="4" required maxlength="500"></textarea>
+            <div class="small text-muted">
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">@caso.Origen</span>
+                Recibido el @caso.FechaEnvio.ToString("dd/MM/yyyy HH:mm")
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-danger">Rechazar</button>
+        </div>
+
+        @if (avisos.Any())
+        {
+            <div class="alert alert-warning" role="alert">
+                <strong>Revisá antes de aceptar:</strong>
+                <ul class="mb-0">
+                    @foreach (var aviso in avisos)
+                    {
+                        <li>@aviso</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @* Todo en solo lectura: lo que se completo en el Google Form / la pagina publica no se edita aca. *@
+        <div class="bg-white border rounded-3 p-4 mb-3">
+            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Información del menor</h2>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Nombre del menor</label>
+                    <input class="form-control" value="@caso.NombreMenor" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">DNI</label>
+                    <input class="form-control" value="@caso.DNI" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Fecha de nacimiento</label>
+                    <input class="form-control" value="@caso.FechaNacimiento?.ToString("dd/MM/yyyy") (@caso.Edad años)" readonly />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Calle</label>
+                    <input class="form-control" value="@caso.Calle" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Número</label>
+                    <input class="form-control" value="@caso.Altura" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Código postal</label>
+                    <input class="form-control" value="@caso.CodigoPostal" readonly />
+                </div>
+            </div>
+
+            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Solicitante</h2>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Nombre del solicitante</label>
+                    <input class="form-control" value="@caso.NombreSolicitante" readonly />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Institución que solicita</label>
+                    <input class="form-control" value="@caso.NombreEntidad" readonly />
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label fw-semibold">Email</label>
+                    <input class="form-control" value="@caso.MailSolicitante" readonly />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Teléfono</label>
+                    <input class="form-control" value="@caso.TelefonoSolicitante" readonly />
+                </div>
+            </div>
+
+            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Grupos de evaluación</h2>
+            @* Sin data-bs-parent: se pueden tener varios grupos abiertos a la vez. Arrancan abiertos los que tienen criterios tildados. *@
+            <div class="accordion mb-4" id="gruposEvaluacion">
+                @foreach (var grupo in Model.Grupos)
+                {
+                    var tildados = grupo.Criterios.Count(c => caso.Criterios.Contains(c.Id));
+                    var abierto = tildados > 0;
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button @(abierto ? "" : "collapsed")" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#grupo-@grupo.Id"
+                                    aria-expanded="@(abierto ? "true" : "false")" aria-controls="grupo-@grupo.Id">
+                                @grupo.Nombre
+                                @if (tildados > 0)
+                                {
+                                    <span class="badge bg-primary ms-2">@tildados</span>
+                                }
+                            </button>
+                        </h3>
+                        <div id="grupo-@grupo.Id" class="accordion-collapse collapse @(abierto ? "show" : "")">
+                            <div class="accordion-body">
+                                @foreach (var criterio in grupo.Criterios)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" disabled
+                                               id="crit-@criterio.Id" checked="@caso.Criterios.Contains(criterio.Id)" />
+                                        <label class="form-check-label small" for="crit-@criterio.Id">@criterio.Descripcion</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Información adicional</h2>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Comentarios</label>
+                <textarea class="form-control" rows="4" readonly>@caso.Comentarios</textarea>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" disabled id="mesaArt" checked="@(caso.MesaArticulacion != null)" />
+                <label class="form-check-label" for="mesaArt">Requiere mesa de articulación</label>
+            </div>
+        </div>
+
+        <form method="post" class="bg-white border rounded-3 p-4" id="formRevision">
+            <input type="hidden" name="id" value="@caso.Id" />
+            <input type="hidden" name="n" value="@Model.Posicion" />
+
+            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Revisión</h2>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="prioridadId">Prioridad</label>
+                    <select id="prioridadId" name="prioridadId" class="form-select" required>
+                        <option value="">Elegí una prioridad…</option>
+                        @foreach (var prioridad in Model.Prioridades)
+                        {
+                            <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="responsableId">Responsable</label>
+                    <select id="responsableId" name="responsableId" class="form-select" required>
+                        @foreach (var responsable in Model.Responsables)
+                        {
+                            <option value="@responsable.Id" selected="@(responsable.Id == Model.ResponsableId)">@responsable.Nombre</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div id="panelDevolver" class="mb-3" hidden>
+                <label class="form-label fw-semibold" for="motivo">Motivo de la devolución (se le envía por email a quien lo envió)</label>
+                <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="500"></textarea>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 justify-content-end">
+                <button type="button" id="btnDevolver" class="btn btn-outline-danger" onclick="mostrarDevolucion()">Devolver</button>
+                <button type="submit" id="btnConfirmarDevolver" class="btn btn-danger" hidden
+                        asp-action="Rechazar" formnovalidate>Confirmar devolución</button>
+                <button type="submit" id="btnAceptar" class="btn btn-primary" asp-action="Aceptar">Aceptar caso</button>
             </div>
         </form>
-    </div>
+    }
 </div>
 
 @section Scripts {
     <script>
-        function abrirRechazo(id) {
-            document.getElementById('rechazoId').value = id;
-            document.getElementById('rechazoMotivo').value = '';
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRechazo')).show();
+        function mostrarDevolucion() {
+            document.getElementById('panelDevolver').hidden = false;
+            document.getElementById('btnConfirmarDevolver').hidden = false;
+            document.getElementById('btnDevolver').hidden = true;
+            document.getElementById('btnAceptar').hidden = true;
+            document.getElementById('motivo').focus();
         }
     </script>
 }

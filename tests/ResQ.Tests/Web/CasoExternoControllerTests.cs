@@ -27,7 +27,8 @@ public class CasoExternoControllerTests
         }
 
         public Task<List<FormularioExternoDto>> GetPendientesAsync() => throw new NotImplementedException();
-        public Task<ResultadoOperacionDto> AceptarAsync(int id, int usuarioId) => throw new NotImplementedException();
+        public Task<ResultadoOperacionDto> AceptarAsync(int id, int usuarioId, int prioridadId, int responsableId) => throw new NotImplementedException();
+        public Task<ResultadoOperacionDto> ImportarAsync(List<FormularioExternoDto> casos, int usuarioId) => throw new NotImplementedException();
         public Task<ResultadoOperacionDto> RechazarAsync(int id, int usuarioId, string motivo) => throw new NotImplementedException();
     }
 

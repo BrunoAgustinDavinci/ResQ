@@ -34,7 +34,33 @@ public class FormularioExternoService : IFormularioExternoService
 
     public async Task<ResultadoOperacionDto> EnviarAsync(FormularioExternoDto dto)
     {
-        // Esto viene de una pagina publica: nada se da por sentado.
+        var error = await GuardarAsync(dto, FormularioExterno.OrigenFormularioExterno);
+        if (error is not null) return error;
+
+        await AvisarARevisoresAsync("Llegó un caso externo para revisar", actorId: null);
+        return ResultadoOperacionDto.Ok();
+    }
+
+    public async Task<ResultadoOperacionDto> ImportarAsync(List<FormularioExternoDto> casos, int usuarioId)
+    {
+        foreach (var caso in casos)
+        {
+            var error = await GuardarAsync(caso, FormularioExterno.OrigenImportacion);
+            if (error is not null) return error;
+        }
+
+        if (casos.Count > 0)
+            await AvisarARevisoresAsync(
+                casos.Count == 1 ? "Se cargó 1 caso importado para revisar" : $"Se cargaron {casos.Count} casos importados para revisar",
+                actorId: usuarioId);
+
+        return ResultadoOperacionDto.Ok();
+    }
+
+    /// <summary>Cifra y guarda un pedido pendiente. Devuelve el error, o null si se guardo.</summary>
+    private async Task<ResultadoOperacionDto?> GuardarAsync(FormularioExternoDto dto, string origen)
+    {
+        // Esto puede venir de una pagina publica: nada se da por sentado.
         if (!await _context.Entidad.AnyAsync(e => e.Id == dto.EntidadId))
             return ResultadoOperacionDto.Error("La entidad elegida no existe.");
 
@@ -43,7 +69,7 @@ public class FormularioExternoService : IFormularioExternoService
             .Select(c => c.Id)
             .ToListAsync();
 
-        var fila = new FormularioExterno
+        _context.FormularioExterno.Add(new FormularioExterno
         {
             NombreSolicitante = _enc.Encrypt(dto.NombreSolicitante),
             MailSolicitante = _enc.Encrypt(dto.MailSolicitante),
@@ -58,27 +84,30 @@ public class FormularioExternoService : IFormularioExternoService
             MesaArticulacion = dto.MesaArticulacion,
             Comentarios = _enc.Encrypt(dto.Comentarios),
             EntidadId = dto.EntidadId,
+            Origen = origen,
+            Avisos = dto.Avisos.Count > 0 ? _enc.Encrypt(string.Join("\n", dto.Avisos)) : null,
             Estado = FormularioExterno.EstadoPendiente,
-            FechaEnvio = DateTime.Now,
+            FechaEnvio = dto.FechaEnvio == default ? DateTime.Now : dto.FechaEnvio,
             Criterios = criterios.Select(id => new FormularioExternoCriterio { IdCriterio = id }).ToList()
-        };
-
-        _context.FormularioExterno.Add(fila);
+        });
         await _context.SaveChangesAsync();
+        return null;
+    }
 
-        // Quien revisa casos nuevos es supervision y administracion; el aviso
-        // por mail sale por la cola de notificaciones (con reintento y segun
-        // las preferencias de cada uno).
+    /// <summary>
+    /// Quien revisa casos nuevos es supervision y administracion; el aviso por
+    /// mail sale por la cola de notificaciones (con reintento y segun las
+    /// preferencias de cada uno).
+    /// </summary>
+    private async Task AvisarARevisoresAsync(string texto, int? actorId)
+    {
         var revisores = await _context.Usuario
             .Where(u => u.Rol!.Nombre == RolesSistema.Administrador || u.Rol!.Nombre == RolesSistema.Supervisor)
             .Select(u => u.Id)
             .ToListAsync();
 
         foreach (var id in revisores)
-            await _notificaciones.NotificarAsync(id, null, NotificacionService.TipoCasoExterno,
-                "Llegó un caso externo para revisar", "/CasosExternos");
-
-        return ResultadoOperacionDto.Ok();
+            await _notificaciones.NotificarAsync(id, actorId, NotificacionService.TipoCasoExterno, texto, "/CasosExternos");
     }
 
     public async Task<List<FormularioExternoDto>> GetPendientesAsync()
@@ -90,7 +119,19 @@ public class FormularioExternoService : IFormularioExternoService
             .OrderBy(f => f.FechaEnvio).ThenBy(f => f.Id)
             .ToListAsync();
 
-        return filas.Select(f => new FormularioExternoDto
+        // El DNI esta cifrado (con IV al azar): no se puede buscar por SQL, se
+        // compara contra los casos ya descifrados. Se calcula al mostrar y no se
+        // guarda, asi no queda desactualizado.
+        var casosPorDni = new Dictionary<string, int>();
+        foreach (var f in await _formularios.GetAllAsync())
+        {
+            var digitos = SoloDigitos(f.DNI);
+            if (digitos.Length > 0) casosPorDni.TryAdd(digitos, f.Id);
+        }
+
+        var dnis = filas.Select(f => SoloDigitos(_enc.Decrypt(f.DNI))).ToList();
+
+        return filas.Select((f, i) => new FormularioExternoDto
         {
             Id = f.Id,
             NombreSolicitante = _enc.Decrypt(f.NombreSolicitante),
@@ -108,6 +149,12 @@ public class FormularioExternoService : IFormularioExternoService
             EntidadId = f.EntidadId,
             NombreEntidad = f.Entidad?.Nombre,
             FechaEnvio = f.FechaEnvio,
+            Origen = f.Origen,
+            Avisos = string.IsNullOrEmpty(f.Avisos)
+                ? new List<string>()
+                : _enc.Decrypt(f.Avisos).Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList(),
+            DniExistente = dnis[i].Length > 0 && casosPorDni.TryGetValue(dnis[i], out var idCaso) ? idCaso : null,
+            DniRepetidoEnBandeja = dnis[i].Length > 0 && dnis.Where((d, j) => j != i && d == dnis[i]).Any(),
             Estado = f.Estado,
             MotivoRechazo = f.MotivoRechazo,
             Criterios = f.Criterios.Select(c => c.IdCriterio).ToList(),
@@ -115,19 +162,21 @@ public class FormularioExternoService : IFormularioExternoService
         }).ToList();
     }
 
-    public async Task<ResultadoOperacionDto> AceptarAsync(int id, int usuarioId)
+    private static string SoloDigitos(string? texto) => new((texto ?? string.Empty).Where(char.IsDigit).ToArray());
+
+    public async Task<ResultadoOperacionDto> AceptarAsync(int id, int usuarioId, int prioridadId, int responsableId)
     {
         var fila = await _context.FormularioExterno.Include(f => f.Criterios).FirstOrDefaultAsync(f => f.Id == id);
         if (fila is null) return ResultadoOperacionDto.Error("El caso no existe.");
         if (fila.Estado != FormularioExterno.EstadoPendiente) return ResultadoOperacionDto.Error("Este caso ya fue revisado.");
 
+        if (!await _context.Prioridad.AnyAsync(p => p.Id == prioridadId))
+            return ResultadoOperacionDto.Error("Elegí una prioridad.");
+        if (!await _context.Usuario.AnyAsync(u => u.Id == responsableId))
+            return ResultadoOperacionDto.Error("Elegí un responsable.");
+
         var estadoInicial = await _context.Estado.FirstOrDefaultAsync(e => e.EsInicial);
         if (estadoInicial is null) return ResultadoOperacionDto.Error("No hay un estado inicial configurado.");
-
-        // Caso sin triar todavia: arranca como el mas urgente para no perderlo de
-        // vista, y se corrige al toque desde el detalle si no corresponde.
-        var prioridad = await _context.Prioridad.OrderBy(p => p.Orden).ThenBy(p => p.Id).FirstOrDefaultAsync();
-        if (prioridad is null) return ResultadoOperacionDto.Error("No hay prioridades configuradas.");
 
         var creado = await _formularios.CreateAsync(new FormularioDto
         {
@@ -145,8 +194,8 @@ public class FormularioExternoService : IFormularioExternoService
             MesaArticulacion = fila.MesaArticulacion,
             EntidadId = fila.EntidadId,
             IdEstado = estadoInicial.Id,
-            IdPrioridad = prioridad.Id,
-            IdUsuarioResponsable = usuarioId,
+            IdPrioridad = prioridadId,
+            IdUsuarioResponsable = responsableId,
             FechaCarga = fila.FechaEnvio
         });
 
@@ -168,7 +217,7 @@ public class FormularioExternoService : IFormularioExternoService
     public async Task<ResultadoOperacionDto> RechazarAsync(int id, int usuarioId, string motivo)
     {
         motivo = (motivo ?? string.Empty).Trim();
-        if (motivo.Length == 0) return ResultadoOperacionDto.Error("Indicá el motivo del rechazo.");
+        if (motivo.Length == 0) return ResultadoOperacionDto.Error("Indicá el motivo de la devolución.");
         if (motivo.Length > LargoMaximoMotivo)
             return ResultadoOperacionDto.Error($"El motivo no puede superar los {LargoMaximoMotivo} caracteres.");
 
@@ -182,8 +231,8 @@ public class FormularioExternoService : IFormularioExternoService
         fila.IdUsuarioRevisor = usuarioId;
         await _context.SaveChangesAsync();
 
-        await AvisarAlSolicitanteAsync(fila, "Tu pedido no pudo ser aceptado — ResQ",
-            $"No pudimos dar curso a tu pedido. Motivo: {WebUtility.HtmlEncode(motivo)}");
+        await AvisarAlSolicitanteAsync(fila, "Tu pedido fue devuelto — ResQ",
+            $"Revisamos tu pedido y no pudimos darle curso. Motivo: {WebUtility.HtmlEncode(motivo)}");
 
         return ResultadoOperacionDto.Ok();
     }

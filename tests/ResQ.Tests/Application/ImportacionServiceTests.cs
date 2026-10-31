@@ -213,15 +213,6 @@ public class ImportacionServiceTests
     }
 
     [Fact]
-    public void Un_dni_repetido_dentro_del_archivo_se_marca_como_duplicado()
-    {
-        var resultado = _sut.Leer(Excel(FilaEjemplo(), FilaEjemplo()), Maestros());
-
-        Assert.False(resultado.Filas[0].DniDuplicado);
-        Assert.True(resultado.Filas[1].DniDuplicado);
-    }
-
-    [Fact]
     public void Un_archivo_que_no_es_excel_da_error()
     {
         var resultado = _sut.Leer(new MemoryStream(new byte[] { 1, 2, 3 }), Maestros());

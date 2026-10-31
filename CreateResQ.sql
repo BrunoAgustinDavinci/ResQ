@@ -267,6 +267,10 @@ BEGIN
         [MesaArticulacion] [nvarchar](100) NULL,
         [Comentarios] [nvarchar](max) NULL,
         [EntidadId] [int] NOT NULL,
+        -- De donde vino: 'Formulario externo' o 'Importación' (Excel del Google Form).
+        [Origen] [nvarchar](30) NOT NULL DEFAULT 'Formulario externo',
+        -- Avisos de la carga (cifrados, uno por linea).
+        [Avisos] [nvarchar](max) NULL,
         [Estado] [nvarchar](20) NOT NULL DEFAULT 'Pendiente',
         [MotivoRechazo] [nvarchar](500) NULL,
         [FechaEnvio] [datetime] NOT NULL DEFAULT GETDATE(),

@@ -52,8 +52,6 @@ public class FilaImportadaDto
     public string? NombreEntidad { get; set; }
     public List<int> CriteriosSeleccionados { get; set; } = new();
 
-    public bool DniDuplicado { get; set; }
-
     /// <summary>Impiden crear el caso.</summary>
     public List<string> Errores { get; set; } = new();
 

@@ -76,6 +76,7 @@ public class FormularioExternoServiceTests
         Assert.StartsWith("ENC:", fila.DNI);
         Assert.StartsWith("ENC:", fila.MailSolicitante);
         Assert.StartsWith("ENC:", fila.Comentarios);
+        Assert.Equal(FormularioExterno.OrigenFormularioExterno, fila.Origen);
         Assert.Single(m.Context.FormularioExternoCriterio);
     }
 
@@ -92,20 +93,20 @@ public class FormularioExternoServiceTests
     }
 
     [Fact]
-    public async Task Aceptar_crea_el_caso_con_estado_inicial_prioridad_mas_urgente_y_responsable()
+    public async Task Aceptar_crea_el_caso_con_la_prioridad_y_el_responsable_elegidos()
     {
         var m = await Armar();
         await m.Sut.EnviarAsync(Pedido(m));
         var externo = m.Context.FormularioExterno.Single();
 
-        var resultado = await m.Sut.AceptarAsync(externo.Id, m.Supervisor.Id);
+        var resultado = await m.Sut.AceptarAsync(externo.Id, m.Supervisor.Id, m.Urgente.Id, m.Operador.Id);
 
         Assert.True(resultado.Exito);
         var caso = m.Context.Formulario.Single();
         Assert.Equal(resultado.IdFormulario, caso.Id);
         Assert.Equal(m.Inicial.Id, caso.IdEstado);
         Assert.Equal(m.Urgente.Id, caso.IdPrioridad);
-        Assert.Equal(m.Supervisor.Id, caso.IdUsuarioResponsable);
+        Assert.Equal(m.Operador.Id, caso.IdUsuarioResponsable);   // el elegido, no quien revisa
         Assert.Equal(externo.FechaEnvio, caso.FechaCarga);
         Assert.Equal(m.Criterio.Id, m.Context.FormularioCriterio.Single().IdCriterio);
 
@@ -116,14 +117,28 @@ public class FormularioExternoServiceTests
     }
 
     [Fact]
+    public async Task Aceptar_con_una_prioridad_o_un_responsable_inexistentes_no_crea_nada()
+    {
+        var m = await Armar();
+        await m.Sut.EnviarAsync(Pedido(m));
+        var id = m.Context.FormularioExterno.Single().Id;
+
+        Assert.False((await m.Sut.AceptarAsync(id, m.Supervisor.Id, 999, m.Operador.Id)).Exito);
+        Assert.False((await m.Sut.AceptarAsync(id, m.Supervisor.Id, m.Urgente.Id, 999)).Exito);
+
+        Assert.Empty(m.Context.Formulario);
+        Assert.Equal(FormularioExterno.EstadoPendiente, m.Context.FormularioExterno.Single().Estado);
+    }
+
+    [Fact]
     public async Task Aceptar_dos_veces_falla_y_no_duplica_el_caso()
     {
         var m = await Armar();
         await m.Sut.EnviarAsync(Pedido(m));
         var id = m.Context.FormularioExterno.Single().Id;
-        await m.Sut.AceptarAsync(id, m.Supervisor.Id);
+        await m.Sut.AceptarAsync(id, m.Supervisor.Id, m.Urgente.Id, m.Supervisor.Id);
 
-        var segunda = await m.Sut.AceptarAsync(id, m.Admin.Id);
+        var segunda = await m.Sut.AceptarAsync(id, m.Admin.Id, m.Urgente.Id, m.Admin.Id);
 
         Assert.False(segunda.Exito);
         Assert.Single(m.Context.Formulario);
@@ -187,5 +202,87 @@ public class FormularioExternoServiceTests
         Assert.Equal("Alberto Martinez", caso.NombreSolicitante);
         Assert.Equal("Escuela Primaria N° 5", caso.NombreEntidad);
         Assert.Equal(new[] { "SIN PROBLEMAS DE SALUD." }, caso.CriteriosTexto);
+    }
+
+    // ------------------------------------------------------------ importacion
+    private static FormularioExternoDto PedidoImportado(Mundo m, string dni, params string[] avisos)
+    {
+        var pedido = Pedido(m);
+        pedido.DNI = dni;
+        pedido.FechaEnvio = new DateTime(2026, 10, 5, 19, 43, 28);
+        pedido.Avisos = avisos.ToList();
+        return pedido;
+    }
+
+    [Fact]
+    public async Task Importar_carga_los_casos_como_pendientes_con_origen_fecha_y_avisos_cifrados()
+    {
+        var m = await Armar();
+
+        var resultado = await m.Sut.ImportarAsync(new()
+        {
+            PedidoImportado(m, "11111112", "Criterio no reconocido: \"algo\""),
+            PedidoImportado(m, "22222223")
+        }, m.Admin.Id);
+
+        Assert.True(resultado.Exito);
+        var filas = m.Context.FormularioExterno.OrderBy(f => f.Id).ToList();
+        Assert.Equal(2, filas.Count);
+        Assert.All(filas, f =>
+        {
+            Assert.Equal(FormularioExterno.OrigenImportacion, f.Origen);
+            Assert.Equal(FormularioExterno.EstadoPendiente, f.Estado);
+            Assert.Equal(new DateTime(2026, 10, 5, 19, 43, 28), f.FechaEnvio);
+        });
+        Assert.StartsWith("ENC:", filas[0].Avisos);
+        Assert.Null(filas[1].Avisos);
+        Assert.Empty(m.Context.Formulario);
+    }
+
+    [Fact]
+    public async Task Importar_avisa_una_sola_vez_a_cada_revisor_y_no_a_quien_importa()
+    {
+        var m = await Armar();
+
+        await m.Sut.ImportarAsync(new()
+        {
+            PedidoImportado(m, "11111112"), PedidoImportado(m, "22222223"), PedidoImportado(m, "33333334")
+        }, m.Admin.Id);
+
+        var aviso = Assert.Single(m.Context.Notificacion);          // solo el supervisor: el admin es quien importo
+        Assert.Equal(m.Supervisor.Id, aviso.IdUsuario);
+        Assert.Contains("3 casos", aviso.Texto);
+    }
+
+    [Fact]
+    public async Task GetPendientes_trae_origen_avisos_y_marca_los_dni_repetidos()
+    {
+        var m = await Armar();
+        // Un caso real ya existente con el DNI 80569754 (el de Pedido).
+        var enc = new EncryptionService(Clave);
+        m.Context.Formulario.Add(new Formulario
+        {
+            NombreSolicitante = "s", MailSolicitante = "s", TelefonoSolicitante = "s", Altura = "1", CodigoPostal = "1",
+            DNI = enc.Encrypt("80.569.754"), IdEstado = m.Inicial.Id, IdPrioridad = m.Urgente.Id,
+            IdUsuarioResponsable = m.Admin.Id, EntidadId = m.Entidad.Id
+        });
+        await m.Context.SaveChangesAsync();
+
+        await m.Sut.ImportarAsync(new()
+        {
+            PedidoImportado(m, "80569754", "Entidad genérica"),   // ya existe como caso
+            PedidoImportado(m, "11111112"),
+            PedidoImportado(m, "11111112")                       // repetido en la bandeja
+        }, m.Admin.Id);
+
+        var pendientes = await m.Sut.GetPendientesAsync();
+
+        Assert.Equal(FormularioExterno.OrigenImportacion, pendientes[0].Origen);
+        Assert.Equal(new[] { "Entidad genérica" }, pendientes[0].Avisos);
+        Assert.NotNull(pendientes[0].DniExistente);
+        Assert.Null(pendientes[1].DniExistente);
+        Assert.True(pendientes[1].DniRepetidoEnBandeja);
+        Assert.True(pendientes[2].DniRepetidoEnBandeja);
+        Assert.False(pendientes[0].DniRepetidoEnBandeja);
     }
 }

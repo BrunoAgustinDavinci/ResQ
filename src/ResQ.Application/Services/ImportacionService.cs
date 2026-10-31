@@ -88,8 +88,6 @@ public class ImportacionService : IImportacionService
             string Texto(int fila, int? columna) =>
                 columna is null ? string.Empty : TextoDe(hoja.Cell(fila, columna.Value));
 
-            var dnisVistos = new HashSet<string>();
-
             for (var fila = filaEncabezado + 1; fila <= usado.LastRow().RowNumber(); fila++)
             {
                 var caso = new FilaImportadaDto
@@ -144,13 +142,6 @@ public class ImportacionService : IImportacionService
                 caso.Comentarios = partes.Count > 0 ? string.Join("\n\n", partes) : null;
 
                 if (EsAfirmativo(Texto(fila, cMesa))) caso.MesaArticulacion = "A definir";
-
-                var dniNormalizado = new string(caso.DNI.Where(char.IsDigit).ToArray());
-                if (dniNormalizado.Length > 0 && !dnisVistos.Add(dniNormalizado))
-                {
-                    caso.DniDuplicado = true;
-                    caso.Advertencias.Add("El DNI está repetido en este mismo archivo.");
-                }
 
                 resultado.Filas.Add(caso);
             }

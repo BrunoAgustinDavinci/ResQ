@@ -15,93 +15,31 @@ public class FormularioController : Controller
     private readonly IFormularioService _formularioService;
     private readonly IImportacionService _importacionService;
     private readonly ICatalogoService _catalogoService;
+    private readonly IFormularioExternoService _formularioExternoService;
 
     public FormularioController(
         ILogger<FormularioController> logger,
         IFormularioService formularioService,
         IImportacionService importacionService,
-        ICatalogoService catalogoService)
+        ICatalogoService catalogoService,
+        IFormularioExternoService formularioExternoService)
     {
         _logger = logger;
         _formularioService = formularioService;
         _importacionService = importacionService;
         _catalogoService = catalogoService;
+        _formularioExternoService = formularioExternoService;
     }
 
     private int UsuarioActualId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 1;
 
-    public async Task<IActionResult> Create()
-    {
-        var viewModel = new FormularioCreateViewModel();
-
-        // ✅ Cargar datos reales de la BD para los dropdowns
-        await CargarDatosFormulario(viewModel);
-
-        return View(viewModel);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(FormularioCreateViewModel model)
-    {
-        if (!ModelState.IsValid)
-        {
-            await CargarDatosFormulario(model);
-            return View(model);
-        }
-
-        try
-        {
-            var estadoInicial = await _catalogoService.GetEstadoInicialAsync();
-
-            if (estadoInicial == null)
-            {
-                ModelState.AddModelError("", "Error: No se encontró el estado inicial en la base de datos");
-                await CargarDatosFormulario(model);
-                return View(model);
-            }
-
-            var formularioDto = new FormularioDto
-            {
-                NombreSolicitante = model.NombreSolicitante,
-                MailSolicitante = model.MailSolicitante,
-                TelefonoSolicitante = model.TelefonoSolicitante,
-                NombreMenor = model.NombreMenor,
-                DNI = model.DNI,
-                FechaNacimiento = model.FechaNacimiento,
-                Edad = model.Edad,
-                Calle = model.Calle,
-                Altura = model.Altura,
-                CodigoPostal = model.CodigoPostal,
-                Comentarios = model.Comentarios,
-                MesaArticulacion = model.RequiereMesaArticulacion ? model.MesaArticulacion : null,
-                EntidadId = model.EntidadId,
-                IdEstado = estadoInicial.Id,
-                IdUsuarioResponsable = UsuarioActualId,
-                IdPrioridad = model.PrioridadId,
-                FechaCarga = DateTime.Now
-            };
-
-            var formularioCreado = await _formularioService.CreateAsync(formularioDto);
-
-            if (model.CriteriosSeleccionados.Any())
-            {
-                await _formularioService.ReemplazarCriteriosAsync(
-                    formularioCreado.Id, model.CriteriosSeleccionados);
-            }
-
-            TempData["SuccessMessage"] = "Formulario creado correctamente";
-            return RedirectToAction("Index", "Home");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al crear formulario");
-            ModelState.AddModelError("", "Error al crear el formulario. Intente nuevamente.");
-            await CargarDatosFormulario(model);
-            return View(model);
-        }
-    }
+    /// <summary>
+    /// Importacion: ya no hay alta manual de casos (para eso esta el formulario
+    /// externo). Esta pantalla solo sube el Excel de respuestas del Google Form.
+    /// </summary>
+    [HttpGet]
+    public IActionResult Importar() => View();
 
     private async Task CargarDatosFormulario(FormularioCreateViewModel model)
     {
@@ -213,115 +151,53 @@ public class FormularioController : Controller
     private const long TamanoMaximoImportacion = 5 * 1024 * 1024;
 
     /// <summary>
-    /// Importacion desde la hoja de respuestas del Google Form: primer paso.
-    /// Lee el archivo y devuelve cada caso detectado con sus errores y avisos,
-    /// para mostrarlos en una vista previa. No guarda nada.
-    /// </summary>
-    [HttpPost]
-    public async Task<IActionResult> ImportarPreview(IFormFile? archivo)
-    {
-        var (resultado, mensaje) = await LeerYValidarArchivoAsync(archivo);
-        if (resultado is null) return Json(new { success = false, message = mensaje });
-
-        var prioridades = await _catalogoService.GetPrioridadesAsync();
-        var responsables = await _catalogoService.GetUsuariosAsync();
-
-        return Json(new
-        {
-            success = true,
-            filas = resultado.Filas.Select(f => new
-            {
-                fila = f.Fila,
-                nombreMenor = f.NombreMenor,
-                dni = f.DNI,
-                domicilio = $"{f.Calle} {f.Altura}".Trim(),
-                entidad = f.NombreEntidad,
-                criterios = f.CriteriosSeleccionados.Count,
-                errores = f.Errores,
-                advertencias = f.Advertencias,
-                dniDuplicado = f.DniDuplicado,
-                valida = f.Valida
-            }),
-            prioridades = prioridades.Select(p => new { p.Id, p.Nombre }),
-            responsables = responsables.Select(u => new { u.Id, u.Nombre }),
-            responsablePorDefecto = UsuarioActualId
-        });
-    }
-
-    /// <summary>
-    /// Segundo paso: vuelve a leer y validar el archivo (no se confia en lo que
-    /// mostro la vista previa) y crea los casos elegidos. Una fila que falla no
-    /// frena a las demas.
+    /// Sube la hoja de respuestas del Google Form: las filas validas quedan como
+    /// pendientes en la Bandeja de situaciones (donde se revisan de a una) y las
+    /// que tienen errores se listan con su motivo. No se crea ningun caso aca.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ImportarConfirmar(IFormFile? archivo, int prioridadId, int responsableId, int[]? filas)
+    public async Task<IActionResult> ImportarArchivo(IFormFile? archivo)
     {
-        if (filas is null || filas.Length == 0)
-            return Json(new { success = false, message = "No hay casos seleccionados para crear." });
-
-        if (!(await _catalogoService.GetPrioridadesAsync()).Any(p => p.Id == prioridadId))
-            return Json(new { success = false, message = "Elegí una prioridad." });
-        if (!(await _catalogoService.GetUsuariosAsync()).Any(u => u.Id == responsableId))
-            return Json(new { success = false, message = "Elegí un responsable." });
-
-        var estadoInicial = await _catalogoService.GetEstadoInicialAsync();
-        if (estadoInicial is null)
-            return Json(new { success = false, message = "No se encontró el estado inicial en la base de datos." });
-
         var (resultado, mensaje) = await LeerYValidarArchivoAsync(archivo);
         if (resultado is null) return Json(new { success = false, message = mensaje });
 
-        var creados = 0;
-        var omitidos = new List<string>();
+        var validas = resultado.Filas.Where(f => f.Valida).ToList();
+        var omitidos = resultado.Filas.Where(f => !f.Valida)
+            .Select(f => $"Fila {f.Fila}: {string.Join(" ", f.Errores)}")
+            .ToList();
 
-        foreach (var caso in resultado.Filas.Where(f => filas.Contains(f.Fila)))
+        if (validas.Count > 0)
         {
-            if (!caso.Valida)
-            {
-                omitidos.Add($"Fila {caso.Fila}: {string.Join(" ", caso.Errores)}");
-                continue;
-            }
-
-            try
-            {
-                var creado = await _formularioService.CreateAsync(new FormularioDto
-                {
-                    NombreSolicitante = caso.NombreSolicitante,
-                    MailSolicitante = caso.MailSolicitante,
-                    TelefonoSolicitante = caso.TelefonoSolicitante,
-                    NombreMenor = caso.NombreMenor,
-                    DNI = caso.DNI,
-                    FechaNacimiento = caso.FechaNacimiento,
-                    Edad = caso.Edad,
-                    Calle = caso.Calle,
-                    Altura = caso.Altura ?? string.Empty,
-                    CodigoPostal = ValidacionImportacion.CodigoPostalPorDefecto,
-                    Comentarios = caso.Comentarios,
-                    MesaArticulacion = caso.MesaArticulacion,
-                    EntidadId = caso.EntidadId,
-                    IdEstado = estadoInicial.Id,
-                    IdUsuarioResponsable = responsableId,
-                    IdPrioridad = prioridadId,
-                    FechaCarga = caso.FechaCarga ?? DateTime.Now
-                });
-
-                if (caso.CriteriosSeleccionados.Count > 0)
-                    await _formularioService.ReemplazarCriteriosAsync(creado.Id, caso.CriteriosSeleccionados);
-
-                creados++;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error al crear el caso de la fila {Fila} de la importacion", caso.Fila);
-                omitidos.Add($"Fila {caso.Fila}: no se pudo guardar.");
-            }
+            var guardado = await _formularioExternoService.ImportarAsync(validas.Select(AExterno).ToList(), UsuarioActualId);
+            if (!guardado.Exito) return Json(new { success = false, message = guardado.Motivo });
         }
 
-        return Json(new { success = true, creados, omitidos });
+        return Json(new { success = true, cargados = validas.Count, omitidos });
     }
 
-    /// <summary>Lee el archivo, aplica las reglas del alta a cada fila y marca los DNI que ya existen.</summary>
+    private static FormularioExternoDto AExterno(FilaImportadaDto fila) => new()
+    {
+        NombreSolicitante = fila.NombreSolicitante,
+        MailSolicitante = fila.MailSolicitante,
+        TelefonoSolicitante = fila.TelefonoSolicitante,
+        NombreMenor = fila.NombreMenor,
+        DNI = fila.DNI,
+        FechaNacimiento = fila.FechaNacimiento,
+        Edad = fila.Edad,
+        Calle = fila.Calle,
+        Altura = fila.Altura ?? string.Empty,
+        // El Google Form no pide codigo postal: se corrige despues desde el detalle.
+        CodigoPostal = ValidacionImportacion.CodigoPostalPorDefecto,
+        Comentarios = fila.Comentarios,
+        MesaArticulacion = fila.MesaArticulacion,
+        EntidadId = fila.EntidadId,
+        FechaEnvio = fila.FechaCarga ?? default,
+        Avisos = fila.Advertencias,
+        Criterios = fila.CriteriosSeleccionados
+    };
+
+    /// <summary>Lee el archivo y aplica a cada fila las mismas reglas que el alta.</summary>
     private async Task<(ImportacionResultadoDto? Resultado, string? Mensaje)> LeerYValidarArchivoAsync(IFormFile? archivo)
     {
         if (archivo is null || archivo.Length == 0)
@@ -340,26 +216,8 @@ public class FormularioController : Controller
             var resultado = _importacionService.Leer(stream, await CargarDatosMaestros());
             if (!resultado.Exito) return (null, string.Join(" ", resultado.Errores));
 
-            // El DNI esta cifrado en la base (con IV al azar), asi que no se puede
-            // buscar por SQL: se compara contra los casos ya descifrados.
-            var existentes = new Dictionary<string, int>();
-            foreach (var f in await _formularioService.GetAllAsync())
-            {
-                var digitos = new string((f.DNI ?? string.Empty).Where(char.IsDigit).ToArray());
-                if (digitos.Length > 0) existentes.TryAdd(digitos, f.Id);
-            }
-
             foreach (var caso in resultado.Filas)
-            {
                 ValidacionImportacion.Validar(caso);
-
-                var digitos = new string(caso.DNI.Where(char.IsDigit).ToArray());
-                if (existentes.TryGetValue(digitos, out var idExistente))
-                {
-                    caso.DniDuplicado = true;
-                    caso.Advertencias.Add($"Ya existe un caso con este DNI (#SIT-{idExistente:D3}).");
-                }
-            }
 
             return (resultado, null);
         }

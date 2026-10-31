@@ -17,6 +17,9 @@ public class FormularioExterno : BaseEntity
     public const string EstadoAceptado = "Aceptado";
     public const string EstadoRechazado = "Rechazado";
 
+    public const string OrigenFormularioExterno = "Formulario externo";
+    public const string OrigenImportacion = "Importación";
+
     public string NombreSolicitante { get; set; } = string.Empty;
     public string MailSolicitante { get; set; } = string.Empty;
     public string TelefonoSolicitante { get; set; } = string.Empty;
@@ -34,6 +37,12 @@ public class FormularioExterno : BaseEntity
     public string? Comentarios { get; set; }
 
     public int EntidadId { get; set; }
+
+    /// <summary>De donde vino el pedido: la pagina publica o la importacion del Excel del Google Form.</summary>
+    public string Origen { get; set; } = OrigenFormularioExterno;
+
+    /// <summary>Avisos que dejo la carga (entidad generica, criterio no reconocido...), uno por linea, cifrados.</summary>
+    public string? Avisos { get; set; }
 
     public string Estado { get; set; } = EstadoPendiente;
     public string? MotivoRechazo { get; set; }
