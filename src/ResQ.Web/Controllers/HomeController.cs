@@ -209,7 +209,7 @@ public class HomeController : Controller
 
         return f.Id.ToString().Contains(searchTerm) ||
                (soloDigitos.Length > 0 && f.Id.ToString("D3").Contains(soloDigitos)) ||
-               (f.NombreMenor != null && f.NombreMenor.Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
+               NormalizadorTexto.Contiene(f.NombreMenor, searchTerm);
     }
 
     /// <summary>

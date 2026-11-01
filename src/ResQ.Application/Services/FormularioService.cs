@@ -19,12 +19,6 @@ public class FormularioService : IFormularioService
         _geo = geo;
     }
 
-    /// <summary>Mismo formato de direccion que ya usa el mapa embebido del detalle (MODAL-01).</summary>
-    private static string ArmarDireccionParaGeocodificar(string? calle, string altura, string codigoPostal) =>
-        string.IsNullOrWhiteSpace(calle)
-            ? string.Empty
-            : $"{calle} {altura} ({codigoPostal}), San Miguel, Buenos Aires, Argentina";
-
     public async Task<FormularioDto?> GetByIdAsync(int id)
     {
         var formulario = await _context.Formulario
@@ -112,7 +106,7 @@ public class FormularioService : IFormularioService
     public async Task<FormularioDto> CreateAsync(FormularioDto formularioDto)
     {
         var coords = await _geo.GeocodificarAsync(
-            ArmarDireccionParaGeocodificar(formularioDto.Calle, formularioDto.Altura, formularioDto.CodigoPostal));
+            DireccionGeocodificable.Armar(formularioDto.Calle, formularioDto.Altura));
 
         var formulario = new Formulario
         {
@@ -217,12 +211,12 @@ public class FormularioService : IFormularioService
         formulario.EntidadId = formularioDto.EntidadId;
         formulario.IdPrioridad = formularioDto.IdPrioridad;
 
-        // MAPA-01: solo se vuelve a pedir la geocodificacion si cambio algo de
-        // la direccion; no tiene sentido pegarle a Nominatim en cada guardado.
-        if (cambios.Any(c => c.CampoModificado is "Calle" or "Altura" or "CodigoPostal"))
+        // MAPA-01: solo se vuelve a pedir la geocodificacion si cambio la calle o
+        // el numero (el codigo postal no interviene en la busqueda); no tiene sentido pegarle a Nominatim en cada guardado.
+        if (cambios.Any(c => c.CampoModificado is "Calle" or "Altura"))
         {
             var coords = await _geo.GeocodificarAsync(
-                ArmarDireccionParaGeocodificar(formularioDto.Calle, formularioDto.Altura, formularioDto.CodigoPostal));
+                DireccionGeocodificable.Armar(formularioDto.Calle, formularioDto.Altura));
             formulario.Latitud = coords?.Lat;
             formulario.Longitud = coords?.Lng;
         }

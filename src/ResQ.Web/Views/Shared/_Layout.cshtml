@@ -305,6 +305,22 @@
                 margin-left: 80px;
             }
         }
+
+        /* Avisos: tarjetas chicas arriba a la derecha, por encima de todo. No ocupan
+           lugar en la pagina, asi que mostrar uno no mueve nada. */
+        .resq-avisos { position: fixed; top: 1rem; right: 1rem; z-index: 2000; display: flex; flex-direction: column;
+                       gap: .5rem; width: min(22rem, calc(100vw - 2rem)); pointer-events: none; }
+        .resq-aviso { pointer-events: auto; display: flex; align-items: flex-start; gap: .5rem; padding: .6rem .75rem;
+                      border-radius: .6rem; background: var(--bs-body-bg); color: var(--bs-body-color);
+                      border: 1px solid var(--bs-border-color); border-left: 4px solid var(--aviso-color);
+                      box-shadow: 0 6px 20px rgba(15, 23, 42, .15); font-size: .875rem; cursor: pointer;
+                      opacity: 0; transform: translateX(1rem); transition: opacity .2s, transform .2s; }
+        .resq-aviso.visible { opacity: 1; transform: none; }
+        .resq-aviso .material-symbols-outlined { font-size: 1.1rem; color: var(--aviso-color); }
+        .resq-aviso-success { --aviso-color: #198754; }
+        .resq-aviso-danger { --aviso-color: #dc3545; }
+        .resq-aviso-warning { --aviso-color: #f59f00; }
+        .resq-aviso-info { --aviso-color: #0d6efd; }
     </style>
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -436,21 +452,31 @@
         </header>
         @RenderBody()
     </main>
-    <div id="avisos" class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3" aria-live="polite" aria-atomic="true"></div>
+    <div id="avisos" class="resq-avisos" aria-live="polite" aria-atomic="true"></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Aviso unico para toda la app: reemplaza a alert() y a los errores silenciosos de fetch.
         // El texto se asigna con textContent para no interpretar HTML que venga del servidor.
         function resqAviso(mensaje, tipo = 'danger') {
-            const el = document.createElement('div');
-            el.className = `toast align-items-center text-bg-${tipo} border-0`;
-            el.setAttribute('role', tipo === 'danger' ? 'alert' : 'status');
-            el.innerHTML = '<div class="d-flex"><div class="toast-body"></div>' +
-                '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button></div>';
-            el.querySelector('.toast-body').textContent = mensaje;
-            document.getElementById('avisos').appendChild(el);
-            el.addEventListener('hidden.bs.toast', () => el.remove());
-            new bootstrap.Toast(el, { delay: 6000 }).show();
+            const iconos = { success: 'check_circle', danger: 'error', warning: 'warning', info: 'info' };
+            const aviso = document.createElement('div');
+            aviso.className = `resq-aviso resq-aviso-${tipo}`;
+            aviso.setAttribute('role', tipo === 'danger' ? 'alert' : 'status');
+            aviso.title = 'Cerrar';
+
+            const icono = document.createElement('span');
+            icono.className = 'material-symbols-outlined';
+            icono.setAttribute('aria-hidden', 'true');
+            icono.textContent = iconos[tipo] ?? 'info';
+            const texto = document.createElement('span');
+            texto.textContent = mensaje;
+            aviso.append(icono, texto);
+
+            const cerrar = () => { aviso.classList.remove('visible'); setTimeout(() => aviso.remove(), 200); };
+            aviso.addEventListener('click', cerrar);
+            document.getElementById('avisos').appendChild(aviso);
+            requestAnimationFrame(() => aviso.classList.add('visible'));
+            setTimeout(cerrar, tipo === 'success' ? 4000 : 8000);
         }
 
         // DNI: se formatea solo mientras se escribe (XX.XXX.XXX). Aplica a todo input con data-dni.
@@ -551,14 +577,6 @@
                 if (esSinProblemas || otroEsSinProblemas) otro.checked = false;
             });
         }
-
-        // El cartel de "guardado con éxito" no tiene que quedar pegado en
-        // pantalla para siempre: se cierra solo a los pocos segundos. Los de
-        // error se dejan como estan, porque el usuario los necesita para
-        // corregir algo.
-        document.querySelectorAll('.alert-success').forEach(alerta => {
-            setTimeout(() => bootstrap.Alert.getOrCreateInstance(alerta)?.close(), 4000);
-        });
 
         // Mi perfil: los dos switches de avisos no pueden quedar los dos
         // apagados. En vez de mostrar un error al guardar, destildar uno
@@ -719,6 +737,15 @@
             document.addEventListener('click', e => { if (!form.contains(e.target)) cerrar(); });
         })();
     </script>
+    @* Los mensajes que dejan las acciones (TempData) se muestran como avisos flotantes. *@
+    @if (TempData["SuccessMessage"] is string mensajeExito)
+    {
+        <script>resqAviso(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mensajeExito)), 'success');</script>
+    }
+    @if (TempData["ErrorMessage"] is string mensajeError)
+    {
+        <script>resqAviso(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mensajeError)), 'danger');</script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

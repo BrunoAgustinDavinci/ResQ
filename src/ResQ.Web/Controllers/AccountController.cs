@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ResQ.Application.Interfaces;
 using ResQ.Application.Services;
 using ResQ.Web.Models;
+using ResQ.Web.Servicios;
 using System.Security.Claims;
 
 namespace ResQ.Web.Controllers;
@@ -311,16 +312,7 @@ public class AccountController : Controller
 
     private async Task<IActionResult> CompletarLoginAsync(ResQ.Application.DTOs.UsuarioDto usuario, bool recordarMe, string? returnUrl)
     {
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-            new(ClaimTypes.Name, usuario.NombreCompleto),
-            new(ClaimTypes.Email, usuario.Mail),
-            new(ClaimTypes.Role, usuario.NombreRol)
-        };
-
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        var principal = new ClaimsPrincipal(identity);
+        var principal = IdentidadUsuario.Crear(usuario);
 
         var authProps = new AuthenticationProperties
         {

@@ -253,19 +253,5 @@ public class ImportacionService : IImportacionService
 
     private static bool EsAfirmativo(string texto) => Normalizar(texto) is "si" or "s" or "true" or "1" or "x";
 
-    /// <summary>
-    /// Compara sin distinguir mayusculas, acentos ni espacios de mas: lo que
-    /// se escribe a mano en un form no tiene por que clavar el texto exacto.
-    /// </summary>
-    private static string Normalizar(string? texto)
-    {
-        if (string.IsNullOrWhiteSpace(texto)) return string.Empty;
-
-        var descompuesto = texto.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
-        var sinAcentos = new string(descompuesto
-            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-            .ToArray());
-
-        return string.Join(" ", sinAcentos.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries));
-    }
+    private static string Normalizar(string? texto) => NormalizadorTexto.Normalizar(texto);
 }

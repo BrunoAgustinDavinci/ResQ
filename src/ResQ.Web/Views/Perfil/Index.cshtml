@@ -4,14 +4,6 @@
 }
 
 <div class="container-fluid p-4" style="max-width: 720px;">
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @TempData["SuccessMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-        </div>
-    }
-
     <div class="bg-white rounded-4 shadow-sm border p-4">
         <form asp-action="Index" method="post" enctype="multipart/form-data" data-gate-guardar>
             @Html.AntiForgeryToken()

@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ResQ.Application.Interfaces;
 using ResQ.Domain.Common;
 using ResQ.Web.Models;
+using ResQ.Web.Servicios;
 using System.Security.Claims;
 
 namespace ResQ.Web.Controllers;
@@ -146,6 +149,17 @@ public class PerfilController : Controller
         }
 
         await _auditoriaService.RegistrarAsync(UsuarioActualId, "Actualizar", "Usuario", "Edicion del propio perfil");
+
+        // El nombre del menu sale de la cookie de sesion: se rehace con los datos
+        // nuevos (conservando si la sesion era persistente y cuando vence) para que
+        // el cambio se vea en el momento y no recien al volver a iniciar sesion.
+        var actualizado = await _usuarioService.GetByIdAsync(UsuarioActualId);
+        if (actualizado is not null)
+        {
+            var sesion = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+                IdentidadUsuario.Crear(actualizado), sesion.Properties ?? new AuthenticationProperties());
+        }
 
         TempData["SuccessMessage"] = usuario.Mail.Equals(model.Mail, StringComparison.OrdinalIgnoreCase)
             ? "Perfil actualizado."

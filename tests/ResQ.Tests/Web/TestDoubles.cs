@@ -47,8 +47,10 @@ internal sealed class FakeAuthenticationService : IAuthenticationService
     public ClaimsPrincipal? PrincipalRecibido { get; private set; }
     public AuthenticationProperties? PropiedadesRecibidas { get; private set; }
 
+    /// <summary>La sesion actual: el mismo usuario del contexto, con una cookie persistente.</summary>
     public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme) =>
-        throw new NotImplementedException();
+        Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(
+            context.User, new AuthenticationProperties { IsPersistent = true }, scheme ?? "Cookies")));
 
     public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
         throw new NotImplementedException();

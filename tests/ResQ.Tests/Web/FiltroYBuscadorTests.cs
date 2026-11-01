@@ -164,6 +164,20 @@ public class FiltroYBuscadorTests
         Assert.Equal("Mateo Fernández", porNumero.Nombre);
     }
 
+    [Theory]
+    [InlineData("sofia")]
+    [InlineData("SOFÍA")]
+    [InlineData("gomez")]
+    [InlineData("GÓMEZ")]
+    public async Task La_busqueda_ignora_tildes_y_mayusculas_en_el_autocompletado_y_en_la_pantalla(string texto)
+    {
+        var m = await Sembrar();
+        var controller = CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+
+        Assert.Single(Resultados(await controller.BuscarSituaciones(texto)));
+        Assert.Equal(new[] { m.CasoDeAna.Id }, IdsMostrados(await controller.Index(texto, null, null, null)));
+    }
+
     [Fact]
     public async Task Un_operador_solo_encuentra_sus_casos_en_el_autocompletado()
     {

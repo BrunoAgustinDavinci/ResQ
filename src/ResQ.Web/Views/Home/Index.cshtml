@@ -321,33 +321,71 @@
                 c.addEventListener('change', actualizar);
             });
 
-            resqActualizarMapaSituacion();
-            ['situationStreet', 'situationNumber', 'situationPostalCode'].forEach(id =>
-                document.getElementById(id)?.addEventListener('input', resqActualizarMapaSituacion));
+            resqMostrarMapaGuardado();
+            ['situationStreet', 'situationNumber'].forEach(id =>
+                document.getElementById(id)?.addEventListener('input', resqBuscarUbicacionConDemora));
         }
 
-        // MODAL-01: mapa embebido (sin API key) en vez del boton que abria Google
-        // Maps en otra pestaña. Se recalcula si se edita calle, numero o CP.
-        function resqActualizarMapaSituacion() {
-            const calle = document.getElementById('situationStreet')?.value;
-            const altura = document.getElementById('situationNumber')?.value;
-            const codigoPostal = document.getElementById('situationPostalCode')?.value;
+        // MODAL-01: mapa embebido (sin API key). La ubicacion sale del mismo
+        // geocodificador que usa el guardado (OpenStreetMap), no de una busqueda de
+        // texto de Google: "Marmol 4072" en Google trae comercios que se llaman asi,
+        // en vez de la calle. Si el caso ya tiene coordenadas guardadas se usan; si
+        // se edita la calle o el numero se vuelve a buscar (con demora, para no
+        // pedir una ubicacion por cada tecla).
+        let resqMapaTemporizador = null;
+        let resqMapaPedido = 0;
+
+        function resqMostrarMapa(mensaje, lat, lng) {
             const mapa = document.getElementById('mapaSituacion');
             const aviso = document.getElementById('mapaSituacionAviso');
             if (!mapa || !aviso) return;
 
-            if (!calle || !altura) {
+            if (lat == null) {
                 mapa.style.display = 'none';
-                mapa.src = '';
+                mapa.removeAttribute('src');
+                aviso.textContent = mensaje;
                 aviso.style.display = '';
                 return;
             }
 
-            const cp = codigoPostal ? ` (${codigoPostal})` : '';
-            const direccion = `${calle} ${altura}${cp}, San Miguel, Buenos Aires, Argentina`;
-            mapa.src = `https://www.google.com/maps?q=${encodeURIComponent(direccion)}&output=embed`;
+            mapa.src = `https://www.google.com/maps?q=${lat},${lng}&z=17&output=embed`;
             mapa.style.display = '';
             aviso.style.display = 'none';
+        }
+
+        function resqMostrarMapaGuardado() {
+            const mapa = document.getElementById('mapaSituacion');
+            if (!mapa) return;
+            if (mapa.dataset.lat && mapa.dataset.lng) resqMostrarMapa('', mapa.dataset.lat, mapa.dataset.lng);
+            else resqBuscarUbicacion();
+        }
+
+        function resqBuscarUbicacionConDemora() {
+            clearTimeout(resqMapaTemporizador);
+            resqMapaTemporizador = setTimeout(resqBuscarUbicacion, 800);
+        }
+
+        async function resqBuscarUbicacion() {
+            const calle = document.getElementById('situationStreet')?.value.trim();
+            const altura = document.getElementById('situationNumber')?.value.trim();
+            if (!calle || !altura) {
+                resqMapaPedido++;
+                resqMostrarMapa('Cargá calle y número para ver la ubicación en el mapa.');
+                return;
+            }
+
+            const este = ++resqMapaPedido;
+            try {
+                const url = `@Url.Action("Buscar", "Geocodificacion")?calle=${encodeURIComponent(calle)}&altura=${encodeURIComponent(altura)}`;
+                const respuesta = await fetch(url);
+                if (!respuesta.ok) throw new Error();
+                const datos = await respuesta.json();
+                if (este !== resqMapaPedido) return;   // llego tarde: ya se escribio otra cosa
+                if (datos.ok) resqMostrarMapa('', datos.lat, datos.lng);
+                else resqMostrarMapa('No encontramos esa dirección en el mapa. Revisá la calle y el número.');
+            } catch {
+                if (este === resqMapaPedido) resqMostrarMapa('No se pudo buscar la ubicación ahora.');
+            }
         }
 
         const hayCambiosSinGuardar = () =>
@@ -357,8 +395,14 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             // NAV-01: el autocompletado de otra pantalla llega con ?abrir=<codigo>.
-            const abrir = new URLSearchParams(location.search).get('abrir');
-            if (abrir) openSituationDetail(abrir);
+            const parametros = new URLSearchParams(location.search);
+            const abrir = parametros.get('abrir');
+            if (abrir) {
+                openSituationDetail(abrir);
+                // Se saca de la URL: si no, al guardar y cerrar la pagina se recarga y el caso se vuelve a abrir.
+                parametros.delete('abrir');
+                history.replaceState(null, '', location.pathname + (parametros.toString() ? '?' + parametros : ''));
+            }
 
             modalDetalle().addEventListener('hide.bs.modal', e => {
                 if (hayCambiosSinGuardar() && !confirm('Hay cambios sin guardar. ¿Cerrar igual?')) e.preventDefault();
