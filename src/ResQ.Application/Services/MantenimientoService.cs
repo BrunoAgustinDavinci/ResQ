@@ -14,8 +14,6 @@ namespace ResQ.Application.Services;
 /// </summary>
 public class MantenimientoService
 {
-    private const string Redactado = "(dato sensible)";
-
     private readonly ResQDbContext _context;
     private readonly EncryptionService _enc;
     private readonly string _rutaAdjuntos;
@@ -40,6 +38,10 @@ public class MantenimientoService
             f.Altura = _enc.Encrypt(f.Altura);
             f.CodigoPostal = _enc.Encrypt(f.CodigoPostal);
             f.Comentarios = _enc.Encrypt(f.Comentarios);
+            f.Latitud = _enc.Encrypt(f.Latitud);
+            f.Longitud = _enc.Encrypt(f.Longitud);
+            f.Localidad = _enc.Encrypt(f.Localidad);
+            f.IdDepartamentoGeoref = _enc.Encrypt(f.IdDepartamentoGeoref);
         }
 
         foreach (var c in await _context.Comentario.ToListAsync())
@@ -48,12 +50,14 @@ public class MantenimientoService
         foreach (var t in await _context.Turno.Where(t => t.Nota != null).ToListAsync())
             t.Nota = _enc.Encrypt(t.Nota);
 
-        // En el historial no se cifra: se redacta, igual que los demas campos
-        // sensibles. El historial dice que cambio, no que decia.
+        // HIS-01: el historial guarda lo que cambio, cifrado. Lo que haya quedado en
+        // claro de antes se cifra (Encrypt no toca lo que ya esta cifrado ni el
+        // "(dato sensible)" viejo). Antes se redactaba todo "Comentarios" en cada
+        // arranque, y eso borraba el contenido cifrado que HIS-01 guarda.
         foreach (var d in await _context.HistorialDetalle.Where(d => d.CampoModificado == "Comentarios").ToListAsync())
         {
-            if (d.ValorAnterior is not null) d.ValorAnterior = Redactado;
-            if (d.ValorNuevo is not null) d.ValorNuevo = Redactado;
+            d.ValorAnterior = _enc.Encrypt(d.ValorAnterior);
+            d.ValorNuevo = _enc.Encrypt(d.ValorNuevo);
         }
 
         await _context.SaveChangesAsync();

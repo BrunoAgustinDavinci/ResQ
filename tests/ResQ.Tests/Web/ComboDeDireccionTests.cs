@@ -141,6 +141,9 @@ public class ComboDeDireccionTests
     }
 
     // --------------------------------------------------------------- servicio
+    // La ubicacion se guarda cifrada: se lee por el servicio, que la descifra.
+    private static async Task<FormularioDto> Leer(FormularioService sut, int id) => (await sut.GetByIdAsync(id))!;
+
     private static (FormularioService Sut, GeocodificadorRegistrador Geo, ResQ.Infrastructure.Data.ResQDbContext Context, FormularioDto Dto) ArmarServicio(
         Func<ResQ.Infrastructure.Data.ResQDbContext, Task<FormularioDto>> sembrar)
     {
@@ -176,9 +179,10 @@ public class ComboDeDireccionTests
         await sut.CreateAsync(dto);
 
         var caso = context.Formulario.Single();
-        Assert.Equal((-34.685, -58.577), (caso.Latitud, caso.Longitud));
-        Assert.Equal("La Matanza", caso.Localidad);
-        Assert.Equal("06427", caso.IdDepartamentoGeoref);
+        var leido = await Leer(sut, caso.Id);
+        Assert.Equal((-34.685, -58.577), (leido.Latitud!.Value, leido.Longitud!.Value));
+        Assert.Equal("La Matanza", leido.Localidad);
+        Assert.Equal("06427", leido.IdDepartamentoGeoref);
         Assert.Empty(geo.Pedidos);
     }
 
@@ -190,7 +194,8 @@ public class ComboDeDireccionTests
 
         await sut.CreateAsync(dto);
 
-        Assert.Equal((-34.0, -58.0), (context.Formulario.Single().Latitud, context.Formulario.Single().Longitud));
+        var punto = await Leer(sut, context.Formulario.Single().Id);
+        Assert.Equal((-34.0, -58.0), (punto.Latitud!.Value, punto.Longitud!.Value));
         Assert.Equal("Mármol 4072, San Miguel, Buenos Aires, Argentina", Assert.Single(geo.Pedidos));
     }
 
@@ -206,10 +211,11 @@ public class ComboDeDireccionTests
         await sut.UpdateAsync(creado, usuarioActualId: 1);
 
         var caso = context.Formulario.Single();
-        Assert.Equal((-34.6, -58.5), (caso.Latitud, caso.Longitud));
-        Assert.Equal("Almirante Brown", caso.Localidad);
+        var leido = await Leer(sut, caso.Id);
+        Assert.Equal((-34.6, -58.5), (leido.Latitud!.Value, leido.Longitud!.Value));
+        Assert.Equal("Almirante Brown", leido.Localidad);
         Assert.Empty(geo.Pedidos);
-        Assert.Contains(context.HistorialDetalle, d => d.CampoModificado == "Localidad" && d.ValorNuevo == "Almirante Brown");
+        Assert.Contains(context.HistorialDetalle, d => d.CampoModificado == "Localidad" && new EncryptionService(Clave).Decrypt(d.ValorNuevo) == "Almirante Brown");
     }
 
     [Fact]
@@ -227,7 +233,8 @@ public class ComboDeDireccionTests
         var caso = context.Formulario.Single();
         Assert.Null(caso.Localidad);
         Assert.Null(caso.IdDepartamentoGeoref);
-        Assert.Equal((-34.0, -58.0), (caso.Latitud, caso.Longitud));
+        var leido = await Leer(sut, caso.Id);
+        Assert.Equal((-34.0, -58.0), (leido.Latitud!.Value, leido.Longitud!.Value));
         Assert.Equal("Escrita a mano 4072, San Miguel, Buenos Aires, Argentina", Assert.Single(geo.Pedidos));
     }
 
@@ -242,7 +249,8 @@ public class ComboDeDireccionTests
         creado.Latitud = 5; creado.Longitud = 5;   // un punto distinto, pero sin cambio de direccion: no se aplica
         await sut.UpdateAsync(creado, usuarioActualId: 1);
 
-        Assert.Equal((-34.685, -58.577), (context.Formulario.Single().Latitud, context.Formulario.Single().Longitud));
+        var punto = await Leer(sut, context.Formulario.Single().Id);
+        Assert.Equal((-34.685, -58.577), (punto.Latitud!.Value, punto.Longitud!.Value));
         Assert.Empty(geo.Pedidos);
     }
 
@@ -263,9 +271,11 @@ public class ComboDeDireccionTests
 
         Assert.True(Propiedad<bool>(Assert.IsType<JsonResult>(resultado).Value!, "success"));
         var caso = m.Context.Formulario.Single(f => f.Id == m.CasoDeAna.Id);
-        Assert.Equal((-34.685, -58.577), (caso.Latitud, caso.Longitud));
-        Assert.Equal("La Matanza", caso.Localidad);
-        Assert.Equal("06427", caso.IdDepartamentoGeoref);
+        var servicio = new FormularioService(m.Context, new EncryptionService(Clave), new GeocodificadorRegistrador());
+        var leido = await Leer(servicio, caso.Id);
+        Assert.Equal((-34.685, -58.577), (leido.Latitud!.Value, leido.Longitud!.Value));
+        Assert.Equal("La Matanza", leido.Localidad);
+        Assert.Equal("06427", leido.IdDepartamentoGeoref);
     }
 
     [Theory]
@@ -283,5 +293,114 @@ public class ComboDeDireccionTests
         };
 
         Assert.Equal(valido, Validator.TryValidateObject(request, new ValidationContext(request), new List<ValidationResult>(), validateAllProperties: true));
+    }
+
+    // --------------------------------------------------------------- cifrado
+    [Fact]
+    public async Task La_ubicacion_se_guarda_cifrada_y_se_lee_en_numeros()
+    {
+        var (sut, _, context, dto) = ArmarServicio(DtoDeAlta);
+        dto.Latitud = -34.685264538528685; dto.Longitud = -58.57738013917476;
+        dto.Localidad = "La Matanza"; dto.IdDepartamentoGeoref = "06427";
+
+        var creado = await sut.CreateAsync(dto);
+
+        var fila = context.Formulario.Single();
+        Assert.All(new[] { fila.Latitud, fila.Longitud, fila.Localidad, fila.IdDepartamentoGeoref },
+            valor => Assert.StartsWith("ENC:", valor));
+        Assert.Equal(-34.685264538528685, creado.Latitud);      // sin perder decimales
+        Assert.Equal(-58.57738013917476, creado.Longitud);
+        Assert.Equal("La Matanza", creado.Localidad);
+    }
+
+    [Fact]
+    public async Task Un_caso_sin_ubicacion_guarda_nulos_y_no_cifra_nada()
+    {
+        var (sut, geo, context, dto) = ArmarServicio(DtoDeAlta);
+        geo.Respuesta = null;
+
+        await sut.CreateAsync(dto);
+
+        var fila = context.Formulario.Single();
+        Assert.Null(fila.Latitud);
+        Assert.Null(fila.Longitud);
+        Assert.Null(fila.Localidad);
+    }
+
+    [Fact]
+    public async Task El_cambio_de_localidad_queda_en_el_historial_cifrado_pero_se_lee_legible()
+    {
+        var (sut, _, context, dto) = ArmarServicio(DtoDeAlta);
+        var creado = await sut.CreateAsync(dto);
+
+        creado.Localidad = "Bella Vista, San Miguel"; creado.IdDepartamentoGeoref = "06760";
+        creado.Latitud = -34.55; creado.Longitud = -58.68;
+        await sut.UpdateAsync(creado, usuarioActualId: 1);
+
+        var detalle = context.HistorialDetalle.Single(d => d.CampoModificado == "Localidad");
+        Assert.StartsWith("ENC:", detalle.ValorNuevo);
+        var legible = (await new HistorialService(context, new EncryptionService(Clave)).GetPorFormularioAsync(creado.Id))
+            .SelectMany(h => h.Detalles).Single(d => d.CampoModificado == "Localidad");
+        Assert.Equal("Bella Vista, San Miguel", legible.ValorNuevo);
+    }
+
+    [Fact]
+    public async Task Un_dato_viejo_en_claro_se_lee_bien_y_el_mantenimiento_lo_cifra()
+    {
+        var (sut, _, context, dto) = ArmarServicio(DtoDeAlta);
+        var creado = await sut.CreateAsync(dto);
+        var fila = context.Formulario.Single(f => f.Id == creado.Id);
+        fila.Latitud = "-34.5"; fila.Longitud = "-58.7"; fila.Localidad = "San Miguel"; fila.IdDepartamentoGeoref = "06760";
+        await context.SaveChangesAsync();
+
+        var antes = await Leer(sut, creado.Id);
+        Assert.Equal((-34.5, -58.7), (antes.Latitud!.Value, antes.Longitud!.Value));
+
+        await new MantenimientoService(context, new EncryptionService(Clave), Path.GetTempPath()).CifrarDatosEnClaroAsync();
+
+        Assert.All(new[] { fila.Latitud, fila.Longitud, fila.Localidad, fila.IdDepartamentoGeoref }, v => Assert.StartsWith("ENC:", v));
+        var despues = await Leer(sut, creado.Id);
+        Assert.Equal((-34.5, -58.7), (despues.Latitud!.Value, despues.Longitud!.Value));
+        Assert.Equal("San Miguel", despues.Localidad);
+    }
+
+    [Fact]
+    public async Task El_mantenimiento_no_borra_el_contenido_cifrado_que_guarda_el_historial()
+    {
+        // Antes redactaba "Comentarios" en cada arranque y se perdia lo que HIS-01 guarda cifrado.
+        var (sut, _, context, dto) = ArmarServicio(DtoDeAlta);
+        var creado = await sut.CreateAsync(dto);
+        creado.Comentarios = "Texto nuevo del caso";
+        await sut.UpdateAsync(creado, usuarioActualId: 1);
+        var enc = new EncryptionService(Clave);
+        var antes = context.HistorialDetalle.Single(d => d.CampoModificado == "Comentarios").ValorNuevo;
+
+        await new MantenimientoService(context, enc, Path.GetTempPath()).CifrarDatosEnClaroAsync();
+
+        var detalle = context.HistorialDetalle.Single(d => d.CampoModificado == "Comentarios");
+        Assert.Equal(antes, detalle.ValorNuevo);
+        Assert.Equal("Texto nuevo del caso", enc.Decrypt(detalle.ValorNuevo));
+    }
+
+    [Fact]
+    public async Task El_mantenimiento_cifra_el_comentario_que_haya_quedado_en_claro_en_el_historial()
+    {
+        var (_, _, context, dto) = ArmarServicio(DtoDeAlta);
+        var historial = new ResQ.Domain.Entities.Historial { IdFormulario = 1, IdUsuario = 1, FechaCambio = DateTime.Now, Comentario = "x" };
+        context.Historial.Add(historial);
+        await context.SaveChangesAsync();
+        context.HistorialDetalle.Add(new ResQ.Domain.Entities.HistorialDetalle
+        {
+            IdHistorial = historial.Id, CampoModificado = "Comentarios", ValorAnterior = "texto viejo", ValorNuevo = "(dato sensible)"
+        });
+        await context.SaveChangesAsync();
+        var enc = new EncryptionService(Clave);
+
+        await new MantenimientoService(context, enc, Path.GetTempPath()).CifrarDatosEnClaroAsync();
+
+        var detalle = context.HistorialDetalle.Single();
+        Assert.StartsWith("ENC:", detalle.ValorAnterior);
+        Assert.Equal("texto viejo", enc.Decrypt(detalle.ValorAnterior));
+        Assert.Equal("(dato sensible)", enc.Decrypt(detalle.ValorNuevo));
     }
 }

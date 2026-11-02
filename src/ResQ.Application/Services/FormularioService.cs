@@ -31,6 +31,16 @@ public class FormularioService : IFormularioService
 
     private static string? LimpiarLocalidad(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 
+    // La ubicacion se guarda cifrada: la coordenada va como texto con punto decimal ("R" no
+    // pierde digitos) y se vuelve numero al leer. Un valor viejo en claro tambien se lee bien.
+    private string? CifrarCoordenada(double? valor) =>
+        valor is double v ? _enc.Encrypt(v.ToString("R", System.Globalization.CultureInfo.InvariantCulture)) : null;
+
+    private double? DescifrarCoordenada(string? texto) =>
+        double.TryParse(_enc.Decrypt(texto), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)
+            ? v
+            : null;
+
     public async Task<FormularioDto?> GetByIdAsync(int id)
     {
         var formulario = await _context.Formulario
@@ -121,10 +131,10 @@ public class FormularioService : IFormularioService
 
         var formulario = new Formulario
         {
-            Latitud = coords?.Lat,
-            Longitud = coords?.Lng,
-            Localidad = LimpiarLocalidad(formularioDto.Localidad),
-            IdDepartamentoGeoref = LimpiarLocalidad(formularioDto.IdDepartamentoGeoref),
+            Latitud = CifrarCoordenada(coords?.Lat),
+            Longitud = CifrarCoordenada(coords?.Lng),
+            Localidad = _enc.Encrypt(LimpiarLocalidad(formularioDto.Localidad)),
+            IdDepartamentoGeoref = _enc.Encrypt(LimpiarLocalidad(formularioDto.IdDepartamentoGeoref)),
             NombreSolicitante = _enc.Encrypt(formularioDto.NombreSolicitante),
             MailSolicitante = _enc.Encrypt(formularioDto.MailSolicitante),
             TelefonoSolicitante = _enc.Encrypt(formularioDto.TelefonoSolicitante),
@@ -170,7 +180,7 @@ public class FormularioService : IFormularioService
     private static readonly string[] _camposSensibles =
     {
         "NombreSolicitante", "MailSolicitante", "TelefonoSolicitante",
-        "NombreMenor", "DNI", "Calle", "Altura", "CodigoPostal",
+        "NombreMenor", "DNI", "Calle", "Altura", "CodigoPostal", "Localidad",
         // Texto libre sobre la familia y el menor (SEG-06).
         "Comentarios"
     };
@@ -205,7 +215,7 @@ public class FormularioService : IFormularioService
         Registrar("Altura", _enc.Decrypt(formulario.Altura), formularioDto.Altura);
         Registrar("CodigoPostal", _enc.Decrypt(formulario.CodigoPostal), formularioDto.CodigoPostal);
         var localidad = LimpiarLocalidad(formularioDto.Localidad);
-        Registrar("Localidad", formulario.Localidad, localidad);
+        Registrar("Localidad", _enc.Decrypt(formulario.Localidad), localidad);
         Registrar("Comentarios", _enc.Decrypt(formulario.Comentarios), formularioDto.Comentarios);
         Registrar("MesaArticulacion", formulario.MesaArticulacion, formularioDto.MesaArticulacion);
         Registrar("EntidadId", formulario.EntidadId.ToString(), formularioDto.EntidadId.ToString());
@@ -228,14 +238,14 @@ public class FormularioService : IFormularioService
 
         // MAPA-01: solo se vuelve a pedir la geocodificacion si cambio la calle o
         // el numero (el codigo postal no interviene en la busqueda); no tiene sentido pegarle a Nominatim en cada guardado.
-        formulario.Localidad = localidad;
-        formulario.IdDepartamentoGeoref = LimpiarLocalidad(formularioDto.IdDepartamentoGeoref);
+        formulario.Localidad = _enc.Encrypt(localidad);
+        formulario.IdDepartamentoGeoref = _enc.Encrypt(LimpiarLocalidad(formularioDto.IdDepartamentoGeoref));
 
         if (cambios.Any(c => c.CampoModificado is "Calle" or "Altura" or "Localidad"))
         {
             var coords = await UbicarAsync(formularioDto);
-            formulario.Latitud = coords?.Lat;
-            formulario.Longitud = coords?.Lng;
+            formulario.Latitud = CifrarCoordenada(coords?.Lat);
+            formulario.Longitud = CifrarCoordenada(coords?.Lng);
         }
 
         await _context.SaveChangesAsync();
@@ -385,10 +395,10 @@ public class FormularioService : IFormularioService
         {
             Id = formulario.Id,
             Codigo = formulario.Codigo,
-            Latitud = formulario.Latitud,
-            Longitud = formulario.Longitud,
-            Localidad = formulario.Localidad,
-            IdDepartamentoGeoref = formulario.IdDepartamentoGeoref,
+            Latitud = DescifrarCoordenada(formulario.Latitud),
+            Longitud = DescifrarCoordenada(formulario.Longitud),
+            Localidad = _enc.Decrypt(formulario.Localidad),
+            IdDepartamentoGeoref = _enc.Decrypt(formulario.IdDepartamentoGeoref),
             NombreSolicitante = _enc.Decrypt(formulario.NombreSolicitante),
             MailSolicitante = _enc.Decrypt(formulario.MailSolicitante),
             TelefonoSolicitante = _enc.Decrypt(formulario.TelefonoSolicitante),

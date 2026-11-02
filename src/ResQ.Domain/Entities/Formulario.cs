@@ -30,16 +30,18 @@ public class Formulario : BaseEntity
     public Guid Codigo { get; set; } = Guid.NewGuid();
 
     // MAPA-01: geocodificadas al guardar el caso (ver GeocodificacionService).
-    // Null si la direccion no geocodifico.
-    public double? Latitud { get; set; }
-    public double? Longitud { get; set; }
+    // Null si la direccion no geocodifico. Van CIFRADAS (como Calle y Altura): en
+    // claro, quien tuviera acceso a la base veria donde vive cada caso. El servicio
+    // las pasa a numero al leer.
+    public string? Latitud { get; set; }
+    public string? Longitud { get; set; }
 
     // DIR-01: la zona elegida en el buscador de direcciones. Sin esto, "Marmol 4072" no
     // dice si es el de San Miguel o el de La Matanza.
-    /// <summary>"Bella Vista, San Miguel". Null si la calle no se eligio de la lista.</summary>
+    /// <summary>"Bella Vista, San Miguel". Null si la calle no se eligio de la lista. Cifrada.</summary>
     public string? Localidad { get; set; }
 
-    /// <summary>Codigo de partido (departamento) de Georef, para volver a ubicar el numero.</summary>
+    /// <summary>Codigo de partido (departamento) de Georef, para volver a ubicar el numero. Cifrado.</summary>
     public string? IdDepartamentoGeoref { get; set; }
 
     // Foreign Keys

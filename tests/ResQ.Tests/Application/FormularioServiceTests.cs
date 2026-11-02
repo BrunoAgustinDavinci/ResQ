@@ -241,8 +241,8 @@ public class FormularioServiceTests
         creado.NombreMenor = "Otro nombre"; // no toca calle/altura/CP
         await sut.UpdateAsync(creado, usuarioActualId: 1);
 
-        var actualizado = context.Formulario.Single(f => f.Id == creado.Id);
-        Assert.Equal(-34.5, actualizado.Latitud);
+        var actualizado = await sut.GetByIdAsync(creado.Id);
+        Assert.Equal(-34.5, actualizado!.Latitud);
         Assert.Equal(-58.7, actualizado.Longitud);
     }
 

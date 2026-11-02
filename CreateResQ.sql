@@ -222,11 +222,13 @@ BEGIN
         -- SEC-02: identificador no adivinable para la URL del detalle.
         [Codigo] [uniqueidentifier] NOT NULL DEFAULT NEWID(),
         -- MAPA-01: geocodificadas al guardar el caso. Null si no geocodifico.
-        [Latitud] [float] NULL,
-        [Longitud] [float] NULL,
+        -- Cifrados con AES-256 en la capa de aplicacion, igual que la calle y el numero:
+        -- en claro, la base mostraria donde vive cada caso.
+        [Latitud] [nvarchar](max) NULL,
+        [Longitud] [nvarchar](max) NULL,
         -- DIR-01: zona elegida en el buscador de direcciones y codigo de partido de Georef.
-        [Localidad] [nvarchar](150) NULL,
-        [IdDepartamentoGeoref] [nvarchar](10) NULL,
+        [Localidad] [nvarchar](max) NULL,
+        [IdDepartamentoGeoref] [nvarchar](max) NULL,
         [EntidadId] [int] NOT NULL,
         [IdEstado] [int] NOT NULL,
         [IdUsuarioResponsable] [int] NOT NULL,
