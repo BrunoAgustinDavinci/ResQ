@@ -6,6 +6,8 @@ public class FormularioDto
     public Guid Codigo { get; set; }
     public double? Latitud { get; set; }
     public double? Longitud { get; set; }
+    public string? Localidad { get; set; }
+    public string? IdDepartamentoGeoref { get; set; }
     public string NombreSolicitante { get; set; } = string.Empty;
     public string MailSolicitante { get; set; } = string.Empty;
     public string TelefonoSolicitante { get; set; } = string.Empty;

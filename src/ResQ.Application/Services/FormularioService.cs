@@ -19,6 +19,18 @@ public class FormularioService : IFormularioService
         _geo = geo;
     }
 
+    /// <summary>
+    /// El punto que eligio quien cargo la direccion (con su partido) vale tal cual:
+    /// buscarlo de nuevo por texto, con San Miguel forzado, lo movia al lugar equivocado.
+    /// Si no hay punto elegido, se busca por texto.
+    /// </summary>
+    private async Task<(double Lat, double Lng)?> UbicarAsync(FormularioDto dto) =>
+        !string.IsNullOrWhiteSpace(dto.IdDepartamentoGeoref) && dto.Latitud is double lat && dto.Longitud is double lng
+            ? (lat, lng)
+            : await _geo.GeocodificarAsync(DireccionGeocodificable.Armar(dto.Calle, dto.Altura));
+
+    private static string? LimpiarLocalidad(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+
     public async Task<FormularioDto?> GetByIdAsync(int id)
     {
         var formulario = await _context.Formulario
@@ -105,13 +117,14 @@ public class FormularioService : IFormularioService
 
     public async Task<FormularioDto> CreateAsync(FormularioDto formularioDto)
     {
-        var coords = await _geo.GeocodificarAsync(
-            DireccionGeocodificable.Armar(formularioDto.Calle, formularioDto.Altura));
+        var coords = await UbicarAsync(formularioDto);
 
         var formulario = new Formulario
         {
             Latitud = coords?.Lat,
             Longitud = coords?.Lng,
+            Localidad = LimpiarLocalidad(formularioDto.Localidad),
+            IdDepartamentoGeoref = LimpiarLocalidad(formularioDto.IdDepartamentoGeoref),
             NombreSolicitante = _enc.Encrypt(formularioDto.NombreSolicitante),
             MailSolicitante = _enc.Encrypt(formularioDto.MailSolicitante),
             TelefonoSolicitante = _enc.Encrypt(formularioDto.TelefonoSolicitante),
@@ -191,6 +204,8 @@ public class FormularioService : IFormularioService
         Registrar("Calle", _enc.Decrypt(formulario.Calle), formularioDto.Calle);
         Registrar("Altura", _enc.Decrypt(formulario.Altura), formularioDto.Altura);
         Registrar("CodigoPostal", _enc.Decrypt(formulario.CodigoPostal), formularioDto.CodigoPostal);
+        var localidad = LimpiarLocalidad(formularioDto.Localidad);
+        Registrar("Localidad", formulario.Localidad, localidad);
         Registrar("Comentarios", _enc.Decrypt(formulario.Comentarios), formularioDto.Comentarios);
         Registrar("MesaArticulacion", formulario.MesaArticulacion, formularioDto.MesaArticulacion);
         Registrar("EntidadId", formulario.EntidadId.ToString(), formularioDto.EntidadId.ToString());
@@ -213,10 +228,12 @@ public class FormularioService : IFormularioService
 
         // MAPA-01: solo se vuelve a pedir la geocodificacion si cambio la calle o
         // el numero (el codigo postal no interviene en la busqueda); no tiene sentido pegarle a Nominatim en cada guardado.
-        if (cambios.Any(c => c.CampoModificado is "Calle" or "Altura"))
+        formulario.Localidad = localidad;
+        formulario.IdDepartamentoGeoref = LimpiarLocalidad(formularioDto.IdDepartamentoGeoref);
+
+        if (cambios.Any(c => c.CampoModificado is "Calle" or "Altura" or "Localidad"))
         {
-            var coords = await _geo.GeocodificarAsync(
-                DireccionGeocodificable.Armar(formularioDto.Calle, formularioDto.Altura));
+            var coords = await UbicarAsync(formularioDto);
             formulario.Latitud = coords?.Lat;
             formulario.Longitud = coords?.Lng;
         }
@@ -370,6 +387,8 @@ public class FormularioService : IFormularioService
             Codigo = formulario.Codigo,
             Latitud = formulario.Latitud,
             Longitud = formulario.Longitud,
+            Localidad = formulario.Localidad,
+            IdDepartamentoGeoref = formulario.IdDepartamentoGeoref,
             NombreSolicitante = _enc.Decrypt(formulario.NombreSolicitante),
             MailSolicitante = _enc.Decrypt(formulario.MailSolicitante),
             TelefonoSolicitante = _enc.Decrypt(formulario.TelefonoSolicitante),

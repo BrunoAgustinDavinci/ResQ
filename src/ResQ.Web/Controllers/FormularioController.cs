@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using ResQ.Web.Models;
 using ResQ.Application.Interfaces;
 using ResQ.Application.DTOs;
+using System.Globalization;
 using System.Security.Claims;
 
 namespace ResQ.Web.Controllers;
@@ -30,6 +31,11 @@ public class FormularioController : Controller
         _catalogoService = catalogoService;
         _formularioExternoService = formularioExternoService;
     }
+
+    private static double? Coordenada(string? texto, double limite) =>
+        double.TryParse(texto, NumberStyles.Float, CultureInfo.InvariantCulture, out var valor) && Math.Abs(valor) <= limite
+            ? valor
+            : null;
 
     private int UsuarioActualId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 1;
@@ -86,6 +92,10 @@ public class FormularioController : Controller
             Calle = formulario.Calle,
             Altura = formulario.Altura,
             CodigoPostal = formulario.CodigoPostal,
+            Latitud = formulario.Latitud?.ToString(CultureInfo.InvariantCulture),
+            Longitud = formulario.Longitud?.ToString(CultureInfo.InvariantCulture),
+            Localidad = formulario.Localidad,
+            IdDepartamentoGeoref = formulario.IdDepartamentoGeoref,
             InstitucionEducativa = null,
             NombreSolicitante = formulario.NombreSolicitante,
             MailSolicitante = formulario.MailSolicitante,
@@ -127,6 +137,10 @@ public class FormularioController : Controller
                 Calle = model.Calle,
                 Altura = model.Altura,
                 CodigoPostal = model.CodigoPostal,
+                Latitud = Coordenada(model.Latitud, 90),
+                Longitud = Coordenada(model.Longitud, 180),
+                Localidad = model.Localidad,
+                IdDepartamentoGeoref = model.IdDepartamentoGeoref,
                 Comentarios = model.Comentarios,
                 MesaArticulacion = model.RequiereMesaArticulacion ? model.MesaArticulacion : null,
                 EntidadId = model.EntidadId,

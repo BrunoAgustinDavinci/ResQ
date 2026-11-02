@@ -38,6 +38,12 @@ builder.Services.AddHttpClient<IGeocodificacionService, ResQ.Application.Service
     client.DefaultRequestHeaders.UserAgent.ParseAdd("ResQ-DDA-SanMiguel/1.0 (proyecto de tesis academica)");
     client.Timeout = TimeSpan.FromSeconds(5);
 });
+// DIR-01: buscador de calles y direcciones de la API oficial Georef (sin clave).
+builder.Services.AddHttpClient<IGeorefService, ResQ.Application.Services.GeorefService>(client =>
+{
+    client.BaseAddress = new Uri("https://apis.datos.gob.ar/georef/api/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
 builder.Services.AddScoped<IExportacionService, ExportacionService>();

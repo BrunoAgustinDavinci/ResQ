@@ -47,52 +47,6 @@ public class AjustesVisualesYPerfilTests
     public void La_direccion_para_geocodificar_no_lleva_parentesis_ni_codigo_postal(string? calle, string? altura, string esperado) =>
         Assert.Equal(esperado, DireccionGeocodificable.Armar(calle, altura));
 
-    // ------------------------------------------------------ geocodificacion en vivo
-    private sealed class GeoFalso : ResQ.Application.Interfaces.IGeocodificacionService
-    {
-        public string? Pedida { get; private set; }
-        public (double Lat, double Lng)? Respuesta { get; set; } = (-34.55, -58.68);
-
-        public Task<(double Lat, double Lng)?> GeocodificarAsync(string direccion)
-        {
-            Pedida = direccion;
-            return Task.FromResult(Respuesta);
-        }
-    }
-
-    private static T Propiedad<T>(object json, string nombre) =>
-        (T)json.GetType().GetProperty(nombre)!.GetValue(json)!;
-
-    [Fact]
-    public async Task La_busqueda_en_vivo_usa_la_misma_direccion_que_el_guardado()
-    {
-        var geo = new GeoFalso();
-
-        var json = Assert.IsType<JsonResult>(await new GeocodificacionController(geo).Buscar("Mármol", "4072")).Value!;
-
-        Assert.Equal("Mármol 4072, San Miguel, Buenos Aires, Argentina", geo.Pedida);
-        Assert.True(Propiedad<bool>(json, "ok"));
-        Assert.Equal(-34.55, Propiedad<double>(json, "lat"));
-    }
-
-    [Fact]
-    public async Task Si_no_encuentra_la_direccion_o_falta_la_calle_no_inventa_un_punto()
-    {
-        var geo = new GeoFalso { Respuesta = null };
-        var controller = new GeocodificacionController(geo);
-
-        Assert.False(Propiedad<bool>(Assert.IsType<JsonResult>(await controller.Buscar("Inexistente", "1")).Value!, "ok"));
-        geo = new GeoFalso();
-        Assert.False(Propiedad<bool>(Assert.IsType<JsonResult>(await new GeocodificacionController(geo).Buscar("", "1")).Value!, "ok"));
-        Assert.Null(geo.Pedida);   // sin calle ni siquiera se pregunta
-    }
-
-    [Fact]
-    public void La_busqueda_en_vivo_exige_sesion()
-    {
-        Assert.NotEmpty(typeof(GeocodificacionController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true));
-    }
-
     // ------------------------------------------------------ perfil
     [Fact]
     public async Task Al_guardar_el_perfil_la_sesion_se_rehace_con_el_nombre_nuevo_y_conserva_su_configuracion()

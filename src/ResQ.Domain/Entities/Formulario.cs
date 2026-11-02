@@ -34,6 +34,14 @@ public class Formulario : BaseEntity
     public double? Latitud { get; set; }
     public double? Longitud { get; set; }
 
+    // DIR-01: la zona elegida en el buscador de direcciones. Sin esto, "Marmol 4072" no
+    // dice si es el de San Miguel o el de La Matanza.
+    /// <summary>"Bella Vista, San Miguel". Null si la calle no se eligio de la lista.</summary>
+    public string? Localidad { get; set; }
+
+    /// <summary>Codigo de partido (departamento) de Georef, para volver a ubicar el numero.</summary>
+    public string? IdDepartamentoGeoref { get; set; }
+
     // Foreign Keys
     public int EntidadId { get; set; }
     public int IdEstado { get; set; }

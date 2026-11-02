@@ -18,10 +18,10 @@ public class FiltroYBuscadorTests
 {
     private const string Clave = "clave-de-prueba-para-los-tests-32b";
 
-    private sealed record Mundo(
+    internal sealed record Mundo(
         ResQDbContext Context, Usuario Ana, Usuario Beto, Formulario CasoDeAna, Formulario CasoDeBeto, Grupo Salud, Grupo Educacion);
 
-    private static async Task<Mundo> Sembrar()
+    internal static async Task<Mundo> Sembrar()
     {
         var context = TestDbContextFactory.Create();
         var estado = new Estado { Nombre = "Nuevo" };
@@ -61,7 +61,7 @@ public class FiltroYBuscadorTests
         return new Mundo(context, ana, beto, deAna, deBeto, salud, educacion);
     }
 
-    private static HomeController CrearController(ResQDbContext context, Usuario usuario, string rol)
+    internal static HomeController CrearController(ResQDbContext context, Usuario usuario, string rol)
     {
         var services = new ServiceCollection()
             .AddSingleton<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider, NoopTempDataProvider>()

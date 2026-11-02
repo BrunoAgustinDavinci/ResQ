@@ -91,11 +91,20 @@
                             <input type="number" class="form-control" value="@Model.Edad" readonly tabindex="-1"
                                    title="Se calcula a partir de la fecha de nacimiento">
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-6 position-relative">
                             <label class="form-label fw-semibold" for="situationStreet">Calle</label>
+                            @* DIR-01: combo de calles con su localidad y partido; lo elegido queda en los campos ocultos. *@
                             <input type="text" class="form-control" id="situationStreet" name="Calle" form="situationForm"
-                                   value="@Model.Calle" maxlength="100">
+                                   value="@Model.Calle" maxlength="100" autocomplete="off"
+                                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="listaCalles">
+                            <div id="listaCalles" role="listbox" class="list-group position-absolute shadow" hidden
+                                 style="z-index: 1056; max-height: 260px; overflow-y: auto; left: calc(var(--bs-gutter-x) * .5); right: calc(var(--bs-gutter-x) * .5);"></div>
+                            <div class="form-text" id="pistaCalle"></div>
                             <div class="invalid-feedback" data-error-for="Calle">Máximo 100 caracteres.</div>
+                            <input type="hidden" id="situationLat" name="Latitud" form="situationForm" value="@Model.Latitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <input type="hidden" id="situationLng" name="Longitud" form="situationForm" value="@Model.Longitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <input type="hidden" id="situationLocalidad" name="Localidad" form="situationForm" value="@Model.Localidad" />
+                            <input type="hidden" id="situationDepto" name="IdDepartamentoGeoref" form="situationForm" value="@Model.IdDepartamentoGeoref" />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-semibold" for="situationNumber">Número</label>
@@ -111,14 +120,10 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-semibold small mb-1">Ubicación</label>
-                            @* Mapa embebido de Google sin clave de API (mismo enfoque que en
-                               Entidades/Index): alcanza para ubicar el caso, y se actualiza solo
-                               si se edita la calle, el numero o el CP. *@
-                            <iframe id="mapaSituacion" style="border:0; width:100%; height:220px; display:none;"
-                                    data-lat="@Model.Latitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                    data-lng="@Model.Longitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                    title="Ubicación del caso" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-                            <p id="mapaSituacionAviso" class="text-muted small mb-0">Cargá calle y número para ver la ubicación en el mapa.</p>
+                            @* El mapa es el mismo (OpenStreetMap) que el del tablero; debajo va la direccion
+                               escrita, no las coordenadas. Lo arma resqIniciarDireccion. *@
+                            <div id="mapaSituacion" class="border" style="height: 240px; border-radius: .5rem; display: none;"></div>
+                            <p id="mapaSituacionAviso" class="text-muted small mb-0 mt-1">Cargá calle y número para ver la ubicación en el mapa.</p>
                         </div>
                     </div>
                 </div>

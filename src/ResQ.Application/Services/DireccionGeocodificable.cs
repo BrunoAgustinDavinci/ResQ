@@ -9,12 +9,12 @@ namespace ResQ.Application.Services;
 /// </summary>
 public static class DireccionGeocodificable
 {
-    public static string Armar(string? calle, string? altura)
+    public static string Armar(string? calle, string? altura, string partido = "San Miguel")
     {
         if (string.IsNullOrWhiteSpace(calle)) return string.Empty;
 
         // "S/N" no es un numero: se busca solo la calle.
         var numero = altura?.Trim() is { Length: > 0 } a && a.Any(char.IsDigit) ? $" {a}" : string.Empty;
-        return $"{calle.Trim()}{numero}, San Miguel, Buenos Aires, Argentina";
+        return $"{calle.Trim()}{numero}, {partido}, Buenos Aires, Argentina";
     }
 }

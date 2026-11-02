@@ -224,6 +224,9 @@ BEGIN
         -- MAPA-01: geocodificadas al guardar el caso. Null si no geocodifico.
         [Latitud] [float] NULL,
         [Longitud] [float] NULL,
+        -- DIR-01: zona elegida en el buscador de direcciones y codigo de partido de Georef.
+        [Localidad] [nvarchar](150) NULL,
+        [IdDepartamentoGeoref] [nvarchar](10) NULL,
         [EntidadId] [int] NOT NULL,
         [IdEstado] [int] NOT NULL,
         [IdUsuarioResponsable] [int] NOT NULL,

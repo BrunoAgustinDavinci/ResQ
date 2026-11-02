@@ -40,10 +40,19 @@
                         <input asp-for="Edad" type="number" class="form-control" id="edad" min="0" max="18" readonly />
                         <span asp-validation-for="Edad" class="text-danger small"></span>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-6 position-relative">
                         <label asp-for="Calle" class="form-label fw-semibold"></label>
-                        <input asp-for="Calle" class="form-control" />
+                        @* DIR-01: combo de calles con su localidad y partido; lo elegido queda en los campos ocultos. *@
+                        <input asp-for="Calle" class="form-control" autocomplete="off"
+                               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="listaCalles" />
+                        <div id="listaCalles" role="listbox" class="list-group position-absolute shadow" hidden
+                             style="z-index: 1056; max-height: 260px; overflow-y: auto; left: calc(var(--bs-gutter-x) * .5); right: calc(var(--bs-gutter-x) * .5);"></div>
+                        <div class="form-text" id="pistaCalle"></div>
                         <span asp-validation-for="Calle" class="text-danger small"></span>
+                        <input asp-for="Latitud" type="hidden" />
+                        <input asp-for="Longitud" type="hidden" />
+                        <input asp-for="Localidad" type="hidden" />
+                        <input asp-for="IdDepartamentoGeoref" type="hidden" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Altura" class="form-label fw-semibold"></label>
@@ -54,6 +63,11 @@
                         <label asp-for="CodigoPostal" class="form-label fw-semibold"></label>
                         <input asp-for="CodigoPostal" class="form-control" />
                         <span asp-validation-for="CodigoPostal" class="text-danger"></span>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Ubicación</label>
+                        <div id="mapaSituacion" class="border" style="height: 260px; border-radius: .5rem; display: none;"></div>
+                        <p id="mapaSituacionAviso" class="text-muted small mb-0 mt-1">Cargá calle y número para ver la ubicación en el mapa.</p>
                     </div>
                 </div>
             </div>
@@ -201,6 +215,7 @@
 </div>
 
 @section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
     <style>
         .form-section {
             background: var(--surface);
@@ -219,7 +234,15 @@
 }
 
 @section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     <script>
+        resqIniciarDireccion({
+            calle: 'Calle', altura: 'Altura', localidad: 'Localidad', depto: 'IdDepartamentoGeoref',
+            lat: 'Latitud', lng: 'Longitud', lista: 'listaCalles', pista: 'pistaCalle',
+            mapa: 'mapaSituacion', pie: 'mapaSituacionAviso',
+            urlCalles: '@Url.Action("Calles", "Geocodificacion")', urlUbicar: '@Url.Action("Ubicar", "Geocodificacion")'
+        });
+
         document.getElementById('fechaNacimiento').addEventListener('change', function() {
             const fechaNac = new Date(this.value);
             const hoy = new Date();

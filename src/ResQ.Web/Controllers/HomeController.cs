@@ -425,6 +425,10 @@ public class HomeController : Controller
             formulario.Calle = string.IsNullOrWhiteSpace(request.Calle) ? null : request.Calle.Trim();
             formulario.Altura = request.Altura.Trim();
             formulario.CodigoPostal = request.CodigoPostal.Trim().ToUpperInvariant();
+            formulario.Latitud = request.Latitud;
+            formulario.Longitud = request.Longitud;
+            formulario.Localidad = request.Localidad;
+            formulario.IdDepartamentoGeoref = request.IdDepartamentoGeoref;
             var estadoAnterior = formulario.IdEstado;
             formulario.IdPrioridad = request.IdPrioridad;   // UpdateAsync lo registra en el historial
 
@@ -616,6 +620,20 @@ public class DetalleSituacionRequest
     [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "El código postal es obligatorio")]
     [System.ComponentModel.DataAnnotations.RegularExpression(ReglasFormulario.CodigoPostal, ErrorMessage = ReglasFormulario.CodigoPostalMensaje)]
     public string CodigoPostal { get; set; } = string.Empty;
+
+    // DIR-01: lo que elige el buscador de direcciones. Todo opcional: una calle
+    // escrita a mano no los trae y se ubica por texto.
+    [System.ComponentModel.DataAnnotations.Range(-90, 90)]
+    public double? Latitud { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(-180, 180)]
+    public double? Longitud { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(150)]
+    public string? Localidad { get; set; }
+
+    [System.ComponentModel.DataAnnotations.RegularExpression(@"^\d{5}$")]
+    public string? IdDepartamentoGeoref { get; set; }
 
     // La columna es NOT NULL: todo caso tiene responsable.
     [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí un responsable")]

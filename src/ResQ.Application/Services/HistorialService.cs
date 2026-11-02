@@ -46,6 +46,7 @@ public class HistorialService : IHistorialService
             ["FechaNacimiento"] = ("Fecha de nacimiento", null),
             ["NombreMenor"] = ("Nombre del menor", null),
             ["CodigoPostal"] = ("CP", null),
+            ["Localidad"] = ("Localidad", null),
             ["Altura"] = ("Número", null),
             ["MesaArticulacion"] = ("Mesa de articulación", null),
             ["NombreSolicitante"] = ("Nombre del solicitante", null),

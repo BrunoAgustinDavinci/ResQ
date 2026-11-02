@@ -41,6 +41,14 @@ public class FormularioCreateViewModel
     [Display(Name = "CP")]
     public string CodigoPostal { get; set; } = string.Empty;
 
+    // DIR-01: lo que elige el buscador de direcciones (todo opcional).
+    // Van como texto con punto decimal: un double? se leeria segun la cultura del
+    // servidor (con coma en es-AR) y "-34.55" se interpretaria como -3455.
+    public string? Latitud { get; set; }
+    public string? Longitud { get; set; }
+    public string? Localidad { get; set; }
+    public string? IdDepartamentoGeoref { get; set; }
+
     [Display(Name = "Institución educativa")]
     public string? InstitucionEducativa { get; set; }
 
