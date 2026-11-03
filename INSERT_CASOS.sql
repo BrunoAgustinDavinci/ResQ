@@ -121,7 +121,7 @@ INSERT INTO Formulario (
     'Belgrano', '567', '1712',
     'Mesa Central', 'Caso derivado por juzgado. Aguarda informe técnico.',
     '2026-02-28 09:00:00',
-    6, 3, 4, 3, -34.550047, -58.729458
+    6, 3, 3, 3, -34.550047, -58.729458
 );
 
 -- Caso 8: Bajo - Terminado
@@ -208,7 +208,7 @@ INSERT INTO Formulario (
     'Independencia', '3792', '1746',
     'Mesa Zonal Norte', 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2025-09-05 15:15:00',
-    4, 4, 4, 3, -34.54448, -58.718334
+    4, 4, 3, 3, -34.54448, -58.718334
 ),
 (
     10, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -224,7 +224,7 @@ INSERT INTO Formulario (
     'Colombia', '1549', '1708',
     'Mesa Zonal Oeste', 'Consulta reiterada sin adulto acompanante estable.',
     '2025-09-27 15:30:00',
-    3, 2, 4, 3, -34.544905, -58.709011
+    3, 2, 3, 3, -34.544905, -58.709011
 ),
 (
     12, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
@@ -232,7 +232,7 @@ INSERT INTO Formulario (
     'Merlo', '1039', '1702',
     NULL, 'Intervencion policial en el domicilio por conflicto familiar.',
     '2025-10-05 09:15:00',
-    4, 3, 5, 4, -34.544017, -58.704126
+    4, 3, 3, 4, -34.544017, -58.704126
 ),
 (
     13, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
@@ -240,7 +240,7 @@ INSERT INTO Formulario (
     'Dorrego', '1158', '1743',
     'Mesa Central', 'Se solicita acompanamiento para tratamiento cronico.',
     '2025-10-14 09:45:00',
-    5, 1, 5, 2, -34.55264, -58.702737
+    5, 1, 3, 2, -34.55264, -58.702737
 ),
 (
     14, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -312,7 +312,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '509', '1746',
     'Mesa Zonal Oeste', 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-01-21 16:30:00',
-    3, 3, 5, 1, -34.524672, -58.729982
+    3, 3, 3, 1, -34.524672, -58.729982
 ),
 (
     23, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -320,7 +320,7 @@ INSERT INTO Formulario (
     'Paraguay', '3196', '1708',
     NULL, 'Docente reporta ausentismo sostenido y falta de utiles.',
     '2026-01-30 10:30:00',
-    1, 1, 4, 3, -34.526005, -58.68957
+    1, 1, 3, 3, -34.526005, -58.68957
 ),
 (
     24, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -344,7 +344,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '1346', '1746',
     NULL, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2026-03-04 15:30:00',
-    4, 1, 4, 1, -34.533108, -58.726862
+    4, 1, 3, 1, -34.533108, -58.726862
 ),
 (
     27, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -360,7 +360,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '1378', '1704',
     'Mesa Central', 'Se constata bajo peso para la edad.',
     '2026-03-19 12:00:00',
-    3, 2, 5, 4, -34.558482, -58.730457
+    3, 2, 3, 4, -34.558482, -58.730457
 ),
 (
     29, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -408,7 +408,7 @@ INSERT INTO Formulario (
     'Catamarca', '2757', '1744',
     NULL, 'Derivacion desde programa de acompanamiento familiar.',
     '2026-05-26 11:45:00',
-    7, 2, 5, 3, -34.541843, -58.707713
+    7, 2, 3, 3, -34.541843, -58.707713
 ),
 (
     35, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -416,7 +416,7 @@ INSERT INTO Formulario (
     'Merlo', '1039', '1746',
     'Mesa Central', 'Derivacion desde programa de acompanamiento familiar.',
     '2026-06-06 08:00:00',
-    7, 3, 4, 3, -34.541052, -58.699473
+    7, 3, 3, 3, -34.541052, -58.699473
 ),
 (
     36, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -432,7 +432,7 @@ INSERT INTO Formulario (
     'Piovano', '2845', '1704',
     NULL, 'Tutora informa cambios de conducta y aislamiento.',
     '2026-06-22 16:15:00',
-    2, 4, 5, 3, -34.53572, -58.73242
+    2, 4, 3, 3, -34.53572, -58.73242
 ),
 (
     38, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
@@ -448,7 +448,7 @@ INSERT INTO Formulario (
     'Piovano', '2654', '1746',
     NULL, 'Se detecta dificultad para sostener la escolaridad.',
     '2026-07-17 17:30:00',
-    1, 4, 5, 2, -34.554606, -58.71773
+    1, 4, 3, 2, -34.554606, -58.71773
 ),
 (
     40, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -464,7 +464,7 @@ INSERT INTO Formulario (
     'Victorica', '1304', '1746',
     NULL, 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-08-07 17:15:00',
-    3, 4, 4, 3, -34.547759, -58.725464
+    3, 4, 3, 3, -34.547759, -58.725464
 ),
 (
     42, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -472,7 +472,7 @@ INSERT INTO Formulario (
     'Dorrego', '1310', '1708',
     'Mesa Zonal Norte', 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2026-08-15 10:00:00',
-    2, 2, 4, 1, -34.537423, -58.735749
+    2, 2, 3, 1, -34.537423, -58.735749
 ),
 (
     43, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -609,37 +609,37 @@ INSERT INTO FormularioCriterio (IdFormulario, IdCriterio) VALUES
 -- Historial de los casos ya tomados
 SET IDENTITY_INSERT Historial ON;
 INSERT INTO Historial (Id, IdFormulario, IdUsuario, FechaCambio, Comentario) VALUES
-(10, 9, 4, '2025-09-07 10:00:00', 'Caso asignado para evaluacion inicial'),
-(11, 9, 4, '2025-10-14 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
-(12, 11, 4, '2025-09-29 10:00:00', 'Caso asignado para evaluacion inicial'),
-(13, 12, 5, '2025-10-07 10:00:00', 'Caso asignado para evaluacion inicial'),
+(10, 9, 3, '2025-09-07 10:00:00', 'Caso asignado para evaluacion inicial'),
+(11, 9, 3, '2025-10-14 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
+(12, 11, 3, '2025-09-29 10:00:00', 'Caso asignado para evaluacion inicial'),
+(13, 12, 3, '2025-10-07 10:00:00', 'Caso asignado para evaluacion inicial'),
 (14, 14, 3, '2025-10-25 10:00:00', 'Caso asignado para evaluacion inicial'),
 (15, 16, 2, '2025-11-20 10:00:00', 'Caso asignado para evaluacion inicial'),
 (16, 18, 1, '2025-12-08 10:00:00', 'Caso asignado para evaluacion inicial'),
 (17, 19, 1, '2025-12-23 10:00:00', 'Caso asignado para evaluacion inicial'),
 (18, 20, 1, '2025-12-27 10:00:00', 'Caso asignado para evaluacion inicial'),
 (19, 20, 1, '2026-02-12 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
-(20, 22, 5, '2026-01-23 10:00:00', 'Caso asignado para evaluacion inicial'),
+(20, 22, 3, '2026-01-23 10:00:00', 'Caso asignado para evaluacion inicial'),
 (21, 27, 3, '2026-03-11 10:00:00', 'Caso asignado para evaluacion inicial'),
 (22, 27, 3, '2026-04-23 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
-(23, 28, 5, '2026-03-21 10:00:00', 'Caso asignado para evaluacion inicial'),
+(23, 28, 3, '2026-03-21 10:00:00', 'Caso asignado para evaluacion inicial'),
 (24, 29, 2, '2026-04-03 10:00:00', 'Caso asignado para evaluacion inicial'),
 (25, 30, 1, '2026-04-11 10:00:00', 'Caso asignado para evaluacion inicial'),
 (26, 31, 1, '2026-04-26 10:00:00', 'Caso asignado para evaluacion inicial'),
 (27, 32, 3, '2026-05-05 10:00:00', 'Caso asignado para evaluacion inicial'),
 (28, 33, 3, '2026-05-19 10:00:00', 'Caso asignado para evaluacion inicial'),
-(29, 34, 5, '2026-05-28 10:00:00', 'Caso asignado para evaluacion inicial'),
-(30, 35, 4, '2026-06-08 10:00:00', 'Caso asignado para evaluacion inicial'),
+(29, 34, 3, '2026-05-28 10:00:00', 'Caso asignado para evaluacion inicial'),
+(30, 35, 3, '2026-06-08 10:00:00', 'Caso asignado para evaluacion inicial'),
 (31, 36, 2, '2026-06-18 10:00:00', 'Caso asignado para evaluacion inicial'),
-(32, 37, 5, '2026-06-24 10:00:00', 'Caso asignado para evaluacion inicial'),
-(33, 37, 5, '2026-08-12 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
+(32, 37, 3, '2026-06-24 10:00:00', 'Caso asignado para evaluacion inicial'),
+(33, 37, 3, '2026-08-12 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
 (34, 38, 3, '2026-07-07 10:00:00', 'Caso asignado para evaluacion inicial'),
 (35, 38, 3, '2026-07-28 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
-(36, 39, 5, '2026-07-19 10:00:00', 'Caso asignado para evaluacion inicial'),
-(37, 39, 5, '2026-08-17 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
-(38, 41, 4, '2026-08-09 10:00:00', 'Caso asignado para evaluacion inicial'),
-(39, 41, 4, '2026-08-29 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
-(40, 42, 4, '2026-08-17 10:00:00', 'Caso asignado para evaluacion inicial');
+(36, 39, 3, '2026-07-19 10:00:00', 'Caso asignado para evaluacion inicial'),
+(37, 39, 3, '2026-08-17 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
+(38, 41, 3, '2026-08-09 10:00:00', 'Caso asignado para evaluacion inicial'),
+(39, 41, 3, '2026-08-29 16:00:00', 'Cierre de caso: familia vinculada a la red de apoyo'),
+(40, 42, 3, '2026-08-17 10:00:00', 'Caso asignado para evaluacion inicial');
 SET IDENTITY_INSERT Historial OFF;
 
 PRINT 'Casos cargados: 43 formularios con criterios e historial';
