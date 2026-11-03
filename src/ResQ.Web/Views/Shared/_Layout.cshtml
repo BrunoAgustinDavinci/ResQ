@@ -710,13 +710,24 @@
                 pista.textContent = elegida ? `Zona: ${elegida.zona || '—'}${rango}` : PISTA_INICIAL;
             }
 
+            // Abre el punto en Google Maps (sin API key: es solo un enlace).
+            const enlace = document.createElement('a');
+            enlace.target = '_blank'; enlace.rel = 'noopener';
+            enlace.className = 'small d-inline-block mt-1';
+            enlace.textContent = 'Abrir en Google Maps';
+            enlace.hidden = true;
+            pie.after(enlace);
+
             function sinPunto(mensaje) {
                 mapaEl.style.display = 'none';
+                enlace.hidden = true;
                 pie.textContent = mensaje;
             }
 
             function mostrarPunto(la, ln, texto, aproximada) {
                 pie.textContent = texto + (aproximada ? ' (ubicación aproximada)' : '');
+                enlace.href = `https://www.google.com/maps/search/?api=1&query=${la},${ln}`;
+                enlace.hidden = false;
                 if (typeof L === 'undefined') return;   // sin el mapa se sigue viendo la direccion escrita
 
                 mapaEl.style.display = '';
