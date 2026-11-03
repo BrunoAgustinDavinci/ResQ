@@ -346,10 +346,6 @@
                 <span class="material-symbols-outlined">apartment</span>
                 <span>Entidades</span>
             </a>
-            <a asp-controller="Formulario" asp-action="Importar" title="Importación" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Formulario" ? "active" : "")">
-                <span class="material-symbols-outlined">description</span>
-                <span>Importación</span>
-            </a>
             @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
             {
                 @* FORM-EXT: bandeja de casos mandados desde la pagina publica. *@

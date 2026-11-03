@@ -13,8 +13,13 @@
                 y el responsable y aceptá el caso, o devolvelo con un motivo.
             </p>
         </div>
-        <a asp-controller="CasoExterno" asp-action="Nuevo" target="_blank" rel="noopener"
-           class="btn btn-sm btn-outline-secondary">Ver el formulario público</a>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalImportar">
+                <i class="bi bi-upload"></i> Importar Excel
+            </button>
+            <a asp-controller="CasoExterno" asp-action="Nuevo" target="_blank" rel="noopener"
+               class="btn btn-sm btn-outline-secondary">Ver el formulario público</a>
+        </div>
     </div>
 
     @if (caso is null)
@@ -22,8 +27,7 @@
         <div class="text-center text-muted py-5" role="status">
             <span class="material-symbols-outlined d-block mb-2" style="font-size:3rem;" aria-hidden="true">inbox</span>
             <h2 class="h5 mb-1">No hay situaciones para revisar</h2>
-            <p class="mb-3">Cuando llegue un caso por el formulario público o se importe un Excel, aparece acá.</p>
-            <a asp-controller="Formulario" asp-action="Importar" class="btn btn-outline-primary btn-sm">Ir a Importación</a>
+            <p class="mb-0">Cuando llegue un caso por el formulario público o se importe un Excel, aparece acá.</p>
         </div>
     }
     else
@@ -203,8 +207,74 @@
     }
 </div>
 
+<div class="modal fade" id="modalImportar" tabindex="-1" aria-labelledby="modalImportarTitulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formImportacion" class="modal-content" onsubmit="return false;">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="modalImportarTitulo">Importar casos desde Google Forms</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">Subí el Excel con las respuestas del Google Form (una fila por caso). Los casos quedan acá, pendientes de revisar.</p>
+                <label class="form-label fw-semibold" for="archivoImportacion">Archivo Excel (.xlsx, hasta 5 MB)</label>
+                <input type="file" id="archivoImportacion" class="form-control" accept=".xlsx" />
+                <div id="resultadoImportacion" class="mt-3" role="status"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" id="btnImportar" class="btn btn-primary" onclick="subirArchivo()">Importar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @section Scripts {
     <script>
+        const escapar = texto => {
+            const nodo = document.createElement('div');
+            nodo.textContent = texto ?? '';
+            return nodo.innerHTML;
+        };
+
+        function mostrarResultado(clase, html) {
+            const caja = document.getElementById('resultadoImportacion');
+            caja.className = `mt-3 alert alert-${clase}`;
+            caja.innerHTML = html;
+        }
+
+        function subirArchivo() {
+            const archivo = document.getElementById('archivoImportacion').files[0];
+            if (!archivo) { mostrarResultado('warning', 'Elegí un archivo Excel.'); return; }
+
+            const boton = document.getElementById('btnImportar');
+            boton.disabled = true;
+            mostrarResultado('info', 'Leyendo el archivo...');
+
+            const formData = new FormData();
+            formData.append('archivo', archivo);
+            formData.append('__RequestVerificationToken',
+                document.querySelector('#formImportacion input[name="__RequestVerificationToken"]').value);
+
+            fetch('@Url.Action("ImportarArchivo", "Formulario")', { method: 'POST', body: formData })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) { mostrarResultado('danger', escapar(data.message)); return; }
+
+                    const omitidos = data.omitidos.length
+                        ? '<p class="mb-1 mt-2">No se cargaron (corregilas en el Excel y volvé a importarlas):</p><ul class="mb-0">'
+                            + data.omitidos.map(o => `<li>${escapar(o)}</li>`).join('') + '</ul>'
+                        : '';
+                    mostrarResultado(data.omitidos.length ? 'warning' : 'success',
+                        `Se cargaron <strong>${data.cargados}</strong> caso(s) para revisar.` + omitidos);
+                    // Al cerrar el modal se recarga la bandeja para ver los casos nuevos.
+                    if (data.cargados > 0)
+                        document.getElementById('modalImportar').addEventListener('hidden.bs.modal', () => location.reload(), { once: true });
+                })
+                .catch(() => mostrarResultado('danger', 'No se pudo procesar el archivo.'))
+                .finally(() => { boton.disabled = false; });
+        }
+
         function mostrarDevolucion() {
             document.getElementById('panelDevolver').hidden = false;
             document.getElementById('btnConfirmarDevolver').hidden = false;

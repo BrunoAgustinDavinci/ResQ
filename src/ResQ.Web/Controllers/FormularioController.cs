@@ -40,13 +40,6 @@ public class FormularioController : Controller
     private int UsuarioActualId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 1;
 
-    /// <summary>
-    /// Importacion: ya no hay alta manual de casos (para eso esta el formulario
-    /// externo). Esta pantalla solo sube el Excel de respuestas del Google Form.
-    /// </summary>
-    [HttpGet]
-    public IActionResult Importar() => View();
-
     private async Task CargarDatosFormulario(FormularioCreateViewModel model)
     {
         var entidades = await _catalogoService.GetEntidadesAsync();
