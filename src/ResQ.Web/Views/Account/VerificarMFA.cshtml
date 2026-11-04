@@ -1,4 +1,7 @@
 @{
+    // Segundos que le quedan al codigo (lo fija AccountController al generarlo).
+    var segundosRestantes = long.TryParse(Context.Session.GetString("MFA_Vence"), out var vence)
+        ? Math.Max(0, (int)(new DateTime(vence) - DateTime.Now).TotalSeconds) : 60;
     Layout = null;
     ViewData["Title"] = "Verificación MFA";
 }
@@ -27,11 +30,11 @@
             <p class="text-muted small">
                 @if (TempData["MfaAviso"] != null)
                 {
-                    <text>Ingresá el código de 6 dígitos para continuar. Expira en 5 minutos.</text>
+                    <text>Ingresá el código de 6 dígitos para continuar. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
                 }
                 else
                 {
-                    <text>Ingresá el código de 6 dígitos que enviamos a tu correo. Expira en 5 minutos.</text>
+                    <text>Ingresá el código de 6 dígitos que enviamos a tu correo. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
                 }
             </p>
         </div>
@@ -85,5 +88,23 @@
             <a asp-action="Login" class="text-muted small">← Volver al inicio de sesión</a>
         </div>
     </div>
+    @{ await Html.RenderPartialAsync("_BarraProgreso"); }
+    <script>
+        (function () {
+            let restantes = @segundosRestantes;
+            const cuenta = document.getElementById('cuentaRegresiva');
+            const verificar = document.querySelector('form[action*="VerificarMFA"] button[type="submit"]');
+            const pintar = () => {
+                if (!cuenta) return;
+                cuenta.textContent = Math.floor(restantes / 60) + ':' + String(restantes % 60).padStart(2, '0');
+                if (restantes <= 0) {
+                    document.getElementById('cuentaTexto').textContent = 'El código venció. Pedí uno nuevo con «Reenviar código».';
+                    if (verificar) verificar.disabled = true;
+                }
+            };
+            pintar();
+            const reloj = setInterval(() => { if (--restantes <= 0) clearInterval(reloj); pintar(); }, 1000);
+        })();
+    </script>
 </body>
 </html>

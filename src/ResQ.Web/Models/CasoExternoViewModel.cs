@@ -16,7 +16,7 @@ public class CasoExternoViewModel
     [Required(ErrorMessage = "Tu email es obligatorio")]
     [EmailAddress(ErrorMessage = "Email inválido")]
     [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
-    [Display(Name = "Tu email (te avisamos acá si aceptamos o no el pedido)")]
+    [Display(Name = "Tu email")]
     public string MailSolicitante { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Tu teléfono es obligatorio")]

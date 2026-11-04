@@ -954,6 +954,7 @@
     {
         <script>resqAviso(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mensajeError)), 'danger');</script>
     }
+    @{ await Html.RenderPartialAsync("_BarraProgreso"); }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

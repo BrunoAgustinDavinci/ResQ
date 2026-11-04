@@ -100,7 +100,7 @@ public class EmailService
             <div style='background:#f1f5f9;border-radius:12px;padding:24px;text-align:center;margin:24px 0;'>
                 <span style='font-size:2.5rem;font-weight:800;letter-spacing:8px;color:#091426;'>{codigo}</span>
             </div>
-            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 10 minutos. Si no fuiste vos, cambiá tu contraseña de inmediato.</p>
+            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 1 minuto. Si no fuiste vos, cambiá tu contraseña de inmediato.</p>
         </div>";
 
         await EnviarAsync(destinatario, "Código de acceso MFA — ResQ", cuerpo);

@@ -17,22 +17,22 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label asp-for="Nombre" class="form-label fw-semibold small"></label>
-                    <input asp-for="Nombre" class="form-control" />
+                    <input asp-for="Nombre" class="form-control" autocomplete="off" />
                     <span asp-validation-for="Nombre" class="text-danger small"></span>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="Apellido" class="form-label fw-semibold small"></label>
-                    <input asp-for="Apellido" class="form-control" />
+                    <input asp-for="Apellido" class="form-control" autocomplete="off" />
                     <span asp-validation-for="Apellido" class="text-danger small"></span>
                 </div>
                 <div class="col-12">
                     <label asp-for="Mail" class="form-label fw-semibold small"></label>
-                    <input asp-for="Mail" type="email" class="form-control" />
+                    <input asp-for="Mail" type="email" class="form-control" autocomplete="off" />
                     <span asp-validation-for="Mail" class="text-danger small"></span>
                 </div>
                 <div class="col-12">
                     <label asp-for="Contraseña" class="form-label fw-semibold small"></label>
-                    <input asp-for="Contraseña" type="password" class="form-control" />
+                    <input asp-for="Contraseña" type="password" class="form-control" autocomplete="new-password" />
                     <span asp-validation-for="Contraseña" class="text-danger small"></span>
                 </div>
                 <div class="col-md-6">

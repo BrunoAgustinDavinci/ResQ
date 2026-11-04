@@ -14,7 +14,7 @@ public class TokenAutenticacionService : ITokenAutenticacionService
     private const string TipoVerificacion = "Verificacion";
     private const string TipoRecuperacion = "Recuperacion";
 
-    private static readonly TimeSpan VigenciaMfa = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan VigenciaMfa = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan VigenciaVerificacion = TimeSpan.FromHours(24);
     private static readonly TimeSpan VigenciaRecuperacion = TimeSpan.FromHours(1);
 

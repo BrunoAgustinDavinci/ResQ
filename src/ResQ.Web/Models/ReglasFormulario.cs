@@ -10,9 +10,9 @@ namespace ResQ.Web.Models;
 /// </summary>
 public static class ReglasFormulario
 {
-    // DNI argentino: 7 u 8 digitos, con o sin puntos (12.345.678 / 12345678).
-    public const string Dni = @"^\d{1,2}\.?\d{3}\.?\d{3}$";
-    public const string DniMensaje = "El DNI debe tener 7 u 8 dígitos (con o sin puntos).";
+    // DNI: 8 digitos, con o sin puntos (12.345.678 / 12345678). Son menores: no hay DNI de 7.
+    public const string Dni = @"^\d{2}\.?\d{3}\.?\d{3}$";
+    public const string DniMensaje = "El DNI debe tener 8 dígitos (con o sin puntos).";
 
     // Codigo postal: el viejo de 4 digitos (1744) o el CPA (B1744ABC).
     public const string CodigoPostal = @"^([A-Za-z]\d{4}[A-Za-z]{3}|\d{4})$";

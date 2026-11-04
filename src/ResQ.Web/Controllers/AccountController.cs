@@ -87,6 +87,7 @@ public class AccountController : Controller
         }
 
         var codigo = await _tokenService.GenerarCodigoMfaAsync(usuario.Id);
+        GuardarVencimientoMfa();
 
         // Guardar datos temporales en sesión para usarlos en VerificarMFA
         HttpContext.Session.SetString("MFA_UserId", usuario.Id.ToString());
@@ -200,6 +201,7 @@ public class AccountController : Controller
         if (usuario == null) return RedirectToAction(nameof(Login));
 
         var codigo = await _tokenService.GenerarCodigoMfaAsync(usuario.Id);
+        GuardarVencimientoMfa();
 
         try
         {
@@ -217,6 +219,10 @@ public class AccountController : Controller
 
         return RedirectToAction(nameof(VerificarMFA));
     }
+
+    // La pantalla del codigo muestra la cuenta regresiva con este vencimiento.
+    private void GuardarVencimientoMfa() =>
+        HttpContext.Session.SetString("MFA_Vence", DateTime.Now.Add(TokenAutenticacionService.VigenciaMfa).Ticks.ToString());
 
     [HttpGet]
     public IActionResult VerificarMFA()

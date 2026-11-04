@@ -136,5 +136,6 @@
             setTimeout(() => { alerta.style.transition = 'opacity .3s'; alerta.style.opacity = '0'; setTimeout(() => alerta.remove(), 300); }, 4000);
         });
     </script>
+    @{ await Html.RenderPartialAsync("_BarraProgreso"); }
 </body>
 </html>
