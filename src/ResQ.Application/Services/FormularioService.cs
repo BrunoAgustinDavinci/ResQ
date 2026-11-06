@@ -125,7 +125,7 @@ public class FormularioService : IFormularioService
         return formularios.Select(MapToDto);
     }
 
-    public async Task<FormularioDto> CreateAsync(FormularioDto formularioDto)
+    public async Task<FormularioDto> CreateAsync(FormularioDto formularioDto, int? creadorId = null)
     {
         var coords = await UbicarAsync(formularioDto);
 
@@ -162,7 +162,9 @@ public class FormularioService : IFormularioService
         _context.Historial.Add(new Historial
         {
             IdFormulario = formulario.Id,
-            IdUsuario = formulario.IdUsuarioResponsable,
+            // Un caso sin responsable queda a nombre de quien lo carga.
+            IdUsuario = creadorId ?? formulario.IdUsuarioResponsable
+                ?? throw new InvalidOperationException("Falta quien carga el caso."),
             FechaCambio = DateTime.Now,
             Comentario = "Alta del caso"
         });
@@ -311,7 +313,7 @@ public class FormularioService : IFormularioService
         await _context.SaveChangesAsync();
     }
 
-    public async Task AsignarResponsableAsync(int id, int usuarioId, int usuarioActualId)
+    public async Task AsignarResponsableAsync(int id, int? usuarioId, int usuarioActualId)
     {
         var formulario = await _context.Formulario.FindAsync(id);
         if (formulario == null) return;
@@ -336,8 +338,8 @@ public class FormularioService : IFormularioService
         {
             IdHistorial = historial.Id,
             CampoModificado = "IdUsuarioResponsable",
-            ValorAnterior = responsableAnterior.ToString(),
-            ValorNuevo = usuarioId.ToString()
+            ValorAnterior = responsableAnterior?.ToString(),
+            ValorNuevo = usuarioId?.ToString()
         });
         await _context.SaveChangesAsync();
     }

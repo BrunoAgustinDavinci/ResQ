@@ -117,6 +117,20 @@ public class FormularioExternoServiceTests
     }
 
     [Fact]
+    public async Task Aceptar_sin_asignacion_deja_el_caso_sin_responsable()
+    {
+        var m = await Armar();
+        await m.Sut.EnviarAsync(Pedido(m));
+        var externo = m.Context.FormularioExterno.Single();
+
+        var resultado = await m.Sut.AceptarAsync(externo.Id, m.Supervisor.Id, m.Urgente.Id, 0);
+
+        Assert.True(resultado.Exito);
+        Assert.Null(m.Context.Formulario.Single().IdUsuarioResponsable);
+        Assert.Equal(m.Supervisor.Id, m.Context.Historial.Single().IdUsuario);   // el alta queda a nombre de quien revisa
+    }
+
+    [Fact]
     public async Task Aceptar_con_una_prioridad_o_un_responsable_inexistentes_no_crea_nada()
     {
         var m = await Armar();

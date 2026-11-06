@@ -1,3 +1,4 @@
+using ResQ.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ResQ.Application.DTOs;
@@ -7,7 +8,7 @@ using System.Globalization;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = RolesSistema.Administrador + "," + RolesSistema.Supervisor)]
 public class ReportesController : Controller
 {
     private readonly IReporteService _reporteService;

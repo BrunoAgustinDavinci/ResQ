@@ -1,5 +1,6 @@
 @model HomeIndexViewModel
 @using System.Security.Claims
+@using ResQ.Domain.Common
 @{
     ViewData["Title"] = "Gestión de Situaciones";
     var usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idActual) ? idActual : 0;
@@ -41,15 +42,19 @@
                     <option value="@grupo.Id" selected="@(grupo.Id == Model.GrupoId)">@grupo.Nombre</option>
                 }
             </select>
-            <label for="filtroResponsable" class="small text-muted mb-0">Asignado a</label>
-            <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
-                <option value="">Todos</option>
-                <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Yo</option>
-                @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
-                {
-                    <option value="@usuario.Id" selected="@(usuario.Id == Model.ResponsableId)">@usuario.NombreCompleto</option>
-                }
-            </select>
+            @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
+            {
+                <label for="filtroResponsable" class="small text-muted mb-0">Asignado a</label>
+                <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
+                    <option value="">Todos</option>
+                    <option value="0" selected="@(Model.ResponsableId == 0)">Sin asignación</option>
+                    <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Yo</option>
+                    @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
+                    {
+                        <option value="@usuario.Id" selected="@(usuario.Id == Model.ResponsableId)">@usuario.NombreCompleto</option>
+                    }
+                </select>
+            }
             @* Los combos filtran al cambiar (onchange) y el texto con Enter: el boton
                Filtrar ya no hace falta. Solo aparece Limpiar filtros cuando hay alguno. *@
             @if (Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
@@ -206,8 +211,23 @@
         let resqBusquedaTimer = null;
         function resqBuscarConDebounce(form) {
             clearTimeout(resqBusquedaTimer);
-            resqBusquedaTimer = setTimeout(() => form.submit(), 400);
+            resqBusquedaTimer = setTimeout(() => {
+                // La pagina se recarga con el resultado: se recuerda el foco para devolverlo.
+                try { sessionStorage.setItem('resqFocoBuscador', '1'); } catch (e) { }
+                form.submit();
+            }, 400);
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                if (sessionStorage.getItem('resqFocoBuscador') !== '1') return;
+                sessionStorage.removeItem('resqFocoBuscador');
+            } catch (e) { return; }
+            const caja = document.querySelector('input[name=searchTerm]');
+            if (!caja) return;
+            caja.focus();
+            caja.setSelectionRange(caja.value.length, caja.value.length);
+        });
 
         function actualizarContadores() {
             document.querySelectorAll('.kanban-column').forEach(col => {
@@ -306,7 +326,7 @@
             // despues de guardar o de una accion que lo refresca.
             codigoActual = document.querySelector('#modalBodyContent [data-caso]')?.dataset.codigo;
             valoresOriginales = valoresDetalle();
-            pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set() };
+            pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set(), estadosTurno: {} };
             // Guardar se habilita ante cualquier cambio: datos, archivos, comentarios o adjuntos a quitar.
             const actualizar = refrescarGuardar;
             document.getElementById('inputAdjunto')?.addEventListener('change', () => {
@@ -379,7 +399,7 @@
                 if (datosCambiaron()) {
                     const datos = Object.fromEntries(camposDetalle().map(c => [c.name, c.value]));
                     datos.Id = id;
-                    ['IdUsuarioResponsable', 'IdEstado', 'IdPrioridad'].forEach(k => datos[k] = parseInt(datos[k]) || 0);
+                    ['IdUsuarioResponsable', 'IdEstado', 'IdPrioridad'].forEach(k => datos[k] = parseInt(datos[k]) || 0);   // responsable 0 = sin asignación
                     datos.FechaNacimiento = datos.FechaNacimiento || null;
                     ['Latitud', 'Longitud'].forEach(k => datos[k] = datos[k] === '' ? null : parseFloat(datos[k]));
 
@@ -426,12 +446,13 @@
         // Cambios pendientes del detalle: todo se aplica con el Guardar general
         // (publicar, editar un comentario, quitar un adjunto, subir archivos).
         // ---------------------------------------------------------------
-        let pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set() };
+        let pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set(), estadosTurno: {} };
         const hayPendientes = () => pendientes.comentarios.length > 0
             || Object.keys(pendientes.ediciones).length > 0
             || pendientes.adjuntosAEliminar.size > 0
             || pendientes.turnos.length > 0
-            || pendientes.turnosAEliminar.size > 0;
+            || pendientes.turnosAEliminar.size > 0
+            || Object.keys(pendientes.estadosTurno).length > 0;
         const refrescarGuardar = () => {
             const boton = document.getElementById('btnGuardarDetalle');
             if (boton) boton.disabled = !hayCambiosSinGuardar();
@@ -537,66 +558,58 @@
             for (const adjuntoId of pendientes.adjuntosAEliminar) await post('/Home/EliminarAdjunto', adjuntoId);
             for (const turnoId of pendientes.turnosAEliminar) await post('/Home/EliminarTurno', turnoId);
             for (const turno of pendientes.turnos) await post('/Home/GuardarTurno', turno);
+            for (const [turnoId, estado] of Object.entries(pendientes.estadosTurno)) {
+                if (pendientes.turnosAEliminar.has(parseInt(turnoId))) continue;
+                const datos = JSON.parse(document.querySelector(`[data-turno="${turnoId}"]`).dataset.json);
+                await post('/Home/GuardarTurno', { ...datos, IdFormulario: formularioId, Estado: estado });
+            }
             for (const [comentarioId, texto] of Object.entries(pendientes.ediciones))
                 await post('/Home/EditarComentario', { comentarioId: parseInt(comentarioId), texto });
             for (const texto of pendientes.comentarios) await post('/Home/PublicarComentario', { formularioId, texto });
         }
 
         // ---------------------------------------------------------------
-        // Turnos del caso (CAL-01): se agregan, editan y borran como cambios
-        // pendientes y se aplican con el Guardar general, igual que los comentarios.
+        // Turnos del caso (CAL-01): se agregan y borran como cambios pendientes y, de los
+        // ya cargados, solo se cambia el estado; todo se aplica con el Guardar general.
         // ---------------------------------------------------------------
         function leerFormTurno(formularioId) {
             const fecha = document.getElementById('turnoFecha');
             if (!fecha.value) { resqAviso('Poné la fecha y hora del turno.', 'warning'); fecha.focus(); return null; }
             return {
-                Id: parseInt(document.getElementById('turnoId').value) || 0,
+                Id: 0,
                 IdFormulario: formularioId,
                 FechaHora: fecha.value,
                 Tipo: document.getElementById('turnoTipo').value,
                 Lugar: document.getElementById('turnoLugar').value.trim(),
                 Nota: document.getElementById('turnoNota').value.trim(),
-                Estado: document.getElementById('turnoEstado').value
+                Estado: 'Pendiente'
             };
         }
 
         function limpiarFormTurno() {
-            document.getElementById('turnoId').value = 0;
             document.getElementById('turnoFecha').value = '';
             document.getElementById('turnoLugar').value = '';
             document.getElementById('turnoNota').value = '';
             document.getElementById('turnoTipo').selectedIndex = 0;
-            document.getElementById('turnoEstado').selectedIndex = 0;
-            document.getElementById('tituloFormTurno').textContent = 'Nuevo turno';
-            document.getElementById('btnCancelarTurno').hidden = true;
         }
-
-        const cancelarEdicionTurno = () => { limpiarFormTurno(); refrescarGuardar(); };
 
         function agregarTurno(formularioId) {
             const turno = leerFormTurno(formularioId);
             if (!turno) return;
-            // Editar dos veces el mismo turno deja una sola version pendiente.
-            pendientes.turnos = pendientes.turnos.filter(t => t.Id === 0 || t.Id !== turno.Id);
             pendientes.turnos.push(turno);
-            if (turno.Id !== 0) document.querySelector(`[data-turno="${turno.Id}"]`)?.classList.add('opacity-50');
             limpiarFormTurno();
             pintarTurnosPendientes();
             refrescarGuardar();
         }
 
-        function editarTurno(boton) {
-            const fila = boton.closest('[data-turno]');
-            const datos = JSON.parse(fila.dataset.json);
-            document.getElementById('turnoId').value = datos.Id;
-            document.getElementById('turnoFecha').value = datos.FechaHora;
-            document.getElementById('turnoTipo').value = datos.Tipo;
-            document.getElementById('turnoLugar').value = datos.Lugar ?? '';
-            document.getElementById('turnoNota').value = datos.Nota ?? '';
-            document.getElementById('turnoEstado').value = datos.Estado;
-            document.getElementById('tituloFormTurno').textContent = 'Editar turno';
-            document.getElementById('btnCancelarTurno').hidden = false;
-            document.getElementById('turnoFecha').focus();
+        // El estado de un turno ya cargado se edita en la fila; queda pendiente hasta Guardar.
+        function cambiarEstadoTurno(select) {
+            const fila = select.closest('[data-turno]');
+            const id = fila.dataset.turno;
+            if (select.value === select.dataset.original) delete pendientes.estadosTurno[id];
+            else pendientes.estadosTurno[id] = select.value;
+            fila.classList.toggle('table-warning', !!pendientes.estadosTurno[id]);
+            refrescarGuardar();
         }
 
         function marcarTurnoParaEliminar(turnoId, boton) {
@@ -623,14 +636,13 @@
                     (turno.Lugar ? ` · ${turno.Lugar}` : '') + ` · ${turno.Estado}`;
                 const etiqueta = document.createElement('span');
                 etiqueta.className = 'badge bg-warning-subtle text-warning-emphasis';
-                etiqueta.textContent = turno.Id === 0 ? 'Nuevo, sin guardar' : 'Editado, sin guardar';
+                etiqueta.textContent = 'Nuevo, sin guardar';
                 const quitar = document.createElement('button');
                 quitar.type = 'button';
                 quitar.className = 'btn-close';
                 quitar.title = 'Descartar';
                 quitar.setAttribute('aria-label', 'Descartar turno');
                 quitar.onclick = () => {
-                    if (turno.Id !== 0) document.querySelector(`[data-turno="${turno.Id}"]`)?.classList.remove('opacity-50');
                     pendientes.turnos.splice(i, 1);
                     pintarTurnosPendientes();
                     refrescarGuardar();

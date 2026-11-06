@@ -22,7 +22,7 @@ public interface IFormularioExternoService
 
     /// <summary>
     /// Crea el caso real con la prioridad y el responsable elegidos por quien
-    /// revisa. Exito deja el id del caso creado en IdFormulario.
+    /// revisa (responsableId 0 = sin asignación). Exito deja el id del caso creado en IdFormulario.
     /// </summary>
     Task<ResultadoOperacionDto> AceptarAsync(int id, int usuarioId, int prioridadId, int responsableId);
 

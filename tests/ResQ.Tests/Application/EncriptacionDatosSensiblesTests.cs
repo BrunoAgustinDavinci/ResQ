@@ -104,7 +104,7 @@ public class EncriptacionDatosSensiblesTests : IDisposable
         {
             IdFormulario = caso.Id, Tipo = "Psicológico", FechaHora = DateTime.Now.AddDays(1),
             Estado = "Pendiente", Nota = "Hablar del episodio en la escuela"
-        }, usuarioId: caso.IdUsuarioResponsable);
+        }, usuarioId: caso.IdUsuarioResponsable!.Value);
 
         Assert.StartsWith("ENC:", context.Turno.Single().Nota);
         Assert.Equal("Hablar del episodio en la escuela", (await turnos.GetPorFormularioAsync(caso.Id)).Single().Nota);
@@ -140,10 +140,10 @@ public class EncriptacionDatosSensiblesTests : IDisposable
         fila.NombreMenor = "Mateo Fernández";
         fila.DNI = "46234567";
         fila.Comentarios = "Familia en situación de calle.";
-        context.Comentario.Add(new Comentario { IdFormulario = fila.Id, IdUsuario = caso.IdUsuarioResponsable, Texto = "Visita hecha", FechaCreacion = DateTime.Now });
-        context.Turno.Add(new Turno { IdFormulario = fila.Id, IdUsuario = caso.IdUsuarioResponsable, Tipo = "Médico", FechaHora = DateTime.Now, Nota = "Control", Estado = "Pendiente" });
+        context.Comentario.Add(new Comentario { IdFormulario = fila.Id, IdUsuario = caso.IdUsuarioResponsable!.Value, Texto = "Visita hecha", FechaCreacion = DateTime.Now });
+        context.Turno.Add(new Turno { IdFormulario = fila.Id, IdUsuario = caso.IdUsuarioResponsable!.Value, Tipo = "Médico", FechaHora = DateTime.Now, Nota = "Control", Estado = "Pendiente" });
         await context.SaveChangesAsync();
-        var historial = new Historial { IdFormulario = fila.Id, IdUsuario = caso.IdUsuarioResponsable, FechaCambio = DateTime.Now, Comentario = "Edición" };
+        var historial = new Historial { IdFormulario = fila.Id, IdUsuario = caso.IdUsuarioResponsable!.Value, FechaCambio = DateTime.Now, Comentario = "Edición" };
         context.Historial.Add(historial);
         await context.SaveChangesAsync();
         context.HistorialDetalle.Add(new HistorialDetalle { IdHistorial = historial.Id, CampoModificado = "Comentarios", ValorAnterior = "texto viejo", ValorNuevo = "texto nuevo" });

@@ -60,7 +60,7 @@ public class HomeController : Controller
     private bool VeTodosLosCasos =>
         User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor);
 
-    private bool PuedeOperarSobre(int idUsuarioResponsable) =>
+    private bool PuedeOperarSobre(int? idUsuarioResponsable) =>
         VeTodosLosCasos || idUsuarioResponsable == UsuarioActualId;
 
     /// <summary>
@@ -80,8 +80,8 @@ public class HomeController : Controller
     /// Avisa al responsable del caso. NotificarAsync ya descarta el aviso cuando
     /// el responsable es quien hizo la accion.
     /// </summary>
-    private Task AvisarAlResponsableAsync(int responsableId, int formularioId, string tipo, string texto) =>
-        _notificacionService.NotificarAsync(responsableId, UsuarioActualId, tipo, texto, $"/?searchTerm={formularioId}");
+    private Task AvisarAlResponsableAsync(int? responsableId, int formularioId, string tipo, string texto) =>
+        responsableId is null ? Task.CompletedTask : _notificacionService.NotificarAsync(responsableId.Value, UsuarioActualId, tipo, texto, $"/?searchTerm={formularioId}");
 
     private static string Caso(int id) => $"#SIT-{id:D3}";
 
@@ -130,8 +130,9 @@ public class HomeController : Controller
             if (prioridadId.HasValue)
                 formularios = formularios.Where(f => f.IdPrioridad == prioridadId.Value);
 
+            // 0 = casos sin asignar.
             if (responsableId.HasValue)
-                formularios = formularios.Where(f => f.IdUsuarioResponsable == responsableId.Value);
+                formularios = formularios.Where(f => f.IdUsuarioResponsable == (responsableId.Value > 0 ? responsableId.Value : null));
 
             if (grupoId.HasValue)
                 formularios = formularios.Where(f => f.GruposConProblemas.Contains(grupoId.Value));
@@ -441,15 +442,17 @@ public class HomeController : Controller
 
                 var estados = await _catalogoService.GetEstadosAsync();
                 var nuevo = estados.FirstOrDefault(e => e.Id == request.IdEstado)?.Nombre ?? "otro estado";
-                await AvisarAlResponsableAsync(request.IdUsuarioResponsable, request.Id,
+                await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, request.Id,
                     NotificacionService.TipoEstado,
                     $"{UsuarioActualNombre} pasó el caso {Caso(request.Id)} a {nuevo}");
             }
 
-            if (request.IdUsuarioResponsable != formulario.IdUsuarioResponsable)
+            // Solo administrador y supervisor reasignan; 0 = sin asignación.
+            int? nuevoResponsable = request.IdUsuarioResponsable > 0 ? request.IdUsuarioResponsable : null;
+            if (VeTodosLosCasos && nuevoResponsable != formulario.IdUsuarioResponsable)
             {
-                await _formularioService.AsignarResponsableAsync(request.Id, request.IdUsuarioResponsable, UsuarioActualId);
-                await AvisarAlResponsableAsync(request.IdUsuarioResponsable, request.Id,
+                await _formularioService.AsignarResponsableAsync(request.Id, nuevoResponsable, UsuarioActualId);
+                await AvisarAlResponsableAsync(nuevoResponsable, request.Id,
                     NotificacionService.TipoAsignacion,
                     $"{UsuarioActualNombre} te asignó el caso {Caso(request.Id)}");
             }
@@ -635,8 +638,8 @@ public class DetalleSituacionRequest
     [System.ComponentModel.DataAnnotations.RegularExpression(@"^\d{5}$")]
     public string? IdDepartamentoGeoref { get; set; }
 
-    // La columna es NOT NULL: todo caso tiene responsable.
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí un responsable")]
+    // 0 = sin asignación.
+    [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
     public int IdUsuarioResponsable { get; set; }
 
     [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí un estado")]

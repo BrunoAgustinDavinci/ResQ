@@ -172,7 +172,9 @@ public class FormularioExternoService : IFormularioExternoService
 
         if (!await _context.Prioridad.AnyAsync(p => p.Id == prioridadId))
             return ResultadoOperacionDto.Error("Elegí una prioridad.");
-        if (!await _context.Usuario.AnyAsync(u => u.Id == responsableId))
+        // 0 = "Sin asignación": el caso queda sin responsable.
+        int? asignado = responsableId > 0 ? responsableId : null;
+        if (asignado is not null && !await _context.Usuario.AnyAsync(u => u.Id == asignado))
             return ResultadoOperacionDto.Error("Elegí un responsable.");
 
         var estadoInicial = await _context.Estado.FirstOrDefaultAsync(e => e.EsInicial);
@@ -195,9 +197,9 @@ public class FormularioExternoService : IFormularioExternoService
             EntidadId = fila.EntidadId,
             IdEstado = estadoInicial.Id,
             IdPrioridad = prioridadId,
-            IdUsuarioResponsable = responsableId,
+            IdUsuarioResponsable = asignado,
             FechaCarga = fila.FechaEnvio
-        });
+        }, usuarioId);
 
         if (fila.Criterios.Count > 0)
             await _formularios.ReemplazarCriteriosAsync(creado.Id, fila.Criterios.Select(c => c.IdCriterio));

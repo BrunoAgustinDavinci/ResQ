@@ -278,6 +278,38 @@ public class ComboDeDireccionTests
         Assert.Equal("06427", leido.IdDepartamentoGeoref);
     }
 
+    // --------------------------------------------------------------- responsable
+    private static DetalleSituacionRequest DetalleCon(FiltroYBuscadorTests.Mundo m, int responsableId) => new()
+    {
+        Id = m.CasoDeAna.Id, NombreMenor = "Sofía Gómez", DNI = "45123678", FechaNacimiento = DateTime.Today.AddYears(-6),
+        Calle = "Mármol", Altura = "4072", CodigoPostal = "1754",
+        IdUsuarioResponsable = responsableId, IdEstado = m.CasoDeAna.IdEstado, IdPrioridad = m.CasoDeAna.IdPrioridad
+    };
+
+    [Fact]
+    public async Task El_administrador_puede_dejar_el_caso_sin_asignar()
+    {
+        var m = await FiltroYBuscadorTests.Sembrar();
+        var controller = FiltroYBuscadorTests.CrearController(m.Context, m.Beto, RolesSistema.Administrador);
+
+        var resultado = await controller.GuardarDetalle(DetalleCon(m, 0));
+
+        Assert.True(Propiedad<bool>(Assert.IsType<JsonResult>(resultado).Value!, "success"));
+        Assert.Null(m.Context.Formulario.Single(f => f.Id == m.CasoDeAna.Id).IdUsuarioResponsable);
+    }
+
+    [Fact]
+    public async Task Un_operador_no_puede_reasignar_el_caso()
+    {
+        var m = await FiltroYBuscadorTests.Sembrar();
+        var controller = FiltroYBuscadorTests.CrearController(m.Context, m.Ana, RolesSistema.Operador);
+
+        await controller.GuardarDetalle(DetalleCon(m, m.Beto.Id));
+        await controller.GuardarDetalle(DetalleCon(m, 0));
+
+        Assert.Equal(m.Ana.Id, m.Context.Formulario.Single(f => f.Id == m.CasoDeAna.Id).IdUsuarioResponsable);
+    }
+
     [Theory]
     [InlineData(120, 0, "06427", false)]
     [InlineData(0, 200, "06427", false)]

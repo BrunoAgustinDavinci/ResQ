@@ -16,18 +16,21 @@
         const mostrar = () => barra.classList.add('activa');
         const ocultar = () => { clearTimeout(temporizador); barra.classList.remove('activa'); };
 
-        // Navegacion: la pagina nueva reemplaza a esta y la barra desaparece con ella. Una descarga
-        // (adjuntos, reportes) no cambia de pagina: por eso se apaga sola a los 10 s.
+        // Formulario enviado: la barra queda hasta que llega la pagina siguiente (el login puede tardar
+        // por el envio del mail).
+        const enviando = () => mostrar();
+        // Enlace: una descarga (adjuntos, reportes) no cambia de pagina, asi que la barra se apaga sola a los 10 s.
         const navegando = () => { mostrar(); temporizador = setTimeout(ocultar, 10000); };
         window.addEventListener('pageshow', () => { pendientes = 0; ocultar(); });   // volver atras desde el cache
 
-        document.addEventListener('submit', e => { if (!e.defaultPrevented) navegando(); });
+        document.addEventListener('submit', e => { if (!e.defaultPrevented) enviando(); });
         document.addEventListener('click', e => {
             const a = e.target.closest && e.target.closest('a[href]');
             if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             if (a.target === '_blank' || a.hasAttribute('download') || a.origin !== location.origin) return;
             if (a.getAttribute('href').startsWith('#') || a.hasAttribute('data-bs-toggle')) return;
-            if (a.pathname === location.pathname && a.search === location.search) return;
+            // Ya estoy en esa pagina: no se recarga.
+            if (a.pathname === location.pathname && a.search === location.search) { e.preventDefault(); return; }
             navegando();
         });
 

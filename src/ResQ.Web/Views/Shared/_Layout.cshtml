@@ -134,6 +134,9 @@
                 background-color: rgba(255, 255, 255, 0.15);
             }
 
+        /* Leaflet usa z-index de hasta 1000 en sus paneles: aislado, no pasa por arriba del menu de perfil. */
+        #mapaSituaciones, #mapaSituacion { isolation: isolate; }
+
         .main-content {
             margin-left: 260px;
             min-height: 100vh;
@@ -146,7 +149,7 @@
             padding: 0.75rem 2rem;
             position: sticky;
             top: 0;
-            z-index: 999;
+            z-index: 1040;   /* sobre los controles de Leaflet (hasta 1000) y por debajo de los modales (1055) */
         }
 
         /* FIX-01: asp-validation-summary siempre emite el div; cuando no hay
@@ -338,10 +341,13 @@
                 <span class="material-symbols-outlined">view_kanban</span>
                 <span>Situaciones</span>
             </a>
-            <a asp-controller="Reportes" asp-action="Index" title="Reportes" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Reportes" ? "active" : "")">
-                <span class="material-symbols-outlined">assessment</span>
-                <span>Reportes</span>
-            </a>
+            @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
+            {
+                <a asp-controller="Reportes" asp-action="Index" title="Reportes" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Reportes" ? "active" : "")">
+                    <span class="material-symbols-outlined">assessment</span>
+                    <span>Reportes</span>
+                </a>
+            }
             <a asp-controller="Entidades" asp-action="Index" title="Entidades" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Entidades" ? "active" : "")">
                 <span class="material-symbols-outlined">apartment</span>
                 <span>Entidades</span>

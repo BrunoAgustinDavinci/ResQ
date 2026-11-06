@@ -183,7 +183,8 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold" for="responsableId">Responsable</label>
-                    <select id="responsableId" name="responsableId" class="form-select" required>
+                    <select id="responsableId" name="responsableId" class="form-select">
+                        <option value="0" selected="@(Model.ResponsableId == 0)">Sin asignación</option>
                         @foreach (var responsable in Model.Responsables)
                         {
                             <option value="@responsable.Id" selected="@(responsable.Id == Model.ResponsableId)">@responsable.Nombre</option>

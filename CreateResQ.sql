@@ -231,7 +231,7 @@ BEGIN
         [IdDepartamentoGeoref] [nvarchar](max) NULL,
         [EntidadId] [int] NOT NULL,
         [IdEstado] [int] NOT NULL,
-        [IdUsuarioResponsable] [int] NOT NULL,
+        [IdUsuarioResponsable] [int] NULL,  -- NULL = caso sin asignar
         [IdPrioridad] [int] NOT NULL,
         -- FAM-01: caso familiar (hermanos, mismo hogar). Null si no tiene.
         [IdGrupoFamiliar] [int] NULL,

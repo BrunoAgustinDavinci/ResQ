@@ -27,7 +27,7 @@ public class FormularioDto
     public string? NombreEntidad { get; set; }
     public int IdEstado { get; set; }
     public string? NombreEstado { get; set; }
-    public int IdUsuarioResponsable { get; set; }
+    public int? IdUsuarioResponsable { get; set; }
     public string? NombreResponsable { get; set; }
     public int IdPrioridad { get; set; }
     public string? NombrePrioridad { get; set; }

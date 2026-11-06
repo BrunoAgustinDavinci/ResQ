@@ -47,7 +47,8 @@ public class Formulario : BaseEntity
     // Foreign Keys
     public int EntidadId { get; set; }
     public int IdEstado { get; set; }
-    public int IdUsuarioResponsable { get; set; }
+    /// <summary>Null = caso sin asignar.</summary>
+    public int? IdUsuarioResponsable { get; set; }
     public int IdPrioridad { get; set; }
 
     /// <summary>FAM-01: caso familiar (hermanos, mismo hogar). Null si no tiene.</summary>

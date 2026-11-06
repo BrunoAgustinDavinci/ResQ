@@ -83,7 +83,7 @@ public class CasosExternosController : Controller
     /// <summary>"Devolver": el motivo le llega por mail a quien envio el pedido.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rechazar(int id, string? motivo, int prioridadId = 0, int responsableId = 0, int n = 1)
+    public async Task<IActionResult> Rechazar(int id, string? motivo, int prioridadId = 0, int responsableId = -1, int n = 1)
     {
         var resultado = await _service.RechazarAsync(id, UsuarioActualId, motivo ?? string.Empty);
 
@@ -100,6 +100,6 @@ public class CasosExternosController : Controller
         {
             n,
             prioridadId = prioridadId > 0 ? prioridadId : (int?)null,
-            responsableId = responsableId > 0 ? responsableId : (int?)null
+            responsableId = responsableId >= 0 ? responsableId : (int?)null
         });
 }
