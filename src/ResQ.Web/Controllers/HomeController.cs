@@ -289,7 +289,15 @@ public class HomeController : Controller
             ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
             ViewBag.ExtensionesAdjunto = string.Join(",", _adjuntoService.ExtensionesPermitidas);
             ViewBag.AdjuntosDesbloqueados = AdjuntosDesbloqueados;
-            ViewBag.Hermanos = await _grupoFamiliarService.GetHermanosAsync(formularioId);
+            var hermanos = await _grupoFamiliarService.GetHermanosAsync(formularioId);
+            ViewBag.Hermanos = hermanos;
+            // Para el buscador de "Grupo familiar": los casos del usuario (todos, si es admin o supervisor).
+            if (hermanos.Count == 0)
+                ViewBag.CasosVinculables = (await _formularioService.GetAllAsync())
+                    .Where(f => f.Id != formularioId && PuedeOperarSobre(f.IdUsuarioResponsable))
+                    .OrderBy(f => f.Id)
+                    .Select(f => (f.Id, Nombre: f.NombreMenor ?? "Sin nombre"))
+                    .ToList();
 
             return PartialView("_SituacionDetalle", formulario);
         }

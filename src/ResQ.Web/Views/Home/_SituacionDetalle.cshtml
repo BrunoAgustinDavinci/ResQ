@@ -10,6 +10,7 @@
     var prioridades = ViewBag.Prioridades as List<ResQ.Application.Interfaces.PrioridadDto> ?? new();
     var extensiones = ViewBag.ExtensionesAdjunto as string ?? "";
     var adjuntosDesbloqueados = ViewBag.AdjuntosDesbloqueados as bool? ?? false;
+    var casosVinculables = ViewBag.CasosVinculables as List<(int Id, string Nombre)> ?? new();
     var hermanos = ViewBag.Hermanos as List<ResQ.Application.DTOs.CasoRelacionadoDto> ?? new();
     var turnos = ViewBag.Turnos as List<ResQ.Application.DTOs.TurnoDto> ?? new();
     var tiposTurno = ResQ.Application.Services.TurnoService.Tipos;
@@ -284,9 +285,16 @@
                     {
                         <p class="text-muted small">Sin casos familiares vinculados.</p>
                         <div class="input-group input-group-sm">
-                            <span class="input-group-text">#SIT-</span>
-                            <input type="number" min="1" class="form-control" id="otroCasoFamiliar"
-                                   placeholder="Número de caso" aria-label="Número del otro caso" />
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            @* Buscador: se escribe el número o el nombre, o se elige de la lista. *@
+                            <input type="text" class="form-control" id="otroCasoFamiliar" list="casosVinculables" autocomplete="off"
+                                   placeholder="Buscar por número o nombre" aria-label="Otro caso del grupo familiar" />
+                            <datalist id="casosVinculables">
+                                @foreach (var c in casosVinculables)
+                                {
+                                    <option value="#SIT-@c.Id.ToString("D3") — @c.Nombre"></option>
+                                }
+                            </datalist>
                             <button type="button" class="btn btn-outline-primary" onclick="vincularFamiliar(@Model.Id)">
                                 Vincular
                             </button>

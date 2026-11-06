@@ -1,29 +1,60 @@
-@* Barra de progreso fina arriba de la pantalla: se muestra al enviar un formulario, al
-   seguir un enlace y mientras una llamada al servidor (fetch) tarda mas de 0,3 s.
+@* Barra de progreso fina arriba de la pantalla. Arranca al enviar un formulario, seguir un enlace o
+   cuando una llamada al servidor (fetch) tarda mas de 0,3 s, y avanza sola. Al cambiar de pagina
+   recuerda por donde iba y la pagina nueva la completa: asi se ve aunque el servidor responda rapido.
    Va en todos los layouts y en las pantallas que no usan layout. *@
 <style>
-    #barraProgreso { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 3000; overflow: hidden; display: none; background: rgba(76, 141, 255, .2); }
+    #barraProgreso { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 3000; overflow: hidden; display: none; background: rgba(76, 141, 255, .2); }
     #barraProgreso.activa { display: block; }
-    #barraProgreso::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; background: #4c8dff; animation: barraProgresoDesliza 1.1s ease-in-out infinite; }
-    @@keyframes barraProgresoDesliza { from { left: -40%; } to { left: 100%; } }
-    @@media (prefers-reduced-motion: reduce) { #barraProgreso::after { animation: none; width: 100%; } }
+    #barraProgreso > div { height: 100%; width: 0; background: #4c8dff; box-shadow: 0 0 8px rgba(76, 141, 255, .8); }
+    @@media (prefers-reduced-motion: reduce) { #barraProgreso > div { transition: none !important; } }
 </style>
-<div id="barraProgreso" role="progressbar" aria-label="Cargando" aria-busy="true"></div>
+<div id="barraProgreso" role="progressbar" aria-label="Cargando" aria-busy="true"><div></div></div>
 <script>
     (function () {
         const barra = document.getElementById('barraProgreso');
-        let pendientes = 0, temporizador = null;
-        const mostrar = () => barra.classList.add('activa');
-        const ocultar = () => { clearTimeout(temporizador); barra.classList.remove('activa'); };
+        const relleno = barra.firstElementChild;
+        const CLAVE = 'resqBarra';
+        let pendientes = 0, esperaFetch = null, vencimiento = null;
 
-        // Formulario enviado: la barra queda hasta que llega la pagina siguiente (el login puede tardar
-        // por el envio del mail).
-        const enviando = () => mostrar();
-        // Enlace: una descarga (adjuntos, reportes) no cambia de pagina, asi que la barra se apaga sola a los 10 s.
-        const navegando = () => { mostrar(); temporizador = setTimeout(ocultar, 10000); };
-        window.addEventListener('pageshow', () => { pendientes = 0; ocultar(); });   // volver atras desde el cache
+        const fraccion = () => relleno.getBoundingClientRect().width / barra.getBoundingClientRect().width || 0;
+        const fijar = (ancho, transicion) => { relleno.style.transition = transicion; relleno.style.width = ancho; };
 
-        document.addEventListener('submit', e => { if (!e.defaultPrevented) enviando(); });
+        // Arranca desde `desde` (0 a 1) y avanza hacia el 90 % sin llegar nunca solo.
+        function empezar(desde) {
+            clearTimeout(vencimiento);
+            barra.classList.add('activa');
+            fijar((desde * 100) + '%', 'none');
+            void relleno.offsetWidth;   // aplica el ancho inicial antes de animar
+            fijar('90%', 'width 4s cubic-bezier(.1, .6, .3, 1)');
+        }
+
+        function terminar() {
+            clearTimeout(vencimiento);
+            fijar('100%', 'width .25s ease-out');
+            setTimeout(() => { barra.classList.remove('activa'); fijar('0', 'none'); }, 450);
+        }
+
+        // Pagina nueva: si la anterior dejo la barra a medias, se retoma y se completa cuando aparece la vista.
+        try {
+            const previo = sessionStorage.getItem(CLAVE);
+            if (previo !== null) {
+                sessionStorage.removeItem(CLAVE);
+                empezar(Math.min(parseFloat(previo) || 0, .9));
+                requestAnimationFrame(() => setTimeout(terminar, 350));
+            }
+        } catch (e) { }
+
+        // Al irse de la pagina se guarda por donde iba.
+        let navegando = false;
+        window.addEventListener('pagehide', () => {
+            if (!navegando) return;
+            try { sessionStorage.setItem(CLAVE, String(fraccion())); } catch (e) { }
+        });
+        window.addEventListener('pageshow', e => { if (e.persisted) { navegando = false; pendientes = 0; terminar(); } });   // volver atras desde el cache
+
+        const irAOtraPagina = () => { navegando = true; empezar(0); };
+
+        document.addEventListener('submit', e => { if (!e.defaultPrevented) irAOtraPagina(); });
         document.addEventListener('click', e => {
             const a = e.target.closest && e.target.closest('a[href]');
             if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -31,7 +62,9 @@
             if (a.getAttribute('href').startsWith('#') || a.hasAttribute('data-bs-toggle')) return;
             // Ya estoy en esa pagina: no se recarga.
             if (a.pathname === location.pathname && a.search === location.search) { e.preventDefault(); return; }
-            navegando();
+            irAOtraPagina();
+            // Una descarga (adjuntos, reportes) no cambia de pagina: la barra se completa sola a los 10 s.
+            vencimiento = setTimeout(() => { navegando = false; terminar(); }, 10000);
         });
 
         // Llamadas al servidor: la barra aparece solo si tardan, para no parpadear en las rapidas.
@@ -40,9 +73,13 @@
             const url = typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '';
             if (url.includes('/Notificacion/Resumen')) return fetchOriginal.call(this, entrada, ...resto);   // consulta de fondo
 
-            if (pendientes++ === 0) temporizador = setTimeout(mostrar, 300);
-            const terminar = () => { if (--pendientes === 0) ocultar(); };
-            return fetchOriginal.call(this, entrada, ...resto).finally(terminar);
+            if (pendientes++ === 0) esperaFetch = setTimeout(() => empezar(0), 300);
+            const fin = () => {
+                if (--pendientes > 0) return;
+                if (barra.classList.contains('activa') && !navegando) terminar();
+                clearTimeout(esperaFetch);
+            };
+            return fetchOriginal.call(this, entrada, ...resto).finally(fin);
         };
     })();
 </script>

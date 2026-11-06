@@ -525,7 +525,16 @@
                 fila.className = 'dropdown-item d-block py-2 ' + (item.leida ? 'text-muted' : 'fw-semibold');
                 fila.href = item.link || '#';
                 fila.style.whiteSpace = 'normal';
-                fila.onclick = () => resqMarcarLeida(item.id);
+                fila.onclick = () => {
+                    // Se marca ya, sin esperar a que cargue la pagina siguiente.
+                    if (!fila.classList.contains('text-muted')) {
+                        fila.classList.replace('fw-semibold', 'text-muted');
+                        const contador = document.getElementById('contadorNotificaciones');
+                        contador.textContent = Math.max(0, (parseInt(contador.textContent) || 0) - 1);
+                        contador.hidden = contador.textContent === '0';
+                    }
+                    resqMarcarLeida(item.id);
+                };
                 const texto = document.createElement('div');
                 texto.className = 'small';
                 texto.textContent = item.texto;
@@ -547,7 +556,8 @@
 
         function resqMarcarLeida(id) {
             fetch('/Notificacion/MarcarLeida', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(id)
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(id),
+                keepalive: true   // sigue aunque el clic cambie de pagina
             }).catch(() => { });
         }
 

@@ -718,9 +718,10 @@
         // sentido dejarlo "sin guardar" en pantalla.
         function vincularFamiliar(formularioId) {
             const input = document.getElementById('otroCasoFamiliar');
-            const otroFormularioId = parseInt(input.value);
+            // Acepta lo elegido de la lista ("#SIT-005 — Nombre") o un numero escrito a mano.
+            const otroFormularioId = parseInt((input.value.match(/\d+/) || [])[0]);
             const msg = document.getElementById('familiarMsg');
-            if (!otroFormularioId) { msg.textContent = 'Ingresá el número de un caso.'; return; }
+            if (!otroFormularioId) { msg.textContent = 'Elegí un caso de la lista o escribí su número.'; return; }
 
             resqFetchJson('/Home/VincularFamiliar', {
                 method: 'POST',
