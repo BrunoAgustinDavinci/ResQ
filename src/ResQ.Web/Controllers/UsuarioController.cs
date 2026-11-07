@@ -89,32 +89,14 @@ public class UsuarioController : Controller
         return VolverAlAbm();
     }
 
-    [HttpGet]
-    public async Task<IActionResult> Edit(int id)
-    {
-        var usuario = await _usuarioService.GetByIdAsync(id);
-        if (usuario == null) return NotFound();
-
-        var vm = new UsuarioEditViewModel
-        {
-            Id = usuario.Id,
-            Nombre = usuario.Nombre,
-            Apellido = usuario.Apellido,
-            Mail = usuario.Mail,
-            IdRol = usuario.IdRol
-        };
-        await CargarRoles(vm.Roles);
-        return View(vm);
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(UsuarioEditViewModel model)
     {
         if (!ModelState.IsValid)
         {
-            await CargarRoles(model.Roles);
-            return View(model);
+            TempData["ErrorMessage"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+            return VolverAlAbm();
         }
 
         var dto = new UsuarioDto

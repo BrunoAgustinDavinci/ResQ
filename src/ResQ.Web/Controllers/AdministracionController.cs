@@ -39,6 +39,7 @@ public class AdministracionController : Controller
         {
             Tab = tab,
             Usuarias = (await _usuarioService.GetAllAsync()).OrderBy(u => u.Apellido).ThenBy(u => u.Nombre).ToList(),
+            Roles = await _usuarioService.GetRolesAsync(),
             Entidades = entidades,
             Estados = await _administracionService.GetEstadosAsync(),
             Prioridades = await _administracionService.GetPrioridadesAsync(),

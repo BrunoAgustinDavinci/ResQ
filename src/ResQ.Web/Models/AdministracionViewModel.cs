@@ -8,6 +8,7 @@ public class AdministracionViewModel
     public string Tab { get; set; } = "usuarias";
 
     public List<UsuarioDto> Usuarias { get; set; } = new();
+    public List<OpcionDto> Roles { get; set; } = new();
     public List<EntidadDto> Entidades { get; set; } = new();
     public List<EstadoMaestroDto> Estados { get; set; } = new();
     public List<PrioridadMaestroDto> Prioridades { get; set; } = new();

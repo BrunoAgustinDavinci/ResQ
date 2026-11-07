@@ -50,10 +50,11 @@
                                 <td><span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">@u.NombreRol</span></td>
                                 <td>@(u.EmailVerificado ? "Sí" : "No")</td>
                                 <td class="text-end pe-4">
-                                    <a asp-controller="Usuario" asp-action="Edit" asp-route-id="@u.Id"
-                                       class="btn btn-sm btn-outline-secondary me-1" aria-label="Editar a @u.NombreCompleto" title="Editar">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary me-1" aria-label="Editar a @u.NombreCompleto" title="Editar"
+                                            data-datos="@System.Text.Json.JsonSerializer.Serialize(new { u.Id, u.Nombre, u.Apellido, u.Mail, u.IdRol })"
+                                            onclick="abrirModal('modalUsuario', JSON.parse(this.dataset.datos), {})">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
-                                    </a>
+                                    </button>
                                     <form asp-controller="Usuario" asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
                                           onsubmit="return confirm('¿Eliminar a @u.NombreCompleto?')">
                                         <button type="submit" class="btn btn-sm btn-outline-danger"
@@ -270,6 +271,45 @@
 </div>
 
 @* ---------------------------- Formularios en modal ---------------------------- *@
+<div class="modal fade" id="modalUsuario" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-controller="Usuario" asp-action="Edit" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Editar usuario</h5></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" />
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Nombre</label>
+                        <input name="Nombre" class="form-control" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Apellido</label>
+                        <input name="Apellido" class="form-control" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Email</label>
+                        <input name="Mail" type="email" class="form-control" required />
+                        <div class="form-text">Si cambia el email, se envía un código para verificarlo.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Rol</label>
+                        <select name="IdRol" class="form-select" required>
+                            @foreach (var rol in Model.Roles)
+                            {
+                                <option value="@rol.Id">@rol.Nombre</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal fade" id="modalEntidad" tabindex="-1">
     <div class="modal-dialog">
         <form asp-action="GuardarEntidad" method="post" class="modal-content">
