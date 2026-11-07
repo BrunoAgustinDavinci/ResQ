@@ -16,9 +16,9 @@ SET IDENTITY_INSERT Rol OFF;
 -- Estados de las situaciones
 SET IDENTITY_INSERT Estado ON;
 INSERT INTO Estado (Id, Nombre, Orden, ColorHex, ColorBootstrap, EsInicial, EsFinal) VALUES
-(1, 'Sin Asignación', 1, '#cbd5e1', 'secondary', 1, 0),
-(2, 'En Progreso',    2, '#4c8dff', 'primary',   0, 0),
-(3, 'Demorado',       3, '#ba1a1a', 'danger',    0, 0),
+(1, 'Sin Asignación', 1, '#6c757d', 'secondary', 1, 0),
+(2, 'En Progreso',    2, '#0d6efd', 'primary',   0, 0),
+(3, 'Demorado',       3, '#dc3545', 'danger',    0, 0),
 (4, 'Terminado',      4, '#198754', 'success',   0, 1);
 SET IDENTITY_INSERT Estado OFF;
 

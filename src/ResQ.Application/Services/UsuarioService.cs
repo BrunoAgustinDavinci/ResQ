@@ -89,6 +89,9 @@ public class UsuarioService : IUsuarioService
 
         usuario.Nombre = usuarioDto.Nombre;
         usuario.Apellido = usuarioDto.Apellido;
+        // Mail nuevo = sin verificar: tiene que confirmarlo con un código.
+        if (!string.Equals(usuario.Mail, usuarioDto.Mail, StringComparison.OrdinalIgnoreCase))
+            usuario.EmailVerificado = false;
         usuario.Mail = usuarioDto.Mail;
         usuario.IdRol = usuarioDto.IdRol;
 

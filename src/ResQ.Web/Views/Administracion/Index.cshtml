@@ -3,7 +3,7 @@
     ViewData["Title"] = "Administración";
     var solapas = new (string Clave, string Titulo, int Cantidad)[]
     {
-        ("usuarias", "Trabajadoras sociales", Model.Usuarias.Count),
+        ("usuarias", "Operadores", Model.Usuarias.Count),
         ("entidades", "Entidades", Model.Entidades.Count),
         ("estados", "Estados", Model.Estados.Count),
         ("prioridades", "Prioridades", Model.Prioridades.Count),
@@ -323,11 +323,7 @@
                         <input name="Orden" type="number" class="form-control" min="0" max="99" required />
                     </div>
                     <div class="col-6">
-                        <label class="form-label fw-semibold small">Color del tablero</label>
-                        <input name="ColorHex" type="color" class="form-control form-control-color w-100" />
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label fw-semibold small">Color de la etiqueta</label>
+                        <label class="form-label fw-semibold small">Color</label>
                         <select name="ColorBootstrap" class="form-select">
                             @foreach (var (valor, nombre) in coloresBootstrap)
                             {
@@ -482,7 +478,7 @@
         }
 
         const abrirEntidad = datos => abrirModal('modalEntidad', datos, {});
-        const abrirEstado = datos => abrirModal('modalEstado', datos, { Orden: 0, ColorHex: '#cbd5e1', ColorBootstrap: 'secondary' });
+        const abrirEstado = datos => abrirModal('modalEstado', datos, { Orden: 0, ColorBootstrap: 'secondary' });
         const abrirPrioridad = datos => abrirModal('modalPrioridad', datos, { Orden: 0, ColorBootstrap: 'secondary' });
         const abrirGrupo = datos => abrirModal('modalGrupo', datos, {});
         const abrirCriterio = datos => abrirModal('modalCriterio', datos, {});

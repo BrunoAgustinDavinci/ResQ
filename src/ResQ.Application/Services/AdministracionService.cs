@@ -77,8 +77,13 @@ public class AdministracionService : IAdministracionService
 
         estado.Nombre = dto.Nombre.Trim();
         estado.Orden = dto.Orden;
-        estado.ColorHex = string.IsNullOrWhiteSpace(dto.ColorHex) ? "#cbd5e1" : dto.ColorHex.Trim();
+        // Un solo color: el hex del tablero se deriva del color de la etiqueta.
         estado.ColorBootstrap = string.IsNullOrWhiteSpace(dto.ColorBootstrap) ? "secondary" : dto.ColorBootstrap.Trim();
+        estado.ColorHex = estado.ColorBootstrap switch
+        {
+            "primary" => "#0d6efd", "success" => "#198754", "danger" => "#dc3545", "warning" => "#ffc107",
+            "info" => "#0dcaf0", "dark" => "#212529", _ => "#6c757d"
+        };
         estado.EsInicial = dto.EsInicial;
         estado.EsFinal = dto.EsFinal;
         estado.DiasParaAutoTransicion = dto.DiasParaAutoTransicion;

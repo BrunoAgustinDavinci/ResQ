@@ -126,7 +126,18 @@ public class UsuarioController : Controller
             IdRol = model.IdRol
         };
 
+        var anterior = await _usuarioService.GetByIdAsync(model.Id);
         await _usuarioService.UpdateAsync(dto);
+
+        if (anterior != null && !string.Equals(anterior.Mail, model.Mail, StringComparison.OrdinalIgnoreCase))
+        {
+            var codigo = await _tokenService.GenerarCodigoVerificacionAsync(model.Id);
+            try { await _emailService.EnviarCodigoVerificacionAsync(model.Mail, model.Nombre, codigo); }
+            catch (Exception ex) { _logger.LogError(ex, "No se pudo enviar el codigo de verificacion a {Mail}", model.Mail); }
+            TempData["SuccessMessage"] = $"Usuario actualizado. Se envió un código de verificación a {model.Mail}.";
+            return VolverAlAbm();
+        }
+
         TempData["SuccessMessage"] = "Usuario actualizado correctamente";
         return VolverAlAbm();
     }
