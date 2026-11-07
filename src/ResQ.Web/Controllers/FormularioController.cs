@@ -210,7 +210,7 @@ public class FormularioController : Controller
         if (archivo is null || archivo.Length == 0)
             return (null, "No se seleccionó ningún archivo.");
         if (!Path.GetExtension(archivo.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
-            return (null, "El archivo debe ser un Excel .xlsx (descargá la hoja de respuestas del Google Form como Excel).");
+            return (null, "El archivo debe ser un Excel .xlsx (descargar la hoja de respuestas del Google Form como Excel).");
         if (archivo.Length > TamanoMaximoImportacion)
             return (null, "El archivo supera el tamaño máximo de 5 MB.");
 
@@ -231,7 +231,7 @@ public class FormularioController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al leer el Excel de importacion");
-            return (null, "No se pudo leer el archivo. Verifica que sea la hoja de respuestas del Google Form.");
+            return (null, "No se pudo leer el archivo. Verificar que sea la hoja de respuestas del Google Form.");
         }
     }
 

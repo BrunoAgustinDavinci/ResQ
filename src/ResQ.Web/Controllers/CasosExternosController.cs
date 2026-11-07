@@ -88,7 +88,7 @@ public class CasosExternosController : Controller
         var resultado = await _service.RechazarAsync(id, UsuarioActualId, motivo ?? string.Empty);
 
         if (resultado.Exito)
-            TempData["SuccessMessage"] = "Caso devuelto. Se le avisó por email a quien lo envió.";
+            TempData["SuccessMessage"] = "Caso devuelto. Aviso enviado por email a quien lo envió.";
         else
             TempData["ErrorMessage"] = resultado.Motivo;
 

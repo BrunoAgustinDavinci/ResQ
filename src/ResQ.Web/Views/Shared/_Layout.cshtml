@@ -704,7 +704,7 @@
             const lista = porId(o.lista), pista = porId(o.pista), mapaEl = porId(o.mapa), pie = porId(o.pie);
             if (!calle || !altura || !lista || !mapaEl) return null;
 
-            const PISTA_INICIAL = 'Elige la calle de la lista para ubicarla con precisión.';
+            const PISTA_INICIAL = 'Elegir la calle de la lista para ubicarla con precisión.';
             let elegida = null, items = [], activo = -1, mapa = null, marcador = null;
             let temporizadorCalles = null, temporizadorAltura = null, pedidoCalles = 0, pedidoUbicar = 0, aplicando = false;
 
@@ -790,7 +790,7 @@
                 if (!calles.length) {
                     const vacio = document.createElement('div');
                     vacio.className = 'list-group-item small text-muted';
-                    vacio.textContent = 'No hay calles con ese nombre. Puedes escribirla igual.';
+                    vacio.textContent = 'No hay calles con ese nombre. Se puede escribir igual.';
                     lista.appendChild(vacio);
                 }
                 calles.forEach((c, i) => {
@@ -854,7 +854,7 @@
                 const c = calle.value.trim(), a = altura.value.trim();
                 if (!c || !a) {
                     pedidoUbicar++;
-                    sinPunto('Carga calle y número para ver la ubicación en el mapa.');
+                    sinPunto('Cargar calle y número para ver la ubicación en el mapa.');
                     if (escribir) limpiarPunto();
                     return;
                 }
@@ -876,7 +876,7 @@
                         if (escribir) limpiarPunto();
                         const rango = elegida?.alturaMinima != null
                             ? ` En ${elegida.zona} esa calle va del ${elegida.alturaMinima} al ${elegida.alturaMaxima}.` : '';
-                        sinPunto(`No encontramos ${c} ${a} en el mapa.${rango}`);
+                        sinPunto(`No se encontró ${c} ${a} en el mapa.${rango}`);
                     }
                 } catch {
                     if (este === pedidoUbicar) sinPunto('No se pudo buscar la ubicación ahora.');
@@ -897,7 +897,7 @@
             } else if (calle.value.trim() && altura.value.trim()) {
                 ubicar(false);   // solo mostrarlo: abrir un caso no tiene que dejar cambios sin guardar
             } else {
-                sinPunto('Carga calle y número para ver la ubicación en el mapa.');
+                sinPunto('Cargar calle y número para ver la ubicación en el mapa.');
             }
 
             return { refrescar: () => mapa?.invalidateSize() };

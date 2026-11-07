@@ -30,11 +30,11 @@
             <p class="text-muted small">
                 @if (TempData["MfaAviso"] != null)
                 {
-                    <text>Ingresa el código de 6 dígitos para continuar. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
+                    <text>Ingresar el código de 6 dígitos para continuar. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
                 }
                 else
                 {
-                    <text>Ingresa el código de 6 dígitos que enviamos a tu correo. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
+                    <text>Ingresar el código de 6 dígitos enviado por correo. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
                 }
             </p>
         </div>
@@ -82,7 +82,7 @@
 
         <form asp-action="ReenviarMFA" method="post" class="text-center mt-3">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-link btn-sm text-decoration-none p-0">¿No te llegó? Reenviar código</button>
+            <button type="submit" class="btn btn-link btn-sm text-decoration-none p-0">¿No llegó? Reenviar código</button>
         </form>
         <div class="text-center mt-2">
             <a asp-action="Login" class="text-muted small">← Volver al inicio de sesión</a>
@@ -98,7 +98,7 @@
                 if (!cuenta) return;
                 cuenta.textContent = Math.floor(restantes / 60) + ':' + String(restantes % 60).padStart(2, '0');
                 if (restantes <= 0) {
-                    document.getElementById('cuentaTexto').textContent = 'El código venció. Pide uno nuevo con «Reenviar código».';
+                    document.getElementById('cuentaTexto').textContent = 'El código venció. Pedir uno nuevo con «Reenviar código».';
                     if (verificar) verificar.disabled = true;
                 }
             };

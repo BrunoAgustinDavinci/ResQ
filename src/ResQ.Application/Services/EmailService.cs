@@ -48,12 +48,12 @@ public class EmailService
         var cuerpo = $@"
         <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
             <h2 style='color:#091426;'>Verificación de cuenta — ResQ</h2>
-            <p>Hola <strong>{nombre}</strong>,</p>
-            <p>Tu cuenta en ResQ fue creada. Para activarla, ingresa el siguiente código de verificación:</p>
+            <p>Usuario: <strong>{nombre}</strong></p>
+            <p>Cuenta creada en ResQ. Para activarla, ingresar el siguiente código de verificación:</p>
             <div style='background:#f1f5f9;border-radius:12px;padding:24px;text-align:center;margin:24px 0;'>
                 <span style='font-size:2.5rem;font-weight:800;letter-spacing:8px;color:#091426;'>{codigo}</span>
             </div>
-            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 24 horas. Si no creaste esta cuenta, ignora este mail.</p>
+            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 24 horas. Si la cuenta no fue solicitada, ignorar este mail.</p>
         </div>";
 
         await EnviarAsync(destinatario, "Código de verificación — ResQ", cuerpo);
@@ -64,9 +64,9 @@ public class EmailService
         var cuerpo = $@"
         <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
             <h2 style='color:#091426;'>ResQ</h2>
-            <p>Hola <strong>{nombre}</strong>,</p>
+            <p>Usuario: <strong>{nombre}</strong></p>
             <p style='font-size:1.05rem;'>{texto}</p>
-            <p style='color:#64748b;font-size:0.875rem;'>Puedes desactivar estos avisos por mail desde
+            <p style='color:#64748b;font-size:0.875rem;'>Estos avisos por mail se pueden desactivar desde
             Mi perfil, en la aplicación.</p>
         </div>";
 
@@ -78,13 +78,13 @@ public class EmailService
         var cuerpo = $@"
         <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
             <h2 style='color:#091426;'>Restablecer contraseña — ResQ</h2>
-            <p>Hola <strong>{nombre}</strong>,</p>
-            <p>Pediste restablecer tu contraseña. Ingresa este código en la pantalla de ResQ:</p>
+            <p>Usuario: <strong>{nombre}</strong></p>
+            <p>Se solicitó restablecer la contraseña. Ingresar este código en la pantalla de ResQ:</p>
             <div style='background:#f1f5f9;border-radius:12px;padding:24px;text-align:center;margin:24px 0;'>
                 <span style='font-size:2.5rem;font-weight:800;letter-spacing:8px;color:#091426;'>{codigo}</span>
             </div>
             <p style='color:#64748b;font-size:0.875rem;'>Vence en 1 hora y se puede usar una sola vez.
-            Si no pediste el cambio, ignora este mail: tu contraseña sigue siendo la misma.</p>
+            Si el cambio no fue solicitado, ignorar este mail: la contraseña sigue siendo la misma.</p>
         </div>";
 
         await EnviarAsync(destinatario, "Restablecer contraseña — ResQ", cuerpo);
@@ -95,12 +95,12 @@ public class EmailService
         var cuerpo = $@"
         <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
             <h2 style='color:#091426;'>Código de acceso — ResQ</h2>
-            <p>Hola <strong>{nombre}</strong>,</p>
-            <p>Alguien está iniciando sesión con tu cuenta. Tu código de verificación es:</p>
+            <p>Usuario: <strong>{nombre}</strong></p>
+            <p>Se está iniciando sesión con esta cuenta. El código de verificación es:</p>
             <div style='background:#f1f5f9;border-radius:12px;padding:24px;text-align:center;margin:24px 0;'>
                 <span style='font-size:2.5rem;font-weight:800;letter-spacing:8px;color:#091426;'>{codigo}</span>
             </div>
-            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 1 minuto. Si no fuiste tú, cambia tu contraseña de inmediato.</p>
+            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 1 minuto. Si el inicio de sesión no fue propio, cambiar la contraseña de inmediato.</p>
         </div>";
 
         await EnviarAsync(destinatario, "Código de acceso MFA — ResQ", cuerpo);

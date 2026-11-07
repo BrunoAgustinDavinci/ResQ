@@ -309,7 +309,7 @@
                 <hr class="my-3" />
                 <p class="small text-muted mb-2">
                     EST-AUTO: si un caso se queda sin actividad en este estado, pasa
-                    solo a otro. Deja los dos campos vacíos para no auto-transicionar.
+                    solo a otro. Dejar los dos campos vacíos para no auto-transicionar.
                 </p>
                 <div class="row g-3">
                     <div class="col-6">
@@ -404,7 +404,7 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Grupo</label>
                     <select name="IdGrupo" class="form-select" required>
-                        <option value="">Elige un grupo</option>
+                        <option value="">Seleccionar un grupo</option>
                         @foreach (var g in Model.Grupos)
                         {
                             <option value="@g.Id">@g.Nombre</option>

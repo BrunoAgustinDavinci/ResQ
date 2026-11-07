@@ -32,7 +32,7 @@ public class ImportacionService : IImportacionService
         }
         catch (Exception)
         {
-            resultado.Errores.Add("El archivo no es un Excel válido (.xlsx). Descarga la hoja de respuestas del Google Form como Excel.");
+            resultado.Errores.Add("El archivo no es un Excel válido (.xlsx). Descargar la hoja de respuestas del Google Form como Excel.");
             return resultado;
         }
 

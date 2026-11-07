@@ -59,8 +59,8 @@ public class AccountController : Controller
         {
             var minutos = Math.Max(1, (int)Math.Ceiling((bloqueadoHasta!.Value - DateTime.Now).TotalMinutes));
             ModelState.AddModelError(string.Empty,
-                $"Cuenta bloqueada por intentos fallidos. Prueba de nuevo en {minutos} minuto(s) " +
-                "o restablece tu contraseña.");
+                $"Cuenta bloqueada por intentos fallidos. Reintentar en {minutos} minuto(s) " +
+                "o restablecer la contraseña.");
             return View(model);
         }
 
@@ -82,7 +82,7 @@ public class AccountController : Controller
 
         if (!usuario!.EmailVerificado)
         {
-            TempData["VerificarAviso"] = "Todavía no verificaste tu cuenta. Ingresa el código que te enviamos por correo.";
+            TempData["VerificarAviso"] = "Cuenta sin verificar. Ingresar el código enviado por correo.";
             return RedirectToAction(nameof(Verificar), new { email = usuario.Mail });
         }
 
@@ -103,8 +103,8 @@ public class AccountController : Controller
             // El envio no puede fallar en silencio: sin el codigo el usuario queda
             // varado en la pantalla siguiente sin manera de avanzar ni de saber por que.
             _logger.LogError(ex, "No se pudo enviar el codigo MFA a {Mail}", usuario.Mail);
-            TempData["MfaAviso"] = "No pudimos enviarte el código por correo. " +
-                                   "Revisa la configuración de envío o contacta al administrador.";
+            TempData["MfaAviso"] = "No se pudo enviar el código por correo. " +
+                                   "Revisar la configuración de envío o contactar al administrador.";
         }
 
         // En desarrollo el codigo se muestra en pantalla para poder trabajar sin
@@ -131,13 +131,13 @@ public class AccountController : Controller
         var usuario = await _usuarioService.GetByEmailAsync(model.Email);
         if (usuario == null)
         {
-            ModelState.AddModelError(string.Empty, "No encontramos una cuenta con ese email.");
+            ModelState.AddModelError(string.Empty, "No existe una cuenta con ese email.");
             return View(model);
         }
 
         if (usuario.EmailVerificado)
         {
-            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Puedes iniciar sesión.";
+            TempData["SuccessMessage"] = "Cuenta ya verificada. Se puede iniciar sesión.";
             return RedirectToAction(nameof(Login));
         }
 
@@ -149,7 +149,7 @@ public class AccountController : Controller
 
         await _usuarioService.MarcarEmailVerificadoAsync(usuario.Id);
 
-        TempData["SuccessMessage"] = "Cuenta verificada. Ya puedes iniciar sesión.";
+        TempData["SuccessMessage"] = "Cuenta verificada. Ya se puede iniciar sesión.";
         return RedirectToAction(nameof(Login));
     }
 
@@ -161,13 +161,13 @@ public class AccountController : Controller
 
         if (usuario == null)
         {
-            TempData["VerificarAviso"] = "No encontramos una cuenta con ese email.";
+            TempData["VerificarAviso"] = "No existe una cuenta con ese email.";
             return RedirectToAction(nameof(Verificar), new { email });
         }
 
         if (usuario.EmailVerificado)
         {
-            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Puedes iniciar sesión.";
+            TempData["SuccessMessage"] = "Cuenta ya verificada. Se puede iniciar sesión.";
             return RedirectToAction(nameof(Login));
         }
 
@@ -176,12 +176,12 @@ public class AccountController : Controller
         try
         {
             await _emailService.EnviarCodigoVerificacionAsync(usuario.Mail, usuario.NombreCompleto, codigo);
-            TempData["VerificarAviso"] = "Te reenviamos el código a tu correo.";
+            TempData["VerificarAviso"] = "Código reenviado al correo.";
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "No se pudo reenviar el codigo de verificacion a {Mail}", usuario.Mail);
-            TempData["VerificarAviso"] = "No pudimos reenviar el código por correo. Contacta al administrador.";
+            TempData["VerificarAviso"] = "No se pudo reenviar el código por correo. Contactar al administrador.";
         }
 
         if (_env.IsDevelopment())
@@ -206,12 +206,12 @@ public class AccountController : Controller
         try
         {
             await _emailService.EnviarCodigoMfaAsync(usuario.Mail, usuario.NombreCompleto, codigo);
-            TempData["MfaInfo"] = "Te reenviamos el código a tu correo.";
+            TempData["MfaInfo"] = "Código reenviado al correo.";
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "No se pudo reenviar el codigo MFA a {Mail}", usuario.Mail);
-            TempData["MfaAviso"] = "No pudimos reenviarte el código por correo. Contacta al administrador.";
+            TempData["MfaAviso"] = "No se pudo reenviar el código por correo. Contactar al administrador.";
         }
 
         if (_env.IsDevelopment())
@@ -368,7 +368,7 @@ public class AccountController : Controller
 
         // La respuesta es siempre la misma exista o no el mail: si cambiara,
         // serviria para averiguar que cuentas estan registradas.
-        TempData["RecuperacionAviso"] = "Si el email está registrado, te enviamos un código para restablecer la contraseña.";
+        TempData["RecuperacionAviso"] = "Si el email está registrado, se envió un código para restablecer la contraseña.";
         return RedirectToAction(nameof(RestablecerContrasena), new { email = model.Email });
     }
 
@@ -398,7 +398,7 @@ public class AccountController : Controller
         }
 
         await _auditoriaService.RegistrarAsync(usuario.Id, "Restablecer", "Usuario", "Contraseña restablecida por código");
-        TempData["LoginAviso"] = "Listo, ya puedes entrar con tu contraseña nueva.";
+        TempData["LoginAviso"] = "Contraseña actualizada. Ya se puede iniciar sesión.";
         return RedirectToAction(nameof(Login));
     }
 

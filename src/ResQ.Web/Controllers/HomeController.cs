@@ -320,7 +320,7 @@ public class HomeController : Controller
 
             await AvisarAlResponsableAsync(request.UsuarioId, request.FormularioId,
                 NotificacionService.TipoAsignacion,
-                $"{UsuarioActualNombre} te asignó el caso {Caso(request.FormularioId)}");
+                $"Caso {Caso(request.FormularioId)} asignado por {UsuarioActualNombre}");
 
             return Json(new { success = true });
         }
@@ -368,7 +368,7 @@ public class HomeController : Controller
     {
         if (!AdjuntosDesbloqueados)
             return StatusCode(StatusCodes.Status403Forbidden,
-                "Vuelve a ingresar tu contraseña para ver los adjuntos.");
+                "Se requiere ingresar nuevamente la contraseña para ver los adjuntos.");
 
         var formularioId = await _adjuntoService.GetFormularioIdAsync(id);
         if (formularioId == null || await ObtenerCasoAccesibleAsync(formularioId.Value) == null) return NotFound();
@@ -419,7 +419,7 @@ public class HomeController : Controller
             var errores = ModelState
                 .Where(e => e.Value?.Errors.Count > 0)
                 .ToDictionary(e => e.Key, e => e.Value!.Errors.First().ErrorMessage);
-            return Json(new { success = false, message = "Revisa los campos marcados.", errores });
+            return Json(new { success = false, message = "Revisar los campos marcados.", errores });
         }
 
         try
@@ -462,7 +462,7 @@ public class HomeController : Controller
                 await _formularioService.AsignarResponsableAsync(request.Id, nuevoResponsable, UsuarioActualId);
                 await AvisarAlResponsableAsync(nuevoResponsable, request.Id,
                     NotificacionService.TipoAsignacion,
-                    $"{UsuarioActualNombre} te asignó el caso {Caso(request.Id)}");
+                    $"Caso {Caso(request.Id)} asignado por {UsuarioActualNombre}");
             }
 
             return Json(new { success = true });
@@ -650,10 +650,10 @@ public class DetalleSituacionRequest
     [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
     public int IdUsuarioResponsable { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elige un estado")]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Seleccionar un estado")]
     public int IdEstado { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elige una prioridad")]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Seleccionar una prioridad")]
     public int IdPrioridad { get; set; }
 }
 

@@ -8,20 +8,20 @@ namespace ResQ.Web.Models;
 /// </summary>
 public class CasoExternoViewModel
 {
-    [Required(ErrorMessage = "Tu nombre es obligatorio")]
+    [Required(ErrorMessage = "El nombre del solicitante es obligatorio")]
     [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
-    [Display(Name = "Tu nombre y apellido")]
+    [Display(Name = "Nombre y apellido del solicitante")]
     public string NombreSolicitante { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Tu email es obligatorio")]
+    [Required(ErrorMessage = "El email del solicitante es obligatorio")]
     [EmailAddress(ErrorMessage = "Email inválido")]
     [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
-    [Display(Name = "Tu email")]
+    [Display(Name = "Email del solicitante")]
     public string MailSolicitante { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Tu teléfono es obligatorio")]
+    [Required(ErrorMessage = "El teléfono del solicitante es obligatorio")]
     [RegularExpression(ReglasFormulario.Telefono, ErrorMessage = ReglasFormulario.TelefonoMensaje)]
-    [Display(Name = "Tu teléfono")]
+    [Display(Name = "Teléfono del solicitante")]
     public string TelefonoSolicitante { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El nombre del menor es obligatorio")]
@@ -53,7 +53,7 @@ public class CasoExternoViewModel
     [Display(Name = "Código postal")]
     public string CodigoPostal { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue, ErrorMessage = "Elige la institución que solicita")]
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccionar la institución que solicita")]
     [Display(Name = "Institución que solicita el ingreso")]
     public int EntidadId { get; set; }
 

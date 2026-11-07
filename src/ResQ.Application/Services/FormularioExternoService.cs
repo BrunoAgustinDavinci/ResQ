@@ -171,11 +171,11 @@ public class FormularioExternoService : IFormularioExternoService
         if (fila.Estado != FormularioExterno.EstadoPendiente) return ResultadoOperacionDto.Error("Este caso ya fue revisado.");
 
         if (!await _context.Prioridad.AnyAsync(p => p.Id == prioridadId))
-            return ResultadoOperacionDto.Error("Elige una prioridad.");
+            return ResultadoOperacionDto.Error("Seleccionar una prioridad.");
         // 0 = "Sin asignación": el caso queda sin responsable.
         int? asignado = responsableId > 0 ? responsableId : null;
         if (asignado is not null && !await _context.Usuario.AnyAsync(u => u.Id == asignado))
-            return ResultadoOperacionDto.Error("Elige un responsable.");
+            return ResultadoOperacionDto.Error("Seleccionar un responsable.");
 
         var estadoInicial = await _context.Estado.FirstOrDefaultAsync(e => e.EsInicial);
         if (estadoInicial is null) return ResultadoOperacionDto.Error("No hay un estado inicial configurado.");
@@ -210,8 +210,8 @@ public class FormularioExternoService : IFormularioExternoService
         fila.IdFormularioCreado = creado.Id;
         await _context.SaveChangesAsync();
 
-        await AvisarAlSolicitanteAsync(fila, "Tu pedido fue aceptado — ResQ",
-            "Recibimos tu pedido y fue aceptado: el equipo de la DDA va a tomar el caso.");
+        await AvisarAlSolicitanteAsync(fila, "El caso fue tomado por la Dirección de Articulación de San Miguel",
+            "El caso fue tomado por la Dirección de Articulación de San Miguel.");
 
         return new ResultadoOperacionDto { Exito = true, IdFormulario = creado.Id };
     }
@@ -219,7 +219,7 @@ public class FormularioExternoService : IFormularioExternoService
     public async Task<ResultadoOperacionDto> RechazarAsync(int id, int usuarioId, string motivo)
     {
         motivo = (motivo ?? string.Empty).Trim();
-        if (motivo.Length == 0) return ResultadoOperacionDto.Error("Indica el motivo de la devolución.");
+        if (motivo.Length == 0) return ResultadoOperacionDto.Error("Indicar el motivo de la devolución.");
         if (motivo.Length > LargoMaximoMotivo)
             return ResultadoOperacionDto.Error($"El motivo no puede superar los {LargoMaximoMotivo} caracteres.");
 
@@ -233,8 +233,8 @@ public class FormularioExternoService : IFormularioExternoService
         fila.IdUsuarioRevisor = usuarioId;
         await _context.SaveChangesAsync();
 
-        await AvisarAlSolicitanteAsync(fila, "Tu pedido fue devuelto — ResQ",
-            $"Revisamos tu pedido y no pudimos darle curso. Motivo: {WebUtility.HtmlEncode(motivo)}");
+        await AvisarAlSolicitanteAsync(fila, "El caso fue devuelto — Dirección de Articulación de San Miguel",
+            $"Motivo: {WebUtility.HtmlEncode(motivo)}");
 
         return ResultadoOperacionDto.Ok();
     }
@@ -247,11 +247,9 @@ public class FormularioExternoService : IFormularioExternoService
     {
         try
         {
-            var nombre = WebUtility.HtmlEncode(_enc.Decrypt(fila.NombreSolicitante));
             var cuerpo = $@"
             <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
                 <h2 style='color:#091426;'>ResQ — DDA San Miguel</h2>
-                <p>Hola <strong>{nombre}</strong>,</p>
                 <p>{mensajeHtml}</p>
             </div>";
 
