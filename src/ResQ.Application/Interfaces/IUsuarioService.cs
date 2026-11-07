@@ -13,6 +13,7 @@ public interface IUsuarioService
     /// </summary>
     Task<(List<UsuarioDto> Usuarios, int Total)> GetPaginadoAsync(int pagina, int tamanoPagina);
     Task<UsuarioDto?> GetByEmailAsync(string email);
+    Task<bool> MailEnUsoAsync(string mail, int exceptoId = 0);
     Task<UsuarioDto> CreateAsync(UsuarioDto usuarioDto, string password);
     Task UpdateAsync(UsuarioDto usuarioDto);
     Task<(bool Exito, string? Motivo)> DeleteAsync(int id);

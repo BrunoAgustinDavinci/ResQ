@@ -82,6 +82,12 @@ public class UsuarioService : IUsuarioService
         return (await GetByIdAsync(usuario.Id))!;
     }
 
+    public Task<bool> MailEnUsoAsync(string mail, int exceptoId = 0)
+    {
+        var m = mail.Trim().ToLower();
+        return _context.Usuario.AnyAsync(u => u.Id != exceptoId && u.Mail.ToLower() == m);
+    }
+
     public async Task UpdateAsync(UsuarioDto usuarioDto)
     {
         var usuario = await _context.Usuario.FindAsync(usuarioDto.Id);

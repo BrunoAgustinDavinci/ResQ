@@ -60,6 +60,13 @@ public class UsuarioController : Controller
             return View(model);
         }
 
+        if (await _usuarioService.MailEnUsoAsync(model.Mail))
+        {
+            ModelState.AddModelError(nameof(model.Mail), "Ya existe un usuario con ese email.");
+            await CargarRoles(model.Roles);
+            return View(model);
+        }
+
         var dto = new UsuarioDto
         {
             Nombre = model.Nombre,
@@ -96,6 +103,12 @@ public class UsuarioController : Controller
         if (!ModelState.IsValid)
         {
             TempData["ErrorMessage"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+            return VolverAlAbm();
+        }
+
+        if (await _usuarioService.MailEnUsoAsync(model.Mail, model.Id))
+        {
+            TempData["ErrorMessage"] = "Ya existe un usuario con ese email.";
             return VolverAlAbm();
         }
 
