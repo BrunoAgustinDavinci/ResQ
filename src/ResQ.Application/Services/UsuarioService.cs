@@ -208,12 +208,12 @@ public class UsuarioService : IUsuarioService
         int id, string nombre, string apellido, string mail, string? fotoPerfil)
     {
         var usuario = await _context.Usuario.FindAsync(id);
-        if (usuario == null) return (false, "No se encontro el usuario.");
+        if (usuario == null) return (false, "No se encontró el usuario.");
 
         // El mail es la identidad con la que se inicia sesion: si se repite, dos
         // cuentas quedarian compitiendo por el mismo login.
         var mailEnUso = await _context.Usuario.AnyAsync(u => u.Id != id && u.Mail == mail);
-        if (mailEnUso) return (false, "Ese email ya esta usado por otra cuenta.");
+        if (mailEnUso) return (false, "Ese email ya está usado por otra cuenta.");
 
         // Cambiar el mail invalida la verificacion: el nuevo todavia no se probo.
         if (!string.Equals(usuario.Mail, mail, StringComparison.OrdinalIgnoreCase))

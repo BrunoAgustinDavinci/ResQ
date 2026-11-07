@@ -60,7 +60,7 @@ public class AccountController : Controller
             var minutos = Math.Max(1, (int)Math.Ceiling((bloqueadoHasta!.Value - DateTime.Now).TotalMinutes));
             ModelState.AddModelError(string.Empty,
                 $"Cuenta bloqueada por intentos fallidos. Prueba de nuevo en {minutos} minuto(s) " +
-                "o restablecé tu contraseña.");
+                "o restablece tu contraseña.");
             return View(model);
         }
 

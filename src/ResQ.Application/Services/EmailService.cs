@@ -53,7 +53,7 @@ public class EmailService
             <div style='background:#f1f5f9;border-radius:12px;padding:24px;text-align:center;margin:24px 0;'>
                 <span style='font-size:2.5rem;font-weight:800;letter-spacing:8px;color:#091426;'>{codigo}</span>
             </div>
-            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 24 horas. Si no creaste esta cuenta, ignorá este mail.</p>
+            <p style='color:#64748b;font-size:0.875rem;'>Este código expira en 24 horas. Si no creaste esta cuenta, ignora este mail.</p>
         </div>";
 
         await EnviarAsync(destinatario, "Código de verificación — ResQ", cuerpo);
@@ -84,7 +84,7 @@ public class EmailService
                 <span style='font-size:2.5rem;font-weight:800;letter-spacing:8px;color:#091426;'>{codigo}</span>
             </div>
             <p style='color:#64748b;font-size:0.875rem;'>Vence en 1 hora y se puede usar una sola vez.
-            Si no pediste el cambio, ignorá este mail: tu contraseña sigue siendo la misma.</p>
+            Si no pediste el cambio, ignora este mail: tu contraseña sigue siendo la misma.</p>
         </div>";
 
         await EnviarAsync(destinatario, "Restablecer contraseña — ResQ", cuerpo);
