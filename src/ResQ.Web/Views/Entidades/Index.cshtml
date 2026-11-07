@@ -13,7 +13,7 @@
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
         @foreach (var e in Model)
         {
-            var direccionMapa = string.IsNullOrWhiteSpace(e.Direccion) ? null : $"{e.Direccion}, San Miguel, Buenos Aires, Argentina";
+            var direccionMapa = string.IsNullOrWhiteSpace(e.Direccion) ? null : (e.Direccion.Contains("Buenos Aires") ? e.Direccion : $"{e.Direccion}, San Miguel, Buenos Aires, Argentina");
             <div class="col">
                 <div class="bg-white rounded-4 shadow-sm border h-100 d-flex flex-column overflow-hidden">
                     @if (direccionMapa is not null)

@@ -10,7 +10,8 @@
         ("grupos", "Grupos", Model.Grupos.Count),
         ("criterios", "Criterios", Model.Criterios.Count)
     };
-    var coloresBootstrap = new[] { "primary", "secondary", "success", "danger", "warning", "info", "dark" };
+    var coloresBootstrap = new[] { ("primary", "Azul"), ("secondary", "Gris"), ("success", "Verde"), ("danger", "Rojo"), ("warning", "Amarillo"), ("info", "Celeste"), ("dark", "Negro") };
+    var nombreColor = coloresBootstrap.ToDictionary(c => c.Item1, c => c.Item2);
 }
 
 <div class="container-fluid p-4">
@@ -71,9 +72,9 @@
         <!-- ============================ ENTIDADES ============================ -->
         <div class="tab-pane fade @(Model.Tab == "entidades" ? "show active" : "")" id="tab-entidades" role="tabpanel">
             <div class="d-flex justify-content-end mb-2">
-                <a asp-controller="Configuraciones" asp-action="Create" class="btn btn-primary btn-sm d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-2" onclick="abrirEntidad()">
                     <span class="material-symbols-outlined fs-6" aria-hidden="true">add</span> Nueva entidad
-                </a>
+                </button>
             </div>
             <div class="bg-white rounded-4 shadow-sm border table-responsive">
                 <table class="table table-hover mb-0 text-nowrap">
@@ -89,10 +90,10 @@
                                 <td class="text-muted">@(e.Telefono ?? "—")</td>
                                 <td class="text-muted">@(e.Mail ?? "—")</td>
                                 <td class="text-end pe-4">
-                                    <a asp-controller="Configuraciones" asp-action="Edit" asp-route-id="@e.Id"
-                                       class="btn btn-sm btn-outline-secondary me-1" aria-label="Editar @e.Nombre" title="Editar">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary me-1" aria-label="Editar @e.Nombre" title="Editar"
+                                            data-datos="@System.Text.Json.JsonSerializer.Serialize(e)" onclick="abrirEntidad(JSON.parse(this.dataset.datos))">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
-                                    </a>
+                                    </button>
                                     <form asp-controller="Configuraciones" asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline"
                                           onsubmit="return confirm('¿Eliminar @e.Nombre?')">
                                         <button type="submit" class="btn btn-sm btn-outline-danger"
@@ -127,7 +128,7 @@
                                     <span class="d-inline-block rounded-circle me-2" style="width:10px;height:10px;background:@e.ColorHex;"></span>
                                     @e.Nombre
                                 </td>
-                                <td><span class="badge bg-@(e.ColorBootstrap)-subtle text-@(e.ColorBootstrap)-emphasis">@e.ColorBootstrap</span></td>
+                                <td><span class="badge bg-@(e.ColorBootstrap)-subtle text-@(e.ColorBootstrap)-emphasis">@nombreColor.GetValueOrDefault(e.ColorBootstrap, e.ColorBootstrap)</span></td>
                                 <td class="small text-muted">
                                     @(e.EsInicial ? "inicial" : "")@(e.EsInicial && e.EsFinal ? " · " : "")@(e.EsFinal ? "final" : "")
                                 </td>
@@ -169,7 +170,7 @@
                                 <td class="ps-4">@p.Orden</td>
                                 <td class="fw-semibold">@p.Nombre</td>
                                 <td class="text-muted">@p.Descripcion</td>
-                                <td><span class="badge bg-@(p.ColorBootstrap)-subtle text-@(p.ColorBootstrap)-emphasis">@p.ColorBootstrap</span></td>
+                                <td><span class="badge bg-@(p.ColorBootstrap)-subtle text-@(p.ColorBootstrap)-emphasis">@nombreColor.GetValueOrDefault(p.ColorBootstrap, p.ColorBootstrap)</span></td>
                                 <td>@(p.EsCritica ? "Sí" : "No")</td>
                                 <td>@p.CasosAsociados</td>
                                 <td class="text-end pe-4">
@@ -269,10 +270,47 @@
 </div>
 
 @* ---------------------------- Formularios en modal ---------------------------- *@
+<div class="modal fade" id="modalEntidad" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="GuardarEntidad" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Entidad</h5></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Nombre</label>
+                    <input name="Nombre" class="form-control" required maxlength="100" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Dirección</label>
+                    <input name="Direccion" class="form-control" maxlength="100" />
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Teléfono</label>
+                        <input name="Telefono" type="tel" class="form-control" maxlength="20" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Email</label>
+                        <input name="Mail" type="email" class="form-control" maxlength="100" />
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label fw-semibold small">Sitio web</label>
+                    <input name="SitioWeb" type="url" class="form-control" maxlength="255" placeholder="https://" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal fade" id="modalEstado" tabindex="-1">
     <div class="modal-dialog">
         <form asp-action="GuardarEstado" method="post" class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">Estado</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h5 class="modal-title">Estado</h5></div>
             <div class="modal-body">
                 <input type="hidden" name="Id" />
                 <div class="mb-3">
@@ -289,11 +327,11 @@
                         <input name="ColorHex" type="color" class="form-control form-control-color w-100" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold small">Color de los badges</label>
+                        <label class="form-label fw-semibold small">Color de la etiqueta</label>
                         <select name="ColorBootstrap" class="form-select">
-                            @foreach (var color in coloresBootstrap)
+                            @foreach (var (valor, nombre) in coloresBootstrap)
                             {
-                                <option value="@color">@color</option>
+                                <option value="@valor">@nombre</option>
                             }
                         </select>
                     </div>
@@ -307,10 +345,6 @@
                     <label class="form-check-label small" for="estadoFinal">Da el caso por cerrado</label>
                 </div>
                 <hr class="my-3" />
-                <p class="small text-muted mb-2">
-                    EST-AUTO: si un caso se queda sin actividad en este estado, pasa
-                    solo a otro. Dejar los dos campos vacíos para no auto-transicionar.
-                </p>
                 <div class="row g-3">
                     <div class="col-6">
                         <label class="form-label fw-semibold small">Días sin actividad</label>
@@ -339,7 +373,7 @@
 <div class="modal fade" id="modalPrioridad" tabindex="-1">
     <div class="modal-dialog">
         <form asp-action="GuardarPrioridad" method="post" class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">Prioridad</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h5 class="modal-title">Prioridad</h5></div>
             <div class="modal-body">
                 <input type="hidden" name="Id" />
                 <div class="mb-3">
@@ -356,11 +390,11 @@
                         <input name="Orden" type="number" class="form-control" min="0" max="99" required />
                     </div>
                     <div class="col-6">
-                        <label class="form-label fw-semibold small">Color</label>
+                        <label class="form-label fw-semibold small">Color de la etiqueta</label>
                         <select name="ColorBootstrap" class="form-select">
-                            @foreach (var color in coloresBootstrap)
+                            @foreach (var (valor, nombre) in coloresBootstrap)
                             {
-                                <option value="@color">@color</option>
+                                <option value="@valor">@nombre</option>
                             }
                         </select>
                     </div>
@@ -381,7 +415,7 @@
 <div class="modal fade" id="modalGrupo" tabindex="-1">
     <div class="modal-dialog">
         <form asp-action="GuardarGrupo" method="post" class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">Grupo de evaluación</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h5 class="modal-title">Grupo de evaluación</h5></div>
             <div class="modal-body">
                 <input type="hidden" name="Id" />
                 <label class="form-label fw-semibold small">Nombre</label>
@@ -398,7 +432,7 @@
 <div class="modal fade" id="modalCriterio" tabindex="-1">
     <div class="modal-dialog">
         <form asp-action="GuardarCriterio" method="post" class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">Criterio de evaluación</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h5 class="modal-title">Criterio de evaluación</h5></div>
             <div class="modal-body">
                 <input type="hidden" name="Id" />
                 <div class="mb-3">
@@ -447,6 +481,7 @@
             bootstrap.Modal.getOrCreateInstance(modal).show();
         }
 
+        const abrirEntidad = datos => abrirModal('modalEntidad', datos, {});
         const abrirEstado = datos => abrirModal('modalEstado', datos, { Orden: 0, ColorHex: '#cbd5e1', ColorBootstrap: 'secondary' });
         const abrirPrioridad = datos => abrirModal('modalPrioridad', datos, { Orden: 0, ColorBootstrap: 'secondary' });
         const abrirGrupo = datos => abrirModal('modalGrupo', datos, {});

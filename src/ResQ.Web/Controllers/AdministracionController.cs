@@ -49,6 +49,32 @@ public class AdministracionController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GuardarEntidad(EntidadFormViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["ErrorMessage"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+            return RedirectToAction(nameof(Index), new { tab = "entidades" });
+        }
+
+        var dto = new EntidadDto
+        {
+            Id = model.Id, Nombre = model.Nombre.Trim(), Direccion = model.Direccion?.Trim(), Telefono = model.Telefono?.Trim(),
+            Mail = model.Mail?.Trim(), SitioWeb = model.SitioWeb?.Trim()
+        };
+        if (model.Id == 0) await _entidadService.CreateAsync(dto);
+        else if (!await _entidadService.UpdateAsync(dto))
+        {
+            TempData["ErrorMessage"] = "La entidad no existe.";
+            return RedirectToAction(nameof(Index), new { tab = "entidades" });
+        }
+
+        TempData["SuccessMessage"] = "Entidad guardada.";
+        return RedirectToAction(nameof(Index), new { tab = "entidades" });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public Task<IActionResult> GuardarEstado(EstadoMaestroDto dto) =>
         Responder(_administracionService.GuardarEstadoAsync(dto), "estados", "Estado guardado.");
 

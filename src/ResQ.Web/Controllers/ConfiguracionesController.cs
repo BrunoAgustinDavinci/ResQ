@@ -26,53 +26,6 @@ public class ConfiguracionesController : Controller
     private IActionResult VolverAlAbm() =>
         RedirectToAction("Index", "Administracion", new { tab = "entidades" });
 
-    [HttpGet]
-    public IActionResult Create() => View(new EntidadFormViewModel());
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(EntidadFormViewModel model)
-    {
-        if (!ModelState.IsValid)
-            return View(model);
-
-        await _entidadService.CreateAsync(AViewModelDto(model));
-
-        TempData["SuccessMessage"] = "Entidad creada correctamente";
-        return VolverAlAbm();
-    }
-
-    [HttpGet]
-    public async Task<IActionResult> Edit(int id)
-    {
-        var entidad = await _entidadService.GetByIdAsync(id);
-        if (entidad is null) return NotFound();
-
-        return View(new EntidadFormViewModel
-        {
-            Id = entidad.Id,
-            Nombre = entidad.Nombre,
-            Direccion = entidad.Direccion,
-            Telefono = entidad.Telefono,
-            Mail = entidad.Mail,
-            SitioWeb = entidad.SitioWeb
-        });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(EntidadFormViewModel model)
-    {
-        if (!ModelState.IsValid)
-            return View(model);
-
-        if (!await _entidadService.UpdateAsync(AViewModelDto(model)))
-            return NotFound();
-
-        TempData["SuccessMessage"] = "Entidad actualizada correctamente";
-        return VolverAlAbm();
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
@@ -84,14 +37,4 @@ public class ConfiguracionesController : Controller
 
         return VolverAlAbm();
     }
-
-    private static EntidadDto AViewModelDto(EntidadFormViewModel model) => new()
-    {
-        Id = model.Id,
-        Nombre = model.Nombre,
-        Direccion = model.Direccion,
-        Telefono = model.Telefono,
-        Mail = model.Mail,
-        SitioWeb = model.SitioWeb
-    };
 }

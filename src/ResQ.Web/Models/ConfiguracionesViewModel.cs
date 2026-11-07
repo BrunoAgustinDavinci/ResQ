@@ -16,12 +16,15 @@ public class EntidadFormViewModel
     public int Id { get; set; }
 
     [Required(ErrorMessage = "El nombre es obligatorio")]
+    [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
     [Display(Name = "Nombre")]
     public string Nombre { get; set; } = string.Empty;
 
+    [StringLength(100, ErrorMessage = "La dirección admite hasta 100 caracteres")]
     [Display(Name = "Dirección")]
     public string? Direccion { get; set; }
 
+    [StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres")]
     [Display(Name = "Teléfono")]
     public string? Telefono { get; set; }
 
