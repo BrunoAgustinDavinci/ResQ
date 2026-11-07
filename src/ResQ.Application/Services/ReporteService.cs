@@ -88,6 +88,7 @@ public class ReporteService : IReporteService
                 .ToListAsync(),
 
             Responsables = await _context.Usuario
+                .Where(u => u.Activo)
                 .OrderBy(u => u.Apellido)
                 .Select(u => new OpcionDto { Id = u.Id, Nombre = u.Nombre + " " + u.Apellido })
                 .ToListAsync(),

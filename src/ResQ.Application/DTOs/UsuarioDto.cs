@@ -11,6 +11,7 @@ public class UsuarioDto
     public string NombreRol { get; set; } = string.Empty;
     public bool EmailVerificado { get; set; }
     public string? FotoPerfil { get; set; }
+    public int CasosAsignados { get; set; }
     public bool DebeCambiarContrasena { get; set; }
     public string NombreCompleto => $"{Nombre} {Apellido}";
 }

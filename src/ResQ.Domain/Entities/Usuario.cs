@@ -12,6 +12,9 @@ public class Usuario : BaseEntity
     public int IdRol { get; set; }
     public bool EmailVerificado { get; set; }
 
+    /// <summary>false = eliminado: se conserva la fila porque el historial y los logs la referencian.</summary>
+    public bool Activo { get; set; } = true;
+
     /// <summary>Ruta relativa dentro de wwwroot; null si no cargo foto.</summary>
     public string? FotoPerfil { get; set; }
 

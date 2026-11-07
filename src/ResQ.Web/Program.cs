@@ -111,6 +111,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        // Si el admin le cambió el mail o el rol, o lo eliminó, la sesión abierta deja de valer.
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var usuarios = ctx.HttpContext.RequestServices.GetRequiredService<ResQ.Application.Interfaces.IUsuarioService>();
+            var vigente = int.TryParse(ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
+                ? await usuarios.GetByIdAsync(id) : null;
+            if (vigente == null
+                || !string.Equals(vigente.Mail, ctx.Principal!.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, StringComparison.OrdinalIgnoreCase)
+                || vigente.NombreRol != ctx.Principal.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)
+            {
+                ctx.RejectPrincipal();
+                await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions.SignOutAsync(ctx.HttpContext, CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     });
 
 // Configurar autorización

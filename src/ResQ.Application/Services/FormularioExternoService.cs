@@ -102,7 +102,7 @@ public class FormularioExternoService : IFormularioExternoService
     private async Task AvisarARevisoresAsync(string texto, int? actorId)
     {
         var revisores = await _context.Usuario
-            .Where(u => u.Rol!.Nombre == RolesSistema.Administrador || u.Rol!.Nombre == RolesSistema.Supervisor)
+            .Where(u => u.Activo && (u.Rol!.Nombre == RolesSistema.Administrador || u.Rol!.Nombre == RolesSistema.Supervisor))
             .Select(u => u.Id)
             .ToListAsync();
 
@@ -174,7 +174,7 @@ public class FormularioExternoService : IFormularioExternoService
             return ResultadoOperacionDto.Error("Seleccionar una prioridad.");
         // 0 = "Sin asignación": el caso queda sin responsable.
         int? asignado = responsableId > 0 ? responsableId : null;
-        if (asignado is not null && !await _context.Usuario.AnyAsync(u => u.Id == asignado))
+        if (asignado is not null && !await _context.Usuario.AnyAsync(u => u.Id == asignado && u.Activo))
             return ResultadoOperacionDto.Error("Seleccionar un responsable.");
 
         var estadoInicial = await _context.Estado.FirstOrDefaultAsync(e => e.EsInicial);

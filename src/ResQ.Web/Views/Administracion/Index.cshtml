@@ -56,7 +56,9 @@
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-controller="Usuario" asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
-                                          onsubmit="return confirm('¿Eliminar a @u.NombreCompleto?')">
+                                          onsubmit="return confirm(@Json.Serialize(u.CasosAsignados > 0
+                                              ? $"El usuario que se desea eliminar tiene {u.CasosAsignados} caso(s) asignado(s). Al eliminarlo, esos casos pasarán a «Sin asignación» y quedará registrado en el historial. ¿Desea continuar?"
+                                              : $"¿Eliminar a {u.NombreCompleto}?"))">
                                         <button type="submit" class="btn btn-sm btn-outline-danger"
                                                 aria-label="Eliminar a @u.NombreCompleto" title="Eliminar">
                                             <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>

@@ -116,6 +116,7 @@ BEGIN
         [FechaDeIngreso] [datetime] NOT NULL,
         [IdRol] [int] NOT NULL,
         [EmailVerificado] [bit] NOT NULL DEFAULT 0,
+        [Activo] [bit] NOT NULL DEFAULT 1,
         [FotoPerfil] [nvarchar](255) NULL,
         -- SEG-01: contraseñas erradas seguidas y hasta cuando queda bloqueada la cuenta.
         [IntentosFallidos] [int] NOT NULL DEFAULT 0,

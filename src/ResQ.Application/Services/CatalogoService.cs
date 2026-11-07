@@ -57,6 +57,7 @@ public class CatalogoService : ICatalogoService
 
     public async Task<List<OpcionDto>> GetUsuariosAsync() =>
         await _context.Usuario
+            .Where(u => u.Activo)
             .OrderBy(u => u.Apellido).ThenBy(u => u.Nombre)
             .Select(u => new OpcionDto { Id = u.Id, Nombre = u.Nombre + " " + u.Apellido })
             .ToListAsync();

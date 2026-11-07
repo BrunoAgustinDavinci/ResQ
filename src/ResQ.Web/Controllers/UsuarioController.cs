@@ -141,8 +141,15 @@ public class UsuarioController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
+        int usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actual) ? actual : 1;
+        if (id == usuarioActualId)
+        {
+            TempData["ErrorMessage"] = "No se puede eliminar el propio usuario.";
+            return VolverAlAbm();
+        }
+
         var aEliminar = await _usuarioService.GetByIdAsync(id);
-        var (exito, motivo) = await _usuarioService.DeleteAsync(id);
+        var (exito, motivo) = await _usuarioService.DeleteAsync(id, usuarioActualId);
 
         if (!exito)
         {
@@ -152,7 +159,6 @@ public class UsuarioController : Controller
 
         if (aEliminar != null)
         {
-            int usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actual) ? actual : 1;
             await _auditoriaService.RegistrarAsync(
                 usuarioActualId, "EliminarUsuario", "Usuario",
                 $"Se eliminó a {aEliminar.NombreCompleto} ({aEliminar.Mail}).");

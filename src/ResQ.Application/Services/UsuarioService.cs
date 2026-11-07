@@ -29,14 +29,20 @@ public class UsuarioService : IUsuarioService
     {
         var usuarios = await _context.Usuario
             .Include(u => u.Rol)
+            .Where(u => u.Activo)
             .ToListAsync();
+        var casos = await _context.Formulario
+            .Where(f => f.IdUsuarioResponsable != null)
+            .GroupBy(f => f.IdUsuarioResponsable!.Value)
+            .Select(g => new { Id = g.Key, N = g.Count() })
+            .ToDictionaryAsync(g => g.Id, g => g.N);
 
-        return usuarios.Select(MapToDto);
+        return usuarios.Select(u => { var d = MapToDto(u); d.CasosAsignados = casos.GetValueOrDefault(u.Id); return d; });
     }
 
     public async Task<(List<UsuarioDto> Usuarios, int Total)> GetPaginadoAsync(int pagina, int tamanoPagina)
     {
-        var query = _context.Usuario.Include(u => u.Rol);
+        var query = _context.Usuario.Include(u => u.Rol).Where(u => u.Activo);
 
         // El COUNT y el Skip/Take van en la consulta: traer toda la tabla para
         // despues descartar en memoria no escala y ademas obliga a materializar
@@ -104,34 +110,38 @@ public class UsuarioService : IUsuarioService
         await _context.SaveChangesAsync();
     }
 
-    public async Task<(bool Exito, string? Motivo)> DeleteAsync(int id)
+    public async Task<(bool Exito, string? Motivo)> DeleteAsync(int id, int usuarioActualId)
     {
         var usuario = await _context.Usuario.FindAsync(id);
-        if (usuario == null) return (true, null);
+        if (usuario == null || !usuario.Activo) return (true, null);
 
-        // Borrado fisico: Usuario tiene FK con DeleteBehavior.Restrict desde
-        // TokenAutenticacion, Historial, LogSistema y Formulario.IdUsuarioResponsable
-        // (ver CRIT-06). SQL Server rechaza el DELETE si existe alguna referencia,
-        // y perder esas filas de todos modos destruiria el rastro de auditoria que
-        // el resto del sistema esta construyendo (ver MED-02, MED-05). Se verifica
-        // antes de intentar, para devolver un motivo legible en vez de un 500.
-        // Los codigos de verificacion y de MFA no cuentan como actividad: un
-        // usuario recien creado ya tiene su codigo de verificacion y, si no, no
-        // se lo podria borrar nunca. Se borran junto con el usuario.
-        var tieneActividad =
-            await _context.Historial.AnyAsync(h => h.IdUsuario == id) ||
-            await _context.LogSistema.AnyAsync(l => l.IdUsuario == id) ||
-            await _context.Formulario.AnyAsync(f => f.IdUsuarioResponsable == id);
-
-        if (tieneActividad)
+        // Los casos que tenia asignados quedan "Sin asignación", con su rastro en el historial.
+        var casos = await _context.Formulario.Where(f => f.IdUsuarioResponsable == id).ToListAsync();
+        foreach (var caso in casos)
         {
-            return (false, "No se puede eliminar: el usuario tiene actividad registrada " +
-                           "(casos asignados, inicios de sesión o historial). Se puede cambiar " +
-                           "el rol o reasignar sus casos en su lugar.");
+            caso.IdUsuarioResponsable = null;
+            var historial = new Historial
+            {
+                IdFormulario = caso.Id,
+                IdUsuario = usuarioActualId,
+                FechaCambio = DateTime.Now,
+                Comentario = $"Reasignación de responsable: se eliminó al usuario {usuario.Nombre} {usuario.Apellido}"
+            };
+            historial.HistorialDetalles.Add(new HistorialDetalle
+            {
+                CampoModificado = "IdUsuarioResponsable",
+                ValorAnterior = id.ToString(),
+                ValorNuevo = null
+            });
+            _context.Historial.Add(historial);
         }
 
+        // Baja logica: el historial y los logs referencian al usuario (FK), asi que
+        // la fila se conserva. Se libera el mail y se anula la contraseña.
+        usuario.Activo = false;
+        usuario.Mail = $"eliminado-{id}@eliminado.invalid";
+        usuario.Contraseña = string.Empty;
         _context.TokenAutenticacion.RemoveRange(_context.TokenAutenticacion.Where(t => t.IdUsuario == id));
-        _context.Usuario.Remove(usuario);
         await _context.SaveChangesAsync();
         return (true, null);
     }

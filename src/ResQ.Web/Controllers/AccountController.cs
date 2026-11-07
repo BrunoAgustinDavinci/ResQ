@@ -141,12 +141,23 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Login));
         }
 
+        // Mismo bloqueo que el login: sin límite se podrían probar los 900.000 códigos.
+        var (bloqueada, hasta) = await _usuarioService.EstadoBloqueoAsync(usuario.Mail);
+        if (bloqueada)
+        {
+            var minutos = Math.Max(1, (int)Math.Ceiling((hasta!.Value - DateTime.Now).TotalMinutes));
+            ModelState.AddModelError(string.Empty, $"Demasiados intentos. Reintentar en {minutos} minuto(s).");
+            return View(model);
+        }
+
         if (!await _tokenService.ConsumirCodigoVerificacionAsync(usuario.Id, model.Codigo))
         {
+            await _usuarioService.RegistrarIntentoFallidoAsync(usuario.Mail);
             ModelState.AddModelError(string.Empty, "Código incorrecto o expirado.");
             return View(model);
         }
 
+        await _usuarioService.ReiniciarIntentosAsync(usuario.Mail);
         await _usuarioService.MarcarEmailVerificadoAsync(usuario.Id);
 
         TempData["SuccessMessage"] = "Cuenta verificada. Ya se puede iniciar sesión.";

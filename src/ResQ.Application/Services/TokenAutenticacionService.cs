@@ -9,6 +9,7 @@ namespace ResQ.Application.Services;
 public class TokenAutenticacionService : ITokenAutenticacionService
 {
     private readonly ResQDbContext _context;
+    private readonly EncryptionService _cifrado;
 
     private const string TipoMfa = "MFA";
     private const string TipoVerificacion = "Verificacion";
@@ -18,9 +19,10 @@ public class TokenAutenticacionService : ITokenAutenticacionService
     private static readonly TimeSpan VigenciaVerificacion = TimeSpan.FromHours(24);
     private static readonly TimeSpan VigenciaRecuperacion = TimeSpan.FromHours(1);
 
-    public TokenAutenticacionService(ResQDbContext context)
+    public TokenAutenticacionService(ResQDbContext context, EncryptionService cifrado)
     {
         _context = context;
+        _cifrado = cifrado;
     }
 
     public Task<string> GenerarCodigoMfaAsync(int usuarioId) =>
@@ -55,7 +57,7 @@ public class TokenAutenticacionService : ITokenAutenticacionService
         _context.TokenAutenticacion.Add(new TokenAutenticacion
         {
             IdUsuario = usuarioId,
-            Token = codigo,
+            Token = _cifrado.Encrypt(codigo)!,
             TipoToken = tipo,
             FechaGeneracion = DateTime.Now,
             FechaExpiracion = DateTime.Now.Add(vigencia),
@@ -68,12 +70,12 @@ public class TokenAutenticacionService : ITokenAutenticacionService
 
     private async Task<bool> ConsumirAsync(int usuarioId, string codigo, string tipo)
     {
-        var token = await _context.TokenAutenticacion
-            .FirstOrDefaultAsync(t => t.IdUsuario == usuarioId
-                                      && t.TipoToken == tipo
-                                      && t.EsValido
-                                      && t.Token == codigo
-                                      && t.FechaExpiracion > DateTime.Now);
+        // El código se guarda cifrado (no se puede buscar por igualdad): se traen
+        // los vigentes del usuario, que son pocos, y se comparan descifrados.
+        var vigentes = await _context.TokenAutenticacion
+            .Where(t => t.IdUsuario == usuarioId && t.TipoToken == tipo && t.EsValido && t.FechaExpiracion > DateTime.Now)
+            .ToListAsync();
+        var token = vigentes.FirstOrDefault(t => _cifrado.Decrypt(t.Token) == codigo);
 
         if (token is null) return false;
 

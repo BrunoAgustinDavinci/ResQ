@@ -16,7 +16,7 @@ public interface IUsuarioService
     Task<bool> MailEnUsoAsync(string mail, int exceptoId = 0);
     Task<UsuarioDto> CreateAsync(UsuarioDto usuarioDto, string password);
     Task UpdateAsync(UsuarioDto usuarioDto);
-    Task<(bool Exito, string? Motivo)> DeleteAsync(int id);
+    Task<(bool Exito, string? Motivo)> DeleteAsync(int id, int usuarioActualId);
     Task<bool> ValidateCredentialsAsync(string email, string password);
 
     /// <summary>SEG-01: si la cuenta esta bloqueada por intentos fallidos y hasta cuando.</summary>
