@@ -89,7 +89,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Edad</label>
-                            <input type="number" class="form-control" value="@Model.Edad" readonly tabindex="-1"
+                            <input type="number" class="form-control" id="detEdad" value="@Model.Edad" disabled
                                    title="Se calcula a partir de la fecha de nacimiento">
                         </div>
                         <div class="col-md-6 position-relative">
@@ -124,7 +124,7 @@
                             @* El mapa es el mismo (OpenStreetMap) que el del tablero; debajo va la direccion
                                escrita, no las coordenadas. Lo arma resqIniciarDireccion. *@
                             <div id="mapaSituacion" class="border" style="height: 240px; border-radius: .5rem; display: none;"></div>
-                            <p id="mapaSituacionAviso" class="text-muted small mb-0 mt-1">Cargá calle y número para ver la ubicación en el mapa.</p>
+                            <p id="mapaSituacionAviso" class="text-muted small mb-0 mt-1">Carga calle y número para ver la ubicación en el mapa.</p>
                         </div>
                     </div>
                 </div>
@@ -367,7 +367,7 @@
             <label for="nuevoComentario" class="form-label fw-semibold small">Nuevo comentario</label>
             <textarea id="nuevoComentario" class="form-control mb-2" rows="3"
                       maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
-                      placeholder="Escribí una novedad del caso..."
+                      placeholder="Escribe una novedad del caso..."
                       oninput="document.getElementById('btnPublicar').disabled = !this.value.trim()"></textarea>
             <div id="comentariosPendientes"></div>
             <div class="d-flex justify-content-end">
@@ -387,7 +387,7 @@
         <div class="table-responsive mb-3">
             <table class="table table-sm align-middle mb-0">
                 <thead class="table-light">
-                    <tr><th>Fecha y hora</th><th>Tipo</th><th>Lugar</th><th>Estado</th><th>Cargado por</th><th class="text-end"></th></tr>
+                    <tr><th>Fecha y hora</th><th>Tipo</th><th>Lugar</th><th>Nota</th><th>Estado</th><th>Cargado por</th><th class="text-end"></th></tr>
                 </thead>
                 <tbody id="listaTurnos">
                     @foreach (var t in turnos)
@@ -396,6 +396,7 @@
                             <td class="@(t.EsPasado ? "text-muted" : "")">@t.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
                             <td>@t.Tipo</td>
                             <td class="text-muted">@(t.Lugar ?? "—")</td>
+                            <td class="text-muted small" style="max-width: 16rem; white-space: pre-wrap;">@(string.IsNullOrWhiteSpace(t.Nota) ? "—" : t.Nota)</td>
                             <td>
                                 <select class="form-select form-select-sm" style="min-width: 8.5rem;" data-original="@t.Estado"
                                         aria-label="Estado del turno" onchange="cambiarEstadoTurno(this)">

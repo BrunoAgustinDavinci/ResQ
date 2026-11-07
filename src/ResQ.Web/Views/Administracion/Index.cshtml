@@ -66,7 +66,6 @@
                     </tbody>
                 </table>
             </div>
-            <p class="text-muted small mt-2">El alta, la edición y la baja de usuarias se hacen en su pantalla, que además maneja la verificación por mail.</p>
         </div>
 
         <!-- ============================ ENTIDADES ============================ -->
@@ -135,7 +134,7 @@
                                 <td>@e.CasosAsociados</td>
                                 <td class="text-end pe-4">
                                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
-                                            onclick="abrirEstado(@Html.Raw(Json.Serialize(e)))">
+                                            data-datos="@System.Text.Json.JsonSerializer.Serialize(e)" onclick="abrirEstado(JSON.parse(this.dataset.datos))">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarEstado" method="post" class="d-inline"
@@ -151,7 +150,6 @@
                     </tbody>
                 </table>
             </div>
-            <p class="text-muted small mt-2">El orden define las columnas del tablero. Tiene que haber siempre un estado inicial.</p>
         </div>
 
         <!-- ============================ PRIORIDADES ============================ -->
@@ -176,7 +174,7 @@
                                 <td>@p.CasosAsociados</td>
                                 <td class="text-end pe-4">
                                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
-                                            onclick="abrirPrioridad(@Html.Raw(Json.Serialize(p)))">
+                                            data-datos="@System.Text.Json.JsonSerializer.Serialize(p)" onclick="abrirPrioridad(JSON.parse(this.dataset.datos))">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarPrioridad" method="post" class="d-inline"
@@ -192,7 +190,6 @@
                     </tbody>
                 </table>
             </div>
-            <p class="text-muted small mt-2">"Crítica" es lo que cuentan los reportes como casos críticos.</p>
         </div>
 
         <!-- ============================ GRUPOS ============================ -->
@@ -213,7 +210,7 @@
                                 <td>@g.CriteriosAsociados</td>
                                 <td class="text-end pe-4">
                                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
-                                            onclick="abrirGrupo(@Html.Raw(Json.Serialize(g)))">
+                                            data-datos="@System.Text.Json.JsonSerializer.Serialize(g)" onclick="abrirGrupo(JSON.parse(this.dataset.datos))">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarGrupo" method="post" class="d-inline"
@@ -250,7 +247,7 @@
                                 <td>@c.CasosAsociados</td>
                                 <td class="text-end pe-4 text-nowrap">
                                     <button type="button" class="btn btn-sm btn-outline-secondary" title="Editar"
-                                            onclick="abrirCriterio(@Html.Raw(Json.Serialize(c)))">
+                                            data-datos="@System.Text.Json.JsonSerializer.Serialize(c)" onclick="abrirCriterio(JSON.parse(this.dataset.datos))">
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarCriterio" method="post" class="d-inline"
@@ -312,7 +309,7 @@
                 <hr class="my-3" />
                 <p class="small text-muted mb-2">
                     EST-AUTO: si un caso se queda sin actividad en este estado, pasa
-                    solo a otro. Dejá los dos campos vacíos para no auto-transicionar.
+                    solo a otro. Deja los dos campos vacíos para no auto-transicionar.
                 </p>
                 <div class="row g-3">
                     <div class="col-6">
@@ -407,7 +404,7 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">Grupo</label>
                     <select name="IdGrupo" class="form-select" required>
-                        <option value="">Elegí un grupo</option>
+                        <option value="">Elige un grupo</option>
                         @foreach (var g in Model.Grupos)
                         {
                             <option value="@g.Id">@g.Nombre</option>

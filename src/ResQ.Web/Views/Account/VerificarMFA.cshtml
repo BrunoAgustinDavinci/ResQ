@@ -30,11 +30,11 @@
             <p class="text-muted small">
                 @if (TempData["MfaAviso"] != null)
                 {
-                    <text>Ingresá el código de 6 dígitos para continuar. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
+                    <text>Ingresa el código de 6 dígitos para continuar. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
                 }
                 else
                 {
-                    <text>Ingresá el código de 6 dígitos que enviamos a tu correo. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
+                    <text>Ingresa el código de 6 dígitos que enviamos a tu correo. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
                 }
             </p>
         </div>
@@ -98,7 +98,7 @@
                 if (!cuenta) return;
                 cuenta.textContent = Math.floor(restantes / 60) + ':' + String(restantes % 60).padStart(2, '0');
                 if (restantes <= 0) {
-                    document.getElementById('cuentaTexto').textContent = 'El código venció. Pedí uno nuevo con «Reenviar código».';
+                    document.getElementById('cuentaTexto').textContent = 'El código venció. Pide uno nuevo con «Reenviar código».';
                     if (verificar) verificar.disabled = true;
                 }
             };

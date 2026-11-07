@@ -38,7 +38,7 @@ public class TurnoService : ITurnoService
     public async Task<ResultadoOperacionDto> GuardarAsync(TurnoDto dto, int usuarioId)
     {
         if (!Tipos.Contains(dto.Tipo))
-            return ResultadoOperacionDto.Error("Elegí un tipo de turno válido.");
+            return ResultadoOperacionDto.Error("Elige un tipo de turno válido.");
 
         if (!Estados.Contains(dto.Estado))
             return ResultadoOperacionDto.Error("Estado de turno inválido.");

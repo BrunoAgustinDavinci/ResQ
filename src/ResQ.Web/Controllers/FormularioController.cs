@@ -231,7 +231,7 @@ public class FormularioController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al leer el Excel de importacion");
-            return (null, "No se pudo leer el archivo. Verificá que sea la hoja de respuestas del Google Form.");
+            return (null, "No se pudo leer el archivo. Verifica que sea la hoja de respuestas del Google Form.");
         }
     }
 

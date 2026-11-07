@@ -57,7 +57,7 @@ public class GrupoFamiliarService : IGrupoFamiliarService
 
         if (uno.IdGrupoFamiliar is not null && otro.IdGrupoFamiliar is not null)
             return ResultadoOperacionDto.Error(
-                "Los dos casos ya pertenecen a grupos familiares distintos. Desvinculá alguno primero.");
+                "Los dos casos ya pertenecen a grupos familiares distintos. Desvincula alguno primero.");
 
         int grupoId;
         if (uno.IdGrupoFamiliar is int idUno)

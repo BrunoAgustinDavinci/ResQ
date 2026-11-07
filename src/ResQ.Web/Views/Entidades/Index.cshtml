@@ -33,7 +33,7 @@
                         <h6 class="fw-bold mb-1">@e.Nombre</h6>
                         @if (!string.IsNullOrWhiteSpace(e.Direccion))
                         {
-                            <div class="small d-flex gap-2">
+                            <div class="small d-flex align-items-center gap-2">
                                 <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">location_on</span>
                                 <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(direccionMapa!)"
                                    target="_blank" rel="noopener" class="text-decoration-none">@e.Direccion</a>
@@ -41,29 +41,23 @@
                         }
                         @if (!string.IsNullOrWhiteSpace(e.Telefono))
                         {
-                            <div class="small d-flex gap-2">
+                            <div class="small d-flex align-items-center gap-2">
                                 <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">call</span>
                                 <a href="tel:@e.Telefono" class="text-decoration-none">@e.Telefono</a>
                             </div>
                         }
                         @if (!string.IsNullOrWhiteSpace(e.Mail))
                         {
-                            <div class="small d-flex gap-2">
+                            <div class="small d-flex align-items-center gap-2">
                                 <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">mail</span>
                                 <a href="mailto:@e.Mail" class="text-decoration-none text-break">@e.Mail</a>
                             </div>
                         }
                         @if (!string.IsNullOrWhiteSpace(e.SitioWeb))
                         {
-                            <div class="small d-flex gap-2">
+                            <div class="small d-flex align-items-center gap-2">
                                 <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">language</span>
                                 <a href="@e.SitioWeb" target="_blank" rel="noopener" class="text-decoration-none text-break">@e.SitioWeb</a>
-                            </div>
-                        }
-                        @if (User.IsInRole(RolesSistema.Administrador))
-                        {
-                            <div class="mt-auto pt-2 text-end">
-                                <a asp-controller="Configuraciones" asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Editar</a>
                             </div>
                         }
                     </div>

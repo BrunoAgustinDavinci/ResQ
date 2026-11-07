@@ -105,7 +105,7 @@ public class NotificacionService : INotificacionService
     public async Task<ResultadoOperacionDto> GuardarPreferenciasAsync(int usuarioId, PreferenciasNotificacionDto preferencias)
     {
         if (!preferencias.PorMail && !preferencias.EnApp)
-            return ResultadoOperacionDto.Error("Dejá activo al menos un medio de aviso: mail o la aplicación.");
+            return ResultadoOperacionDto.Error("Deja activo al menos un medio de aviso: mail o la aplicación.");
 
         var usuario = await _context.Usuario.FindAsync(usuarioId);
         if (usuario is null) return ResultadoOperacionDto.Error("No se encontró el usuario.");

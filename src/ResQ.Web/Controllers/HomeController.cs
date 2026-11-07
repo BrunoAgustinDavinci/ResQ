@@ -368,7 +368,7 @@ public class HomeController : Controller
     {
         if (!AdjuntosDesbloqueados)
             return StatusCode(StatusCodes.Status403Forbidden,
-                "Volvé a ingresar tu contraseña para ver los adjuntos.");
+                "Vuelve a ingresar tu contraseña para ver los adjuntos.");
 
         var formularioId = await _adjuntoService.GetFormularioIdAsync(id);
         if (formularioId == null || await ObtenerCasoAccesibleAsync(formularioId.Value) == null) return NotFound();
@@ -419,7 +419,7 @@ public class HomeController : Controller
             var errores = ModelState
                 .Where(e => e.Value?.Errors.Count > 0)
                 .ToDictionary(e => e.Key, e => e.Value!.Errors.First().ErrorMessage);
-            return Json(new { success = false, message = "Revisá los campos marcados.", errores });
+            return Json(new { success = false, message = "Revisa los campos marcados.", errores });
         }
 
         try
@@ -650,10 +650,10 @@ public class DetalleSituacionRequest
     [System.ComponentModel.DataAnnotations.Range(0, int.MaxValue)]
     public int IdUsuarioResponsable { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí un estado")]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elige un estado")]
     public int IdEstado { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elegí una prioridad")]
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue, ErrorMessage = "Elige una prioridad")]
     public int IdPrioridad { get; set; }
 }
 

@@ -53,7 +53,7 @@ public class CasoExternoViewModel
     [Display(Name = "Código postal")]
     public string CodigoPostal { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue, ErrorMessage = "Elegí la institución que solicita")]
+    [Range(1, int.MaxValue, ErrorMessage = "Elige la institución que solicita")]
     [Display(Name = "Institución que solicita el ingreso")]
     public int EntidadId { get; set; }
 

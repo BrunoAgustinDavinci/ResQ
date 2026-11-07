@@ -59,7 +59,7 @@ public class AccountController : Controller
         {
             var minutos = Math.Max(1, (int)Math.Ceiling((bloqueadoHasta!.Value - DateTime.Now).TotalMinutes));
             ModelState.AddModelError(string.Empty,
-                $"Cuenta bloqueada por intentos fallidos. Probá de nuevo en {minutos} minuto(s) " +
+                $"Cuenta bloqueada por intentos fallidos. Prueba de nuevo en {minutos} minuto(s) " +
                 "o restablecé tu contraseña.");
             return View(model);
         }
@@ -82,7 +82,7 @@ public class AccountController : Controller
 
         if (!usuario!.EmailVerificado)
         {
-            TempData["VerificarAviso"] = "Todavía no verificaste tu cuenta. Ingresá el código que te enviamos por correo.";
+            TempData["VerificarAviso"] = "Todavía no verificaste tu cuenta. Ingresa el código que te enviamos por correo.";
             return RedirectToAction(nameof(Verificar), new { email = usuario.Mail });
         }
 
@@ -104,7 +104,7 @@ public class AccountController : Controller
             // varado en la pantalla siguiente sin manera de avanzar ni de saber por que.
             _logger.LogError(ex, "No se pudo enviar el codigo MFA a {Mail}", usuario.Mail);
             TempData["MfaAviso"] = "No pudimos enviarte el código por correo. " +
-                                   "Revisá la configuración de envío o contactá al administrador.";
+                                   "Revisa la configuración de envío o contacta al administrador.";
         }
 
         // En desarrollo el codigo se muestra en pantalla para poder trabajar sin
@@ -137,7 +137,7 @@ public class AccountController : Controller
 
         if (usuario.EmailVerificado)
         {
-            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Podés iniciar sesión.";
+            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Puedes iniciar sesión.";
             return RedirectToAction(nameof(Login));
         }
 
@@ -149,7 +149,7 @@ public class AccountController : Controller
 
         await _usuarioService.MarcarEmailVerificadoAsync(usuario.Id);
 
-        TempData["SuccessMessage"] = "Cuenta verificada. Ya podés iniciar sesión.";
+        TempData["SuccessMessage"] = "Cuenta verificada. Ya puedes iniciar sesión.";
         return RedirectToAction(nameof(Login));
     }
 
@@ -167,7 +167,7 @@ public class AccountController : Controller
 
         if (usuario.EmailVerificado)
         {
-            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Podés iniciar sesión.";
+            TempData["SuccessMessage"] = "Tu cuenta ya estaba verificada. Puedes iniciar sesión.";
             return RedirectToAction(nameof(Login));
         }
 
@@ -181,7 +181,7 @@ public class AccountController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "No se pudo reenviar el codigo de verificacion a {Mail}", usuario.Mail);
-            TempData["VerificarAviso"] = "No pudimos reenviar el código por correo. Contactá al administrador.";
+            TempData["VerificarAviso"] = "No pudimos reenviar el código por correo. Contacta al administrador.";
         }
 
         if (_env.IsDevelopment())
@@ -211,7 +211,7 @@ public class AccountController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "No se pudo reenviar el codigo MFA a {Mail}", usuario.Mail);
-            TempData["MfaAviso"] = "No pudimos reenviarte el código por correo. Contactá al administrador.";
+            TempData["MfaAviso"] = "No pudimos reenviarte el código por correo. Contacta al administrador.";
         }
 
         if (_env.IsDevelopment())
@@ -398,7 +398,7 @@ public class AccountController : Controller
         }
 
         await _auditoriaService.RegistrarAsync(usuario.Id, "Restablecer", "Usuario", "Contraseña restablecida por código");
-        TempData["LoginAviso"] = "Listo, ya podés entrar con tu contraseña nueva.";
+        TempData["LoginAviso"] = "Listo, ya puedes entrar con tu contraseña nueva.";
         return RedirectToAction(nameof(Login));
     }
 

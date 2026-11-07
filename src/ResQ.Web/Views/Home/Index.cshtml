@@ -275,7 +275,7 @@
                             if (!res.success) { revertir(res.message || 'No se pudo cambiar el estado del caso.'); return; }
                             pintarTarjetaSegunColumna(evt.item, evt.to);
                         })
-                        .catch(() => revertir('No se pudo cambiar el estado: revisá la conexión e intentá de nuevo.'));
+                        .catch(() => revertir('No se pudo cambiar el estado: revisa la conexión e intentá de nuevo.'));
                     }
                 });
             });
@@ -574,7 +574,7 @@
         // ---------------------------------------------------------------
         function leerFormTurno(formularioId) {
             const fecha = document.getElementById('turnoFecha');
-            if (!fecha.value) { resqAviso('Poné la fecha y hora del turno.', 'warning'); fecha.focus(); return null; }
+            if (!fecha.value) { resqAviso('Ingresa la fecha y la hora del turno.', 'warning'); fecha.focus(); return null; }
             return {
                 Id: 0,
                 IdFormulario: formularioId,
@@ -585,6 +585,18 @@
                 Estado: 'Pendiente'
             };
         }
+
+        // La edad se muestra al instante al cambiar la fecha de nacimiento.
+        document.addEventListener('input', e => {
+            if (e.target.id !== 'detFechaNacimiento') return;
+            const edad = document.getElementById('detEdad');
+            const nacimiento = new Date(e.target.value + 'T00:00:00');
+            if (!edad || isNaN(nacimiento)) { if (edad) edad.value = ''; return; }
+            const hoy = new Date();
+            let anios = hoy.getFullYear() - nacimiento.getFullYear();
+            if (hoy.getMonth() < nacimiento.getMonth() || (hoy.getMonth() === nacimiento.getMonth() && hoy.getDate() < nacimiento.getDate())) anios--;
+            edad.value = anios >= 0 ? anios : '';
+        });
 
         function limpiarFormTurno() {
             document.getElementById('turnoFecha').value = '';
@@ -699,7 +711,7 @@
             const input = document.getElementById('passwordDesbloqueoAdjuntos');
             const msg = document.getElementById('desbloqueoAdjuntosMsg');
             const contrasena = input.value;
-            if (!contrasena) { msg.textContent = 'Ingresá tu contraseña.'; return; }
+            if (!contrasena) { msg.textContent = 'Ingresa tu contraseña.'; return; }
 
             resqFetchJson('/Home/DesbloquearAdjuntos', {
                 method: 'POST',
@@ -721,7 +733,7 @@
             // Acepta lo elegido de la lista ("#SIT-005 — Nombre") o un numero escrito a mano.
             const otroFormularioId = parseInt((input.value.match(/\d+/) || [])[0]);
             const msg = document.getElementById('familiarMsg');
-            if (!otroFormularioId) { msg.textContent = 'Elegí un caso de la lista o escribí su número.'; return; }
+            if (!otroFormularioId) { msg.textContent = 'Elige un caso de la lista o escribe su número.'; return; }
 
             resqFetchJson('/Home/VincularFamiliar', {
                 method: 'POST',

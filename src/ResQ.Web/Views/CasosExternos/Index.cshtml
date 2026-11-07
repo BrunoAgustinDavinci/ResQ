@@ -9,7 +9,7 @@
         <div>
             <h1 class="h4 mb-1">Bandeja de situaciones</h1>
             <p class="text-muted small mb-0">
-                Casos que llegaron por la página pública o por la importación. Se revisan de a uno: elegí la prioridad
+                Casos que llegaron por la página pública o por la importación. Se revisan de a uno: elige la prioridad
                 y el responsable y aceptá el caso, o devolvelo con un motivo.
             </p>
         </div>
@@ -27,7 +27,7 @@
         <div class="text-center text-muted py-5" role="status">
             <span class="material-symbols-outlined d-block mb-2" style="font-size:3rem;" aria-hidden="true">inbox</span>
             <h2 class="h5 mb-1">No hay situaciones para revisar</h2>
-            <p class="mb-0">Cuando llegue un caso por el formulario público o se importe un Excel, aparece acá.</p>
+            <p class="mb-0">Cuando llegue un caso por el formulario público o se importe un Excel, aparece aquí.</p>
         </div>
     }
     else
@@ -59,7 +59,7 @@
         @if (avisos.Any())
         {
             <div class="alert alert-warning" role="alert">
-                <strong>Revisá antes de aceptar:</strong>
+                <strong>Revisa antes de aceptar:</strong>
                 <ul class="mb-0">
                     @foreach (var aviso in avisos)
                     {
@@ -174,7 +174,7 @@
                 <div class="col-md-6">
                     <label class="form-label fw-semibold" for="prioridadId">Prioridad</label>
                     <select id="prioridadId" name="prioridadId" class="form-select" required>
-                        <option value="">Elegí una prioridad…</option>
+                        <option value="">Elige una prioridad…</option>
                         @foreach (var prioridad in Model.Prioridades)
                         {
                             <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
@@ -217,7 +217,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted small">Subí el Excel con las respuestas del Google Form (una fila por caso). Los casos quedan acá, pendientes de revisar.</p>
+                <p class="text-muted small">Sube el Excel con las respuestas del Google Form (una fila por caso). Los casos quedan aquí, pendientes de revisar.</p>
                 <label class="form-label fw-semibold" for="archivoImportacion">Archivo Excel (.xlsx, hasta 5 MB)</label>
                 <input type="file" id="archivoImportacion" class="form-control" accept=".xlsx" />
                 <div id="resultadoImportacion" class="mt-3" role="status"></div>
@@ -246,7 +246,7 @@
 
         function subirArchivo() {
             const archivo = document.getElementById('archivoImportacion').files[0];
-            if (!archivo) { mostrarResultado('warning', 'Elegí un archivo Excel.'); return; }
+            if (!archivo) { mostrarResultado('warning', 'Elige un archivo Excel.'); return; }
 
             const boton = document.getElementById('btnImportar');
             boton.disabled = true;

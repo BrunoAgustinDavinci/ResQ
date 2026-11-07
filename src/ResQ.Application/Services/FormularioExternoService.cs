@@ -171,11 +171,11 @@ public class FormularioExternoService : IFormularioExternoService
         if (fila.Estado != FormularioExterno.EstadoPendiente) return ResultadoOperacionDto.Error("Este caso ya fue revisado.");
 
         if (!await _context.Prioridad.AnyAsync(p => p.Id == prioridadId))
-            return ResultadoOperacionDto.Error("Elegí una prioridad.");
+            return ResultadoOperacionDto.Error("Elige una prioridad.");
         // 0 = "Sin asignación": el caso queda sin responsable.
         int? asignado = responsableId > 0 ? responsableId : null;
         if (asignado is not null && !await _context.Usuario.AnyAsync(u => u.Id == asignado))
-            return ResultadoOperacionDto.Error("Elegí un responsable.");
+            return ResultadoOperacionDto.Error("Elige un responsable.");
 
         var estadoInicial = await _context.Estado.FirstOrDefaultAsync(e => e.EsInicial);
         if (estadoInicial is null) return ResultadoOperacionDto.Error("No hay un estado inicial configurado.");
@@ -219,7 +219,7 @@ public class FormularioExternoService : IFormularioExternoService
     public async Task<ResultadoOperacionDto> RechazarAsync(int id, int usuarioId, string motivo)
     {
         motivo = (motivo ?? string.Empty).Trim();
-        if (motivo.Length == 0) return ResultadoOperacionDto.Error("Indicá el motivo de la devolución.");
+        if (motivo.Length == 0) return ResultadoOperacionDto.Error("Indica el motivo de la devolución.");
         if (motivo.Length > LargoMaximoMotivo)
             return ResultadoOperacionDto.Error($"El motivo no puede superar los {LargoMaximoMotivo} caracteres.");
 

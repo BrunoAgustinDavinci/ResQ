@@ -117,7 +117,7 @@ public class UsuarioService : IUsuarioService
         if (tieneActividad)
         {
             return (false, "No se puede eliminar: el usuario tiene actividad registrada " +
-                           "(casos asignados, inicios de sesión o historial). Podés cambiarle " +
+                           "(casos asignados, inicios de sesión o historial). Puedes cambiarle " +
                            "el rol o reasignar sus casos en su lugar.");
         }
 

@@ -102,7 +102,7 @@ public class PerfilController : Controller
             if (!ExtensionesFoto.Contains(extension))
             {
                 ModelState.AddModelError(nameof(model.Foto),
-                    "Formato no permitido. Usá JPG, PNG, GIF o WEBP.");
+                    "Formato no permitido. Usa JPG, PNG, GIF o WEBP.");
                 return View(model);
             }
 

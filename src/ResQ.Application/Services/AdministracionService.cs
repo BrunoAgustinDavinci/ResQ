@@ -60,7 +60,7 @@ public class AdministracionService : IAdministracionService
         // nuevos sin estado con el que nacer.
         if (!dto.EsInicial && estado.EsInicial &&
             !await _context.Estado.AnyAsync(e => e.Id != estado.Id && e.EsInicial))
-            return ResultadoOperacionDto.Error("Tiene que haber un estado inicial: marcá otro antes de sacarle la marca a este.");
+            return ResultadoOperacionDto.Error("Tiene que haber un estado inicial: marca otro antes de sacarle la marca a este.");
 
         // EST-AUTO: los dos campos van juntos, y el destino no puede ser el mismo estado.
         if (dto.DiasParaAutoTransicion.HasValue != dto.IdEstadoDestinoAutoTransicion.HasValue)
@@ -108,7 +108,7 @@ public class AdministracionService : IAdministracionService
             return ResultadoOperacionDto.Error($"No se puede eliminar \"{estado.Nombre}\": tiene {casos} caso(s) en ese estado.");
 
         if (estado.EsInicial && !await _context.Estado.AnyAsync(e => e.Id != id && e.EsInicial))
-            return ResultadoOperacionDto.Error("Es el único estado inicial: marcá otro antes de eliminarlo.");
+            return ResultadoOperacionDto.Error("Es el único estado inicial: marca otro antes de eliminarlo.");
 
         _context.Estado.Remove(estado);
         await _context.SaveChangesAsync();
@@ -239,7 +239,7 @@ public class AdministracionService : IAdministracionService
         if (error is not null) return ResultadoOperacionDto.Error(error);
 
         if (!await _context.Grupo.AnyAsync(g => g.Id == dto.IdGrupo))
-            return ResultadoOperacionDto.Error("Elegí un grupo de evaluación.");
+            return ResultadoOperacionDto.Error("Elige un grupo de evaluación.");
 
         var criterio = dto.Id == 0 ? new Criterio() : await _context.Criterio.FindAsync(dto.Id);
         if (criterio is null) return ResultadoOperacionDto.Error("El criterio no existe.");
