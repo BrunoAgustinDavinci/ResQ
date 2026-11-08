@@ -67,7 +67,7 @@ SET IDENTITY_INSERT Usuario ON;
 -- retroactivamente con una verificacion que no existia cuando se cargaron.
 INSERT INTO Usuario (Id, Nombre, Apellido, Mail, Contraseña, FechaDeIngreso, IdRol, EmailVerificado) VALUES
 (1, 'Admin', 'ResQ', 'vkrdiaphony@gmail.com', '123', '2025-01-15 08:00:00', 1, 1),
-(2, 'María', 'González', 'vkrdiaphony+supervisor@gmail.com', '123r', '2025-02-01 08:00:00', 2, 1),
+(2, 'María', 'González', 'supervisorresq@gmail.com', '123', '2025-02-01 08:00:00', 2, 1),
 (3, 'Operador', 'ResQ', 'resq.sanmiguel@gmail.com', '123', '2025-02-15 08:00:00', 3, 1);
 SET IDENTITY_INSERT Usuario OFF;
 
