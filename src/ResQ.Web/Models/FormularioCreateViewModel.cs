@@ -49,9 +49,6 @@ public class FormularioCreateViewModel
     public string? Localidad { get; set; }
     public string? IdDepartamentoGeoref { get; set; }
 
-    [Display(Name = "Institución educativa")]
-    public string? InstitucionEducativa { get; set; }
-
     // Información del Solicitante
     [Required(ErrorMessage = "El nombre del solicitante es obligatorio")]
     [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]

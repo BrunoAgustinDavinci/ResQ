@@ -20,6 +20,7 @@ public class AvisosEnSegundoPlano : BackgroundService
     /// <summary>Con cuánta anticipación se avisa un turno.</summary>
     private static readonly TimeSpan Anticipacion = TimeSpan.FromHours(48);
 
+    private DateTime _edadesAl = DateTime.MinValue;   // último día en que se recalcularon las edades
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<AvisosEnSegundoPlano> _logger;
 
@@ -37,6 +38,12 @@ public class AvisosEnSegundoPlano : BackgroundService
         {
             try
             {
+                if (_edadesAl != DateTime.Today)
+                {
+                    using var scope = _scopeFactory.CreateScope();
+                    await MantenimientoService.RecalcularEdadesAsync(scope.ServiceProvider.GetRequiredService<ResQ.Infrastructure.Data.ResQDbContext>());
+                    _edadesAl = DateTime.Today;
+                }
                 await GenerarRecordatoriosDeTurnosAsync();
                 await EnviarMailsPendientesAsync();
                 await TransicionarEstadosVencidosAsync();

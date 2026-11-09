@@ -150,6 +150,7 @@ using (var scope = app.Services.CreateScope())
             scope.ServiceProvider.GetRequiredService<ResQDbContext>(),
             scope.ServiceProvider.GetRequiredService<EncryptionService>(),
             Path.Combine(app.Environment.ContentRootPath, "App_Data")).CifrarDatosEnClaroAsync();
+        await MantenimientoService.RecalcularEdadesAsync(scope.ServiceProvider.GetRequiredService<ResQDbContext>());
     }
     catch (Exception ex)
     {

@@ -25,6 +25,29 @@ public class MantenimientoService
         _rutaAdjuntos = rutaAdjuntos;
     }
 
+    /// <summary>
+    /// La edad se guarda como número y no cambia sola cuando pasa un cumpleaños: se
+    /// recalcula desde la fecha de nacimiento (al iniciar y una vez por día), así los
+    /// reportes que filtran por edad siempre ven la de hoy.
+    /// </summary>
+    public static async Task RecalcularEdadesAsync(ResQDbContext context)
+    {
+        var hoy = DateTime.Today;
+        static int EdadA(DateTime nacimiento, DateTime hoy)
+        {
+            var edad = hoy.Year - nacimiento.Year;
+            if (nacimiento.Date > hoy.AddYears(-edad)) edad--;
+            return edad;
+        }
+
+        foreach (var f in await context.Formulario.Where(f => f.FechaNacimiento != null).ToListAsync())
+            f.Edad = EdadA(f.FechaNacimiento!.Value, hoy);
+        foreach (var f in await context.FormularioExterno.Where(f => f.FechaNacimiento != null).ToListAsync())
+            f.Edad = EdadA(f.FechaNacimiento!.Value, hoy);
+
+        await context.SaveChangesAsync();
+    }
+
     public async Task CifrarDatosEnClaroAsync()
     {
         foreach (var f in await _context.Formulario.ToListAsync())

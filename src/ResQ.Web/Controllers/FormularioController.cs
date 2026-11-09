@@ -89,7 +89,6 @@ public class FormularioController : Controller
             Longitud = formulario.Longitud?.ToString(CultureInfo.InvariantCulture),
             Localidad = formulario.Localidad,
             IdDepartamentoGeoref = formulario.IdDepartamentoGeoref,
-            InstitucionEducativa = null,
             NombreSolicitante = formulario.NombreSolicitante,
             MailSolicitante = formulario.MailSolicitante,
             TelefonoSolicitante = formulario.TelefonoSolicitante,
