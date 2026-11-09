@@ -651,7 +651,7 @@
             const lista = porId(o.lista), pista = porId(o.pista), mapaEl = porId(o.mapa), pie = porId(o.pie);
             if (!calle || !altura || !lista || !mapaEl) return null;
 
-            const PISTA_INICIAL = 'Elegir la calle de la lista para ubicarla con precisión.';
+            const PISTA_INICIAL = '';
             let elegida = null, items = [], activo = -1, mapa = null, marcador = null;
             let temporizadorCalles = null, temporizadorAltura = null, pedidoCalles = 0, pedidoUbicar = 0, aplicando = false;
 

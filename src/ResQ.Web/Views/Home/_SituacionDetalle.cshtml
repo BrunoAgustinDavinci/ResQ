@@ -130,7 +130,6 @@
                                 <label class="form-label">Edad</label>
                                 <input type="number" class="form-control" id="detEdad" value="@Model.Edad" disabled
                                        title="Se calcula a partir de la fecha de nacimiento">
-                                <div class="dt-pista">Se calcula sola</div>
                             </div>
                         </div>
                     </section>
@@ -179,7 +178,6 @@
                         <section class="dt-panel">
                             <div class="d-flex align-items-center justify-content-between">
                                 <h2 class="dt-h">Criterios de evaluación</h2>
-                                <a asp-controller="Formulario" asp-action="Edit" asp-route-id="@Model.Id" class="small fw-semibold">Editar en el formulario completo</a>
                             </div>
                             <div class="dt-criterios">
                                 @foreach (var grupo in Model.CriteriosPorGrupo)
@@ -301,7 +299,6 @@
                                 }
                             </select>
                         </div>
-                        <p class="dt-pista mb-0">Solo supervisión y administración pueden reasignar el caso.</p>
                     </section>
 
                     <section class="dt-panel">
@@ -375,40 +372,39 @@
                         <h2 class="dt-h">Grupo familiar</h2>
                         @* FAM-01: se aplica al toque (no es un cambio pendiente del Guardar
                            general), porque afecta a otro caso ademas de este. *@
-                        @if (hermanos.Any())
+                        @foreach (var h in hermanos)
                         {
-                            @foreach (var h in hermanos)
-                            {
-                                <div class="dt-hermano">
-                                    <span class="dt-av cuadrado" aria-hidden="true">@Iniciales(h.NombreMenor)</span>
-                                    <span class="d-flex flex-column flex-grow-1" style="min-width: 0">
-                                        <span class="dt-pista">SIT-@h.Id.ToString("D3")</span>
-                                        <span style="font-size: 14px; font-weight: 600" class="text-truncate">@h.NombreMenor</span>
-                                    </span>
-                                    @if (!string.IsNullOrEmpty(h.NombreEstado))
-                                    {
-                                        <span class="dt-pista fw-semibold">@h.NombreEstado</span>
-                                    }
-                                </div>
-                            }
-                            <button type="button" class="dt-btn peligro align-self-start" onclick="desvincularFamiliar(@Model.Id)">Desvincular de este grupo</button>
-                            <p class="dt-pista mb-0">Este cambio se aplica enseguida porque afecta también al otro caso.</p>
+                            <div class="dt-hermano">
+                                <span class="dt-av cuadrado" aria-hidden="true">@Iniciales(h.NombreMenor)</span>
+                                <span class="d-flex flex-column flex-grow-1" style="min-width: 0">
+                                    <span class="dt-pista">SIT-@h.Id.ToString("D3")</span>
+                                    <span style="font-size: 14px; font-weight: 600" class="text-truncate">@h.NombreMenor</span>
+                                </span>
+                                @if (!string.IsNullOrEmpty(h.NombreEstado))
+                                {
+                                    <span class="dt-pista fw-semibold">@h.NombreEstado</span>
+                                }
+                            </div>
                         }
-                        else
+                        @if (!hermanos.Any())
                         {
                             <p class="dt-pista mb-0">Sin casos familiares vinculados.</p>
-                            <div class="d-flex gap-2">
-                                @* Buscador: se escribe el número o el nombre, o se elige de la lista. *@
-                                <input type="text" class="form-control" id="otroCasoFamiliar" list="casosVinculables" autocomplete="off"
-                                       placeholder="Buscar por número o nombre" aria-label="Otro caso del grupo familiar" />
-                                <datalist id="casosVinculables">
-                                    @foreach (var c in casosVinculables)
-                                    {
-                                        <option value="#SIT-@c.Id.ToString("D3") — @c.Nombre"></option>
-                                    }
-                                </datalist>
-                                <button type="button" class="dt-btn desbloquear" onclick="vincularFamiliar(@Model.Id)">Vincular</button>
-                            </div>
+                        }
+                        <div class="d-flex gap-2">
+                            @* Buscador: se escribe el número o el nombre, o se elige de la lista. Se puede repetir para sumar más personas. *@
+                            <input type="text" class="form-control" id="otroCasoFamiliar" list="casosVinculables" autocomplete="off"
+                                   placeholder="@(hermanos.Any() ? "Sumar otra persona: número o nombre" : "Buscar por número o nombre")" aria-label="Otro caso del grupo familiar" />
+                            <datalist id="casosVinculables">
+                                @foreach (var c in casosVinculables.Where(c => c.Id != Model.Id && !hermanos.Any(h => h.Id == c.Id)))
+                                {
+                                    <option value="#SIT-@c.Id.ToString("D3") — @c.Nombre"></option>
+                                }
+                            </datalist>
+                            <button type="button" class="dt-btn desbloquear" onclick="vincularFamiliar(@Model.Id)">Vincular</button>
+                        </div>
+                        @if (hermanos.Any())
+                        {
+                            <button type="button" class="dt-btn peligro align-self-start" onclick="desvincularFamiliar(@Model.Id)">Desvincular de este grupo</button>
                         }
                         <div id="familiarMsg" class="small" role="status" aria-live="polite"></div>
                     </section>
@@ -503,7 +499,7 @@
 
         <!-- ================= HISTORIAL ================= -->
         <div class="tab-pane fade" id="tabHistorial" role="tabpanel">
-            <div class="dt-grid dt-grid-historial">
+            <div class="dt-grid-historial">
                 <div class="dt-linea">
                     @if (!historial.Any())
                     {
@@ -539,10 +535,6 @@
                         }
                     }
                 </div>
-                <aside class="dt-aviso-historial">
-                    <h2>Cada cambio queda registrado</h2>
-                    <p>Se guarda quién cambió qué y cuándo.</p>
-                </aside>
             </div>
         </div>
     </div>

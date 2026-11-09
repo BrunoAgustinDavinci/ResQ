@@ -271,8 +271,8 @@ h1, h2, h3, h4, h5, .font-manrope {
 
 .dt-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
 .dt-grid-turnos { grid-template-columns: 1.6fr 1fr; }
-.dt-grid-historial { grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; }
-@media (max-width: 991.98px) { .dt-grid, .dt-grid-turnos, .dt-grid-historial { grid-template-columns: minmax(0, 1fr); } }
+.dt-grid-historial { max-width: 860px; }
+@media (max-width: 991.98px) { .dt-grid, .dt-grid-turnos { grid-template-columns: minmax(0, 1fr); } }
 
 .dt-panel { background: #FFFFFF; border: 1px solid var(--resq-borde); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .dt-h { margin: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
