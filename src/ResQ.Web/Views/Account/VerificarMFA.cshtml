@@ -2,93 +2,72 @@
     // Segundos que le quedan al codigo (lo fija AccountController al generarlo).
     var segundosRestantes = long.TryParse(Context.Session.GetString("MFA_Vence"), out var vence)
         ? Math.Max(0, (int)(new DateTime(vence) - DateTime.Now).TotalSeconds) : 60;
-    Layout = null;
-    ViewData["Title"] = "Verificación MFA";
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Verificación en dos pasos";
 }
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Verificación — ResQ</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
-    <style>
-        body { font-family: 'Inter', sans-serif; background: #f7f9fb; }
-        .card { border-radius: 20px; box-shadow: 0 12px 40px -8px rgba(9,20,38,0.12); border: none; }
-        .code-input { font-size: 2rem; font-weight: 800; letter-spacing: 0.5rem; text-align: center; border: 2px solid #e2e8f0; border-radius: 12px; padding: 1rem; }
-        .code-input:focus { border-color: #4c8dff; box-shadow: 0 0 0 3px rgba(76,141,255,0.15); outline: none; }
-    </style>
-</head>
-<body class="d-flex align-items-center justify-content-center min-vh-100">
-    <div class="card p-5" style="max-width:420px;width:100%;">
-        <div class="text-center mb-4">
-            <div style="width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#4c8dff,#091426);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
-                <span style="color:white;font-size:1.5rem;">🔐</span>
-            </div>
-            <h4 class="fw-bold mb-1" style="font-family:'Manrope',sans-serif;">Verificación en dos pasos</h4>
-            <p class="text-muted small">
-                @if (TempData["MfaAviso"] != null)
-                {
-                    <text>Ingresar el código de 6 dígitos para continuar. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
-                }
-                else
-                {
-                    <text>Ingresar el código de 6 dígitos enviado por correo. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
-                }
-            </p>
-        </div>
 
+<div style="display: flex; flex-direction: column; gap: 8px">
+    <h2 class="auth-titulo">Verificación en dos pasos</h2>
+    <p class="auth-subtitulo">
         @if (TempData["MfaAviso"] != null)
         {
-            <div class="alert alert-warning py-2 small mb-3">
-                <strong>No se pudo enviar el correo.</strong><br />
-                @TempData["MfaAviso"]
-            </div>
+            <text>Ingresar el código de 6 dígitos para continuar. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
         }
-        @if (TempData["MfaInfo"] != null)
+        else
         {
-            <div class="alert alert-info py-2 small mb-3">@TempData["MfaInfo"]</div>
+            <text>Ingresar el código de 6 dígitos enviado por correo. <span id="cuentaTexto">Vence en <strong id="cuentaRegresiva">1:00</strong>.</span></text>
         }
+    </p>
+</div>
 
-        @if (TempData["MfaCodigoDev"] != null)
-        {
-            <div class="alert alert-secondary py-2 mb-3" style="border:1px dashed #94a3b8;">
-                <div class="small text-muted mb-1">
-                    <strong>Modo desarrollo</strong> — este bloque no aparece fuera de Development.
-                </div>
-                <div class="text-center fw-bold" style="font-size:1.5rem;letter-spacing:0.4rem;">
-                    @TempData["MfaCodigoDev"]
-                </div>
-            </div>
-        }
+@if (TempData["MfaAviso"] != null)
+{
+    <div class="alert alert-warning py-2 small mb-0">
+        <strong>No se pudo enviar el correo.</strong><br />
+        @TempData["MfaAviso"]
+    </div>
+}
+@if (TempData["MfaInfo"] != null)
+{
+    <div class="alert alert-info py-2 small mb-0">@TempData["MfaInfo"]</div>
+}
 
-        @if (ViewBag.Error != null)
-        {
-            <div class="alert alert-danger">@ViewBag.Error</div>
-        }
-
-        <form asp-action="VerificarMFA" method="post">
-            @Html.AntiForgeryToken()
-            <div class="mb-4">
-                <input type="text" name="codigo" class="form-control code-input"
-                       maxlength="6" placeholder="000000" autocomplete="one-time-code"
-                       inputmode="numeric" pattern="[0-9]{6}" required autofocus />
-            </div>
-            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-                Verificar acceso
-            </button>
-        </form>
-
-        <form asp-action="ReenviarMFA" method="post" class="text-center mt-3">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-link btn-sm text-decoration-none p-0">¿No llegó? Reenviar código</button>
-        </form>
-        <div class="text-center mt-2">
-            <a asp-action="Login" class="text-muted small">← Volver al inicio de sesión</a>
+@if (TempData["MfaCodigoDev"] != null)
+{
+    <div class="alert alert-secondary py-2 mb-0" style="border:1px dashed #94a3b8;">
+        <div class="small text-muted mb-1">
+            <strong>Modo desarrollo</strong> — este bloque no aparece fuera de Development.
+        </div>
+        <div class="text-center fw-bold" style="font-size:1.5rem;letter-spacing:0.4rem;">
+            @TempData["MfaCodigoDev"]
         </div>
     </div>
-    @{ await Html.RenderPartialAsync("_BarraProgreso"); }
+}
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger mb-0">@ViewBag.Error</div>
+}
+
+<form asp-action="VerificarMFA" method="post">
+    @Html.AntiForgeryToken()
+    <div class="mb-4">
+        <input type="text" name="codigo" class="form-control code-input"
+               maxlength="6" placeholder="000000" autocomplete="one-time-code"
+               inputmode="numeric" pattern="[0-9]{6}" required autofocus />
+    </div>
+    <button type="submit" class="btn btn-login w-100">Verificar acceso</button>
+</form>
+
+<form asp-action="ReenviarMFA" method="post" class="text-center">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-link btn-sm text-decoration-none p-0">¿No llegó? Reenviar código</button>
+</form>
+<div class="text-center">
+    <a asp-action="Login" class="small text-decoration-none">← Volver al inicio de sesión</a>
+</div>
+
+@section Scripts {
     <script>
         (function () {
             let restantes = @segundosRestantes;
@@ -106,5 +85,4 @@
             const reloj = setInterval(() => { if (--restantes <= 0) clearInterval(reloj); pintar(); }, 1000);
         })();
     </script>
-</body>
-</html>
+}

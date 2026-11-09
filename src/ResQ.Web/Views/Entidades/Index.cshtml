@@ -4,66 +4,90 @@
     ViewData["Title"] = "Entidades";
 }
 
-<div class="container-fluid p-4">
+@section Styles {
+    <style>
+        .ent { background: #FFFFFF; border: 1px solid #E6E0D6; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+        .ent-mapa { height: 140px; background: #E8E4DA; position: relative; overflow: hidden; }
+        .ent-mapa iframe { border: 0; width: 100%; height: 100%; display: block; }
+        .ent-sin-mapa { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #6B635A; }
+        .ent-linea { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; color: #2F3B3A; text-decoration: none; min-width: 0; }
+        .ent-linea svg { flex: none; margin-top: 1px; color: #6B635A; }
+        .ent-linea span { overflow-wrap: anywhere; }
+        a.ent-linea { color: #1F5C55; }
+        a.ent-linea:hover { color: #163F3B; }
+        .ent-nada { font-size: 13px; color: #6B635A; font-style: italic; }
+        [data-bs-theme="dark"] .ent { background: var(--surface); border-color: var(--border-soft); }
+        [data-bs-theme="dark"] .ent-linea { color: var(--text-main); }
+        [data-bs-theme="dark"] a.ent-linea { color: #7FC0B6; }
+    </style>
+}
+
+<div style="padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Entidades</h1>
+        <p style="margin: 0; font-size: 15px; color: #5B6563">Las instituciones de la red que reportan y acompañan situaciones en San Miguel.</p>
+    </header>
+
     @if (!Model.Any())
     {
         <p class="text-muted">No hay entidades cargadas.</p>
     }
 
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px">
         @foreach (var e in Model)
         {
             var direccionMapa = string.IsNullOrWhiteSpace(e.Direccion) ? null : (e.Direccion.Contains("Buenos Aires") ? e.Direccion : $"{e.Direccion}, San Miguel, Buenos Aires, Argentina");
             if (direccionMapa is not null) { direccionMapa = $"{e.Nombre}, {direccionMapa}"; }
-            <div class="col">
-                <div class="bg-white rounded-4 shadow-sm border h-100 d-flex flex-column overflow-hidden">
+            var tieneContacto = !string.IsNullOrWhiteSpace(e.Telefono) || !string.IsNullOrWhiteSpace(e.Mail) || !string.IsNullOrWhiteSpace(e.SitioWeb);
+            <article class="ent">
+                <div class="ent-mapa">
                     @if (direccionMapa is not null)
                     {
                         @* Mapa embebido de Google sin clave de API: alcanza para ubicar la entidad. *@
                         <iframe src="https://www.google.com/maps?q=@Uri.EscapeDataString(direccionMapa)&output=embed"
-                                title="Mapa de @e.Nombre" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-                                style="border:0; width:100%; height:180px;"></iframe>
+                                title="Mapa de @e.Nombre" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                     }
                     else
                     {
-                        <div class="d-flex align-items-center justify-content-center text-muted small bg-body-tertiary" style="height:180px;">
-                            Sin dirección cargada
-                        </div>
+                        <div class="ent-sin-mapa">Sin dirección cargada</div>
                     }
-                    <div class="p-3 d-flex flex-column gap-2 flex-grow-1">
-                        <h6 class="fw-bold mb-1">@e.Nombre</h6>
-                        @if (!string.IsNullOrWhiteSpace(e.Direccion))
-                        {
-                            <div class="small d-flex align-items-center gap-2">
-                                <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">location_on</span>
-                                <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(direccionMapa!)"
-                                   target="_blank" rel="noopener" class="text-decoration-none">@e.Direccion</a>
-                            </div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(e.Telefono))
-                        {
-                            <div class="small d-flex align-items-center gap-2">
-                                <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">call</span>
-                                <a href="tel:@e.Telefono" class="text-decoration-none">@e.Telefono</a>
-                            </div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(e.Mail))
-                        {
-                            <div class="small d-flex align-items-center gap-2">
-                                <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">mail</span>
-                                <a href="mailto:@e.Mail" class="text-decoration-none text-break">@e.Mail</a>
-                            </div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(e.SitioWeb))
-                        {
-                            <div class="small d-flex align-items-center gap-2">
-                                <span class="material-symbols-outlined fs-6 text-muted" aria-hidden="true">language</span>
-                                <a href="@e.SitioWeb" target="_blank" rel="noopener" class="text-decoration-none text-break">@e.SitioWeb</a>
-                            </div>
-                        }
-                    </div>
                 </div>
-            </div>
+                <div style="padding: 18px; display: flex; flex-direction: column; gap: 10px; flex-grow: 1">
+                    <h2 style="margin: 0 0 2px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2">@e.Nombre</h2>
+                    @if (!string.IsNullOrWhiteSpace(e.Direccion))
+                    {
+                        <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(direccionMapa!)" target="_blank" rel="noopener" class="ent-linea">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+                            <span>@e.Direccion</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(e.Telefono))
+                    {
+                        <a href="tel:@e.Telefono" class="ent-linea">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>
+                            <span>@e.Telefono</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(e.Mail))
+                    {
+                        <a href="mailto:@e.Mail" class="ent-linea">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+                            <span>@e.Mail</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(e.SitioWeb))
+                    {
+                        <a href="@e.SitioWeb" target="_blank" rel="noopener" class="ent-linea">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>
+                            <span>@e.SitioWeb.Replace("https://", "").Replace("http://", "").TrimEnd('/')</span>
+                        </a>
+                    }
+                    @if (!tieneContacto)
+                    {
+                        <span class="ent-nada">Sin teléfono, email ni web cargados</span>
+                    }
+                </div>
+            </article>
         }
     </div>
 </div>

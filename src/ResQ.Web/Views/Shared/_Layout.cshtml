@@ -9,6 +9,8 @@
     {
         fotoPerfil = (await UsuarioServiceLayout.GetByIdAsync(idUsuarioLayout))?.FotoPerfil;
     }
+    var nombreUsuarioLayout = User.Identity?.Name ?? "";
+    var inicialesLayout = string.Concat(nombreUsuarioLayout.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -23,41 +25,40 @@
             if (tema !== 'dark' && tema !== 'light')
                 tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             document.documentElement.setAttribute('data-bs-theme', tema);
-            try { if (localStorage.getItem('resq-sidebar') === 'colapsado') document.documentElement.classList.add('sidebar-colapsado'); } catch (e) { }
         })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewData["Title"] - ResQ</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <style>
         :root {
-            --slate-sidebar: #1e293b;
-            --slate-primary: #091426;
-            --slate-accent: #4c8dff;
-            --body-bg: #f7f9fb;
-            --card-shadow: 0 12px 32px -4px rgba(9, 20, 38, 0.08);
-            --text-main: #191c1e;
+            --slate-sidebar: #17322F;
+            --slate-primary: #17322F;
+            --slate-accent: #1F5C55;
+            --body-bg: #F6F3EE;
+            --card-shadow: 0 12px 32px -4px rgba(23, 50, 47, 0.08);
+            --text-main: #1D2A2A;
             --surface: #ffffff;
-            --surface-muted: #f1f5f9;
-            --border-soft: #e2e8f0;
-            --navbar-bg: rgba(255, 255, 255, 0.8);
+            --surface-muted: #EFEAE2;
+            --border-soft: #E6E0D6;
+            --navbar-bg: rgba(246, 243, 238, 0.85);
         }
 
         /* Modo oscuro: Bootstrap 5.3 resuelve sus componentes con data-bs-theme;
            aca solo se pisan los colores propios del layout y las utilidades
            bg-white / bg-light que Bootstrap deja fijas a proposito. */
         [data-bs-theme="dark"] {
-            --body-bg: #0f172a;
-            --text-main: #e2e8f0;
-            --surface: #1e293b;
-            --surface-muted: #273449;
-            --border-soft: #334155;
-            --navbar-bg: rgba(15, 23, 42, 0.85);
+            --body-bg: #0F2421;
+            --text-main: #E6EDEB;
+            --surface: #17322F;
+            --surface-muted: #1E3B37;
+            --border-soft: #264A45;
+            --navbar-bg: rgba(15, 36, 33, 0.85);
             --card-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.45);
-            --slate-sidebar: #0b1220;
+            --slate-sidebar: #0B1B19;
         }
 
         [data-bs-theme="dark"] .bg-white,
@@ -67,13 +68,13 @@
         [data-bs-theme="dark"] .text-dark { color: var(--text-main) !important; }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Figtree', system-ui, sans-serif;
             background-color: var(--body-bg);
             color: var(--text-main);
         }
 
         h1, h2, h3, h4, .font-manrope {
-            font-family: 'Manrope', sans-serif;
+            font-family: 'Bricolage Grotesque', system-ui, sans-serif;
             font-weight: 700;
         }
 
@@ -205,7 +206,7 @@
         }
 
         .kanban-card:focus-visible {
-            outline: 3px solid #4c8dff;
+            outline: 3px solid #1F5C55;
             outline-offset: 2px;
         }
 
@@ -288,11 +289,6 @@
 
 
 
-        /* Panel lateral achicado a pedido (boton del navbar): mismo aspecto que en pantallas angostas. */
-        .sidebar-colapsado .sidebar { width: 80px; }
-        .sidebar-colapsado .main-content { margin-left: 80px; }
-        .sidebar-colapsado .sidebar-brand > div:not(.brand-logo),
-        .sidebar-colapsado .nav-link-custom span:not(.material-symbols-outlined) { display: none !important; }
         .sidebar, .main-content { transition: width .2s, margin-left .2s; }
 
         @@media (max-width: 992px) {
@@ -300,8 +296,8 @@
                 width: 80px;
             }
 
-            .sidebar-brand span:not(.brand-logo), .nav-link-custom span:not(.material-symbols-outlined) {
-                display: none;
+            .marca-textos, .nav-link-custom span:not(.material-symbols-outlined) {
+                display: none !important;
             }
 
             .main-content {
@@ -325,16 +321,17 @@
         .resq-aviso-warning { --aviso-color: #f59f00; }
         .resq-aviso-info { --aviso-color: #0d6efd; }
     </style>
+    <link href="~/css/identidad.css" rel="stylesheet" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
     <aside class="sidebar">
         <a asp-controller="Home" asp-action="Index" class="sidebar-brand text-decoration-none" title="Ir a Situaciones">
-            <div class="brand-logo">RS</div>
-            <div class="d-none d-lg-block">
-                <h6 class="mb-0 text-white fw-bold">ResQ</h6>
-                <small class="text-white-50" style="font-size: 0.7rem;">Gestión de Situaciones</small>
-            </div>
+            <span class="resq-marca-logo"><img src="~/images/logo.png" alt="" /></span>
+            <span class="marca-textos d-flex flex-column gap-1">
+                <span class="resq-marca-nombre">Res<span>Q</span></span>
+                <small>DDA · San Miguel</small>
+            </span>
         </a>
         <nav class="flex-grow-1">
             <a asp-controller="Home" asp-action="Index" title="Situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")">
@@ -370,16 +367,26 @@
                 </a>
             }
         </nav>
-        <div class="px-3 mb-4">
-        </div>
+        <a asp-controller="Perfil" asp-action="Index" class="sidebar-usuario" title="Ajustes de mi cuenta">
+            <span class="avatar" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(fotoPerfil))
+                {
+                    <img src="@fotoPerfil" alt="" />
+                }
+                else
+                {
+                    @inicialesLayout
+                }
+            </span>
+            <span class="datos">
+                <span class="nombre">@nombreUsuarioLayout</span>
+                <span class="rol">@User.FindFirstValue(ClaimTypes.Role)</span>
+            </span>
+        </a>
     </aside>
     <main class="main-content">
         <header class="top-navbar d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center gap-3">
-                <button type="button" class="btn btn-link text-muted p-1 d-none d-lg-inline-flex" onclick="resqAlternarSidebar()"
-                        aria-label="Achicar o agrandar el panel lateral" title="Achicar / agrandar panel">
-                    <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-                </button>
                 <h5 class="mb-0 fw-bold">@ViewData["Title"]</h5>
             </div>
             <div class="d-flex align-items-center gap-3">
@@ -421,7 +428,7 @@
                         }
                         else
                         {
-                            <span style="width:32px;height:32px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:white;" aria-hidden="true">
+                            <span style="width:32px;height:32px;border-radius:50%;background:#E7A784;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:#3A1A0C;" aria-hidden="true">
                                 @(User.Identity?.Name?.FirstOrDefault().ToString().ToUpper() ?? "?")
                             </span>
                         }
@@ -599,11 +606,6 @@
             if (switchTocado.checked) return;
             const otro = document.getElementById(idDelOtro);
             if (otro && !otro.checked) otro.checked = true;
-        }
-
-        function resqAlternarSidebar() {
-            const colapsado = document.documentElement.classList.toggle('sidebar-colapsado');
-            try { localStorage.setItem('resq-sidebar', colapsado ? 'colapsado' : 'abierto'); } catch (e) { }
         }
 
         // Una "foto" de los valores de un formulario, para comparar y saber si

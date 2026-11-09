@@ -1,141 +1,59 @@
 @model LoginViewModel
 @{
-    Layout = null;
+    Layout = "_LayoutAuth";
     ViewData["Title"] = "Iniciar sesión";
 }
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"] - ResQ</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-    <style>
-        :root {
-            --slate-primary: #091426;
-            --slate-accent: #4c8dff;
-        }
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #091426 0%, #1e293b 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+<div style="display: flex; flex-direction: column; gap: 8px">
+    <h2 class="auth-titulo">Iniciar sesión</h2>
+    <p class="auth-subtitulo">Ingreso con email institucional.</p>
+</div>
 
-        h1, h2, h3, .font-manrope {
-            font-family: 'Manrope', sans-serif;
-            font-weight: 700;
-        }
+@if (TempData["LoginAviso"] != null)
+{
+    <div class="alert alert-success py-2 mb-0" style="font-size: 0.875rem;">@TempData["LoginAviso"]</div>
+}
 
-        .login-card {
-            background: white;
-            border-radius: 16px;
-            padding: 2.5rem;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
-        }
+<form asp-action="Login" method="post" style="display: flex; flex-direction: column; gap: 22px">
+    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+    @* El resumen se renderiza solo si hay errores, si no quedaba un alert rojo vacio al entrar. *@
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger py-2 mb-0" style="font-size: 0.875rem;"></div>
+    }
 
-        .login-logo {
-            width: 48px;
-            height: 48px;
-            background: var(--slate-accent);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .btn-login {
-            background: var(--slate-accent);
-            border: none;
-            color: white;
-            font-weight: 600;
-            padding: 0.75rem;
-            border-radius: 8px;
-            transition: background 0.2s;
-        }
-
-        .btn-login:hover {
-            background: #3a7ae0;
-            color: white;
-        }
-
-        .form-control:focus {
-            border-color: var(--slate-accent);
-            box-shadow: 0 0 0 0.2rem rgba(76, 141, 255, 0.2);
-        }
-    </style>
-</head>
-<body>
-    <div class="login-card">
-        <div class="d-flex align-items-center gap-3 mb-4">
-            <div class="login-logo">
-                <span class="material-symbols-outlined text-white">emergency</span>
-            </div>
-            <div>
-                <h4 class="mb-0 font-manrope">ResQ</h4>
-                <p class="text-muted mb-0" style="font-size: 0.8rem;">Sistema DDA — Municipio de San Miguel</p>
-            </div>
-        </div>
-
-        <h5 class="mb-1 font-manrope">Iniciar sesión</h5>
-        <p class="text-muted mb-4" style="font-size: 0.875rem;">Ingreso con email institucional</p>
-
-        @if (TempData["LoginAviso"] != null)
-        {
-            <div class="alert alert-success py-2" style="font-size: 0.875rem;">@TempData["LoginAviso"]</div>
-        }
-
-        <form asp-action="Login" method="post">
-            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
-            @* Estas vistas no usan _Layout: el resumen se renderiza solo si hay errores,
-               si no quedaba un alert rojo vacio al entrar. *@
-            @if (!ViewData.ModelState.IsValid)
-            {
-                <div asp-validation-summary="All" class="alert alert-danger py-2" style="font-size: 0.875rem;"></div>
-            }
-
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label fw-semibold small"></label>
-                <input asp-for="Email" type="email" class="form-control" placeholder="nombre@resq.org" autocomplete="email" />
-                <span asp-validation-for="Email" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Contraseña" class="form-label fw-semibold small"></label>
-                <input asp-for="Contraseña" type="password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
-                <span asp-validation-for="Contraseña" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-4 d-flex justify-content-between align-items-center">
-                <div class="form-check">
-                    <input asp-for="RecordarMe" class="form-check-input" />
-                    <label asp-for="RecordarMe" class="form-check-label small"></label>
-                </div>
-                <a asp-action="OlvideContrasena" class="text-decoration-none small">¿Contraseña olvidada?</a>
-            </div>
-
-            <button type="submit" class="btn btn-login w-100">
-                Ingresar
-            </button>
-        </form>
+    <div>
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" type="email" class="form-control" placeholder="nombre@resq.org" autocomplete="username" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
+    <div>
+        <label asp-for="Contraseña" class="form-label d-flex justify-content-between align-items-baseline">
+            <span>Contraseña</span>
+            <a asp-action="OlvideContrasena" class="fw-semibold text-decoration-none" style="font-size: 13px;">¿Contraseña olvidada?</a>
+        </label>
+        <input asp-for="Contraseña" type="password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+        <span asp-validation-for="Contraseña" class="text-danger small"></span>
+    </div>
+
+    <div class="form-check">
+        <input asp-for="RecordarMe" class="form-check-input" />
+        <label asp-for="RecordarMe" class="form-check-label small"></label>
+    </div>
+
+    <button type="submit" class="btn btn-login w-100">Continuar</button>
+
+    <div class="auth-nota">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F5C55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+        <p>Por seguridad se envía un código de 6 dígitos al correo. Los datos de cada caso se guardan cifrados.</p>
+    </div>
+</form>
+
+@section Scripts {
     <script>
         document.querySelectorAll('.alert-success').forEach(alerta => {
             setTimeout(() => { alerta.style.transition = 'opacity .3s'; alerta.style.opacity = '0'; setTimeout(() => alerta.remove(), 300); }, 4000);
         });
     </script>
-    @{ await Html.RenderPartialAsync("_BarraProgreso"); }
-</body>
-</html>
+}

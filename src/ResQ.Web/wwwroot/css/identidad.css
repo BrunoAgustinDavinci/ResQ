@@ -1,0 +1,177 @@
+/* Identidad visual de ResQ: paleta y tipografías de "Nueva identidad".
+   Se carga en _Layout y _LayoutAuth. Pisa las variables de Bootstrap para que
+   toda la app tome la paleta, y define lo propio del menú lateral y del ingreso. */
+
+:root {
+    --resq-sosten: #17322F;        /* menú, marca */
+    --resq-sosten-profundo: #0F2421;
+    --resq-cuidado: #1F5C55;       /* acciones */
+    --resq-cuidado-oscuro: #163F3B;
+    --resq-cuidado-suave: #A8CFC9;
+    --resq-abrazo: #B4552E;        /* atención */
+    --resq-piel: #E7A784;          /* acento suave */
+    --resq-papel: #F6F3EE;         /* fondo */
+    --resq-tinta: #1D2A2A;         /* texto */
+    --resq-borde: #E6E0D6;
+    --resq-borde-campo: #D6CEC2;
+    --resq-texto-suave: #5B6563;
+    --resq-gris-calido: #EFEAE2;
+
+    --bs-primary: #1F5C55;
+    --bs-primary-rgb: 31, 92, 85;
+    --bs-link-color: #1F5C55;
+    --bs-link-color-rgb: 31, 92, 85;
+    --bs-link-hover-color: #163F3B;
+    --bs-link-hover-color-rgb: 22, 63, 59;
+    --bs-body-font-family: 'Figtree', system-ui, sans-serif;
+    --bs-body-color: #1D2A2A;
+    --bs-body-color-rgb: 29, 42, 42;
+    --bs-border-color: #E6E0D6;
+}
+
+[data-bs-theme="dark"] {
+    --bs-link-color: #7FC0B6;
+    --bs-link-color-rgb: 127, 192, 182;
+    --bs-link-hover-color: #A8CFC9;
+    --bs-link-hover-color-rgb: 168, 207, 201;
+    --bs-body-color: #E6EDEB;
+    --bs-body-color-rgb: 230, 237, 235;
+    --bs-border-color: #264A45;
+}
+
+body { font-family: 'Figtree', system-ui, sans-serif; }
+
+h1, h2, h3, h4, h5, .font-manrope {
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.btn-primary {
+    --bs-btn-bg: #1F5C55;
+    --bs-btn-border-color: #1F5C55;
+    --bs-btn-hover-bg: #163F3B;
+    --bs-btn-hover-border-color: #163F3B;
+    --bs-btn-active-bg: #163F3B;
+    --bs-btn-active-border-color: #163F3B;
+    --bs-btn-disabled-bg: #1F5C55;
+    --bs-btn-disabled-border-color: #1F5C55;
+    --bs-btn-focus-shadow-rgb: 31, 92, 85;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #1F5C55;
+    --bs-btn-border-color: #1F5C55;
+    --bs-btn-hover-bg: #1F5C55;
+    --bs-btn-hover-border-color: #1F5C55;
+    --bs-btn-active-bg: #1F5C55;
+    --bs-btn-active-border-color: #1F5C55;
+    --bs-btn-disabled-color: #1F5C55;
+    --bs-btn-disabled-border-color: #1F5C55;
+    --bs-btn-focus-shadow-rgb: 31, 92, 85;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #1F5C55;
+    box-shadow: 0 0 0 .25rem rgba(31, 92, 85, .2);
+}
+
+.form-check-input:checked {
+    background-color: #1F5C55;
+    border-color: #1F5C55;
+}
+
+.form-check-input:focus { border-color: #1F5C55; box-shadow: 0 0 0 .25rem rgba(31, 92, 85, .2); }
+
+/* ---------- Marca ---------- */
+.resq-marca-logo {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--resq-sosten-profundo);
+    display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden;
+}
+.resq-marca-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.resq-marca-nombre {
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; line-height: 1; color: #fff;
+}
+.resq-marca-nombre span { color: var(--resq-piel); }
+
+/* ---------- Ingreso y pantallas de acceso ---------- */
+.auth-pagina {
+    min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--resq-papel); color: var(--resq-tinta);
+    font-family: 'Figtree', system-ui, sans-serif;
+}
+.auth-marca {
+    flex: 1 1 520px; background: var(--resq-sosten); color: #fff; padding: 56px; box-sizing: border-box;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 520px;
+}
+.auth-marca-centro { display: flex; flex-direction: column; gap: 32px; max-width: 520px; }
+.auth-marca-logo { width: 240px; max-width: 100%; height: auto; }
+.auth-marca h1 {
+    margin: 0; font-size: 52px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance; color: #fff;
+}
+.auth-marca-texto { margin: 0; font-size: 17px; line-height: 1.55; color: #C4D3CF; max-width: 440px; }
+.auth-marca-pie { margin: 0; font-size: 14px; color: #A9BDB8; }
+.auth-formulario {
+    flex: 1 1 420px; padding: 56px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+}
+.auth-caja { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 22px; }
+.auth-titulo { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+.auth-subtitulo { margin: 0; font-size: 15px; color: var(--resq-texto-suave); }
+.auth-caja .form-label { font-size: 14px; font-weight: 600; color: var(--resq-tinta); margin-bottom: 6px; }
+.auth-caja .form-control {
+    height: 48px; border: 1px solid var(--resq-borde-campo); border-radius: 12px; padding: 0 14px;
+    font-size: 15px; background: #fff; color: var(--resq-tinta);
+}
+.auth-caja .form-control:focus { outline: 3px solid var(--resq-cuidado-suave); outline-offset: 1px; border-color: var(--resq-cuidado); box-shadow: none; }
+.auth-caja .btn-login, .auth-caja .btn-primary {
+    height: 50px; border: 0; border-radius: 12px; background: var(--resq-cuidado); color: #fff;
+    font-size: 16px; font-weight: 700; padding: 0;
+}
+.auth-caja .btn-login:hover, .auth-caja .btn-primary:hover { background: var(--resq-cuidado-oscuro); color: #fff; }
+.auth-caja .btn-outline-secondary { border-radius: 12px; height: 44px; }
+.auth-caja .code-input { font-size: 1.75rem; font-weight: 800; letter-spacing: .4rem; text-align: center; height: 60px; }
+.auth-nota {
+    display: flex; gap: 12px; align-items: flex-start; background: var(--resq-gris-calido); border-radius: 12px; padding: 14px 16px;
+}
+.auth-nota svg { flex: none; margin-top: 1px; }
+.auth-nota p { margin: 0; font-size: 13px; line-height: 1.5; color: #45504E; }
+.auth-caja .alert { border-radius: 12px; }
+
+/* ---------- Menú lateral ---------- */
+.sidebar {
+    width: 232px; background-color: var(--resq-sosten) !important; color: #C4D3CF; padding: 24px 14px !important; gap: 28px;
+}
+.sidebar-brand { padding: 0 6px !important; margin-bottom: 0 !important; gap: 12px !important; }
+.sidebar-brand .resq-marca-nombre { font-size: 22px; }
+.sidebar-brand small { font-size: 12px; color: #A9BDB8; }
+.sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.sidebar .nav-link-custom {
+    margin: 0 !important; padding: 10px 12px !important; border-radius: 10px; color: #C4D3CF; gap: 12px; font-size: 14px; min-height: 24px;
+}
+.sidebar .nav-link-custom:hover { background-color: #21403C; color: #fff; }
+.sidebar .nav-link-custom.active { background-color: #264A45; color: #fff; }
+.sidebar-usuario {
+    display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #1E3B37; text-decoration: none; min-width: 0;
+}
+.sidebar-usuario:hover { background: #21403C; }
+.sidebar-usuario .avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--resq-piel); color: #3A1A0C; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden;
+}
+.sidebar-usuario .avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-usuario .datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sidebar-usuario .nombre { color: #fff; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-usuario .rol { color: #A9BDB8; font-size: 12px; }
+.main-content { margin-left: 232px !important; }
+
+@media (max-width: 992px) {
+    .sidebar { width: 80px !important; }
+    .main-content { margin-left: 80px !important; }
+    .sidebar-usuario .datos { display: none; }
+    .sidebar-usuario { justify-content: center; padding: 8px; }
+}
+
+/* Vistas de acceso que arrancan con h5 + parrafo (recuperar contrasena, etc.) */
+.auth-caja h5 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px !important; }
+.auth-caja p.text-muted { font-size: 15px !important; color: var(--resq-texto-suave) !important; }
+
+[data-bs-theme="dark"] .sidebar { background-color: #0F2421 !important; }
