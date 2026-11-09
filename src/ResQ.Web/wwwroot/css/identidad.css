@@ -27,9 +27,13 @@
     --bs-body-color: #1D2A2A;
     --bs-body-color-rgb: 29, 42, 42;
     --bs-border-color: #E6E0D6;
+    --bs-body-bg: #F6F3EE;
+    --bs-body-bg-rgb: 246, 243, 238;
 }
 
 [data-bs-theme="dark"] {
+    --bs-body-bg: #0F2421;
+    --bs-body-bg-rgb: 15, 36, 33;
     --bs-link-color: #7FC0B6;
     --bs-link-color-rgb: 127, 192, 182;
     --bs-link-hover-color: #A8CFC9;
@@ -88,7 +92,7 @@ h1, h2, h3, h4, h5, .font-manrope {
     width: 44px; height: 44px; border-radius: 12px; background: var(--resq-sosten-profundo);
     display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden;
 }
-.resq-marca-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.resq-marca-logo { --trazo: #0F2421; }
 .resq-marca-nombre {
     font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; line-height: 1; color: #fff;
 }
@@ -104,7 +108,7 @@ h1, h2, h3, h4, h5, .font-manrope {
     display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 520px;
 }
 .auth-marca-centro { display: flex; flex-direction: column; gap: 32px; max-width: 520px; }
-.auth-marca-logo { width: 240px; max-width: 100%; height: auto; }
+.auth-marca { --trazo: #17322F; }
 .auth-marca h1 {
     margin: 0; font-size: 52px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; text-wrap: balance; color: #fff;
 }
@@ -176,11 +180,36 @@ h1, h2, h3, h4, h5, .font-manrope {
 
 [data-bs-theme="dark"] .sidebar { background-color: #0F2421 !important; }
 
-/* Colores de estados y prioridades: el nombre guardado (ColorBootstrap) se traduce a la paleta de la identidad. */
-.pal-primary { --pal: #2C7A8C; }
-.pal-secondary { --pal: #8A8178; }
-.pal-success { --pal: #4F7A5A; }
-.pal-danger { --pal: #8F1D1D; }
-.pal-warning { --pal: #C0532B; }
-.pal-info { --pal: #2C7A8C; }
-.pal-dark { --pal: #17322F; }
+/* ---------- Colores de estados y prioridades ----------
+   Los colores que se eligen en Administración se guardan con el nombre de Bootstrap;
+   acá cada uno se redefine con la paleta de la identidad (y de ahí lo toman las
+   etiquetas bg-X-subtle / text-X-emphasis de toda la app). Los hex de AdministracionService
+   (color del tablero) tienen que coincidir con estos. */
+:root, [data-bs-theme="light"] {
+    --bs-primary: #1F5C55;   --bs-primary-rgb: 31, 92, 85;    --bs-primary-bg-subtle: #E7F2F0;   --bs-primary-border-subtle: #A8CFC9;   --bs-primary-text-emphasis: #163F3B;
+    --bs-secondary: #8A8178; --bs-secondary-rgb: 138, 129, 120; --bs-secondary-bg-subtle: #EAE5DD; --bs-secondary-border-subtle: #CFC8BD; --bs-secondary-text-emphasis: #524B43;
+    --bs-success: #4F7A5A;   --bs-success-rgb: 79, 122, 90;    --bs-success-bg-subtle: #E1ECE3;   --bs-success-border-subtle: #B5CDBB;   --bs-success-text-emphasis: #2F4D37;
+    --bs-danger: #8F1D1D;    --bs-danger-rgb: 143, 29, 29;     --bs-danger-bg-subtle: #F4DADA;    --bs-danger-border-subtle: #DDA5A5;    --bs-danger-text-emphasis: #6B1414;
+    --bs-warning: #C0532B;   --bs-warning-rgb: 192, 83, 43;    --bs-warning-bg-subtle: #FBE3D0;   --bs-warning-border-subtle: #EDB898;   --bs-warning-text-emphasis: #7D330C;
+    --bs-info: #2C7A8C;      --bs-info-rgb: 44, 122, 140;      --bs-info-bg-subtle: #DCEBEE;      --bs-info-border-subtle: #A7CDD5;      --bs-info-text-emphasis: #1C4E59;
+    --bs-dark: #17322F;      --bs-dark-rgb: 23, 50, 47;        --bs-dark-bg-subtle: #DDE5E3;      --bs-dark-border-subtle: #AFC0BC;      --bs-dark-text-emphasis: #17322F;
+}
+[data-bs-theme="dark"] {
+    --bs-primary-bg-subtle: #16403B;   --bs-primary-border-subtle: #1F5C55;   --bs-primary-text-emphasis: #A8CFC9;
+    --bs-secondary-bg-subtle: #34312E; --bs-secondary-border-subtle: #524B43; --bs-secondary-text-emphasis: #CFC8BD;
+    --bs-success-bg-subtle: #22342A;   --bs-success-border-subtle: #36573F;   --bs-success-text-emphasis: #B5CDBB;
+    --bs-danger-bg-subtle: #3E1A1A;    --bs-danger-border-subtle: #6B1414;    --bs-danger-text-emphasis: #E8A6A6;
+    --bs-warning-bg-subtle: #45261A;   --bs-warning-border-subtle: #7D330C;   --bs-warning-text-emphasis: #EDB898;
+    --bs-info-bg-subtle: #1B3A42;      --bs-info-border-subtle: #1C4E59;      --bs-info-text-emphasis: #A7CDD5;
+    --bs-dark-bg-subtle: #1E3B37;      --bs-dark-border-subtle: #264A45;      --bs-dark-text-emphasis: #C4D3CF;
+}
+.pal-primary { --pal: var(--bs-primary); }
+.pal-secondary { --pal: var(--bs-secondary); }
+.pal-success { --pal: var(--bs-success); }
+.pal-danger { --pal: var(--bs-danger); }
+.pal-warning { --pal: var(--bs-warning); }
+.pal-info { --pal: var(--bs-info); }
+.pal-dark { --pal: var(--bs-dark); }
+
+/* Número de la bandeja en el menú: cuántos casos esperan revisión. */
+.badge-bandeja { background: var(--resq-piel); color: #3A1A0C; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }

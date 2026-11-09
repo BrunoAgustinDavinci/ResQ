@@ -20,6 +20,9 @@ public interface IFormularioExternoService
 
     Task<List<FormularioExternoDto>> GetPendientesAsync();
 
+    /// <summary>Cuántos casos esperan revisión (el número de la bandeja en el menú).</summary>
+    Task<int> ContarPendientesAsync();
+
     /// <summary>
     /// Crea el caso real con la prioridad y el responsable elegidos por quien
     /// revisa (responsableId 0 = sin asignación). Exito deja el id del caso creado en IdFormulario.

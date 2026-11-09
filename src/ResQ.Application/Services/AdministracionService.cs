@@ -81,8 +81,9 @@ public class AdministracionService : IAdministracionService
         estado.ColorBootstrap = string.IsNullOrWhiteSpace(dto.ColorBootstrap) ? "secondary" : dto.ColorBootstrap.Trim();
         estado.ColorHex = estado.ColorBootstrap switch
         {
-            "primary" => "#0d6efd", "success" => "#198754", "danger" => "#dc3545", "warning" => "#ffc107",
-            "info" => "#0dcaf0", "dark" => "#212529", _ => "#6c757d"
+            // Mismos colores que identidad.css (--bs-*).
+            "primary" => "#1F5C55", "success" => "#4F7A5A", "danger" => "#8F1D1D", "warning" => "#C0532B",
+            "info" => "#2C7A8C", "dark" => "#17322F", _ => "#8A8178"
         };
         estado.EsInicial = dto.EsInicial;
         estado.EsFinal = dto.EsFinal;

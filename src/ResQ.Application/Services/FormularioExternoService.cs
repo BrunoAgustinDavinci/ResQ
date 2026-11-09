@@ -110,6 +110,9 @@ public class FormularioExternoService : IFormularioExternoService
             await _notificaciones.NotificarAsync(id, actorId, NotificacionService.TipoCasoExterno, texto, "/CasosExternos");
     }
 
+    public Task<int> ContarPendientesAsync() =>
+        _context.FormularioExterno.CountAsync(f => f.Estado == FormularioExterno.EstadoPendiente);
+
     public async Task<List<FormularioExternoDto>> GetPendientesAsync()
     {
         var filas = await _context.FormularioExterno

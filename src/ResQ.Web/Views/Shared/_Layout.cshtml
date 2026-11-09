@@ -1,5 +1,6 @@
 @using System.Security.Claims
 @inject ResQ.Application.Interfaces.IUsuarioService UsuarioServiceLayout
+@inject ResQ.Application.Interfaces.IFormularioExternoService BandejaServiceLayout
 @{
     // La foto del avatar se lee en cada request en vez de guardarse como claim:
     // asi cambiarla se ve enseguida, sin tener que cerrar sesion.
@@ -9,6 +10,8 @@
     {
         fotoPerfil = (await UsuarioServiceLayout.GetByIdAsync(idUsuarioLayout))?.FotoPerfil;
     }
+    var pendientesBandeja = (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
+        ? await BandejaServiceLayout.ContarPendientesAsync() : 0;
     var nombreUsuarioLayout = User.Identity?.Name ?? "";
     var inicialesLayout = string.Concat(nombreUsuarioLayout.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
 }
@@ -29,6 +32,7 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewData["Title"] - ResQ</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
@@ -327,7 +331,7 @@
 <body>
     <aside class="sidebar">
         <a asp-controller="Home" asp-action="Index" class="sidebar-brand text-decoration-none" title="Ir a Situaciones">
-            <span class="resq-marca-logo"><img src="~/images/logo.png" alt="" /></span>
+            <span class="resq-marca-logo">@await Html.PartialAsync("_Isotipo", 34)</span>
             <span class="marca-textos d-flex flex-column gap-1">
                 <span class="resq-marca-nombre">Res<span>Q</span></span>
                 <small>DDA · San Miguel</small>
@@ -354,7 +358,11 @@
                 @* FORM-EXT: bandeja de casos mandados desde la pagina publica. *@
                 <a asp-controller="CasosExternos" asp-action="Index" title="Bandeja de situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "CasosExternos" ? "active" : "")">
                     <span class="material-symbols-outlined">inbox</span>
-                    <span>Bandeja de situaciones</span>
+                    <span style="flex-grow: 1">Bandeja de situaciones</span>
+                    @if (pendientesBandeja > 0)
+                    {
+                        <span class="badge-bandeja" title="@pendientesBandeja pendiente(s) de revisar">@pendientesBandeja</span>
+                    }
                 </a>
             }
             @if (User.IsInRole(RolesSistema.Administrador))

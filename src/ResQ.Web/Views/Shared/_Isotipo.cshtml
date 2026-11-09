@@ -1,0 +1,13 @@
+@* Isotipo de ResQ (cuatro manos entrelazadas). Modelo: tamaño en px. El trazo toma el color
+   del fondo donde se apoya, que se define con --trazo en el contenedor. *@
+@model int
+<svg width="@Model" height="@Model" viewBox="0 0 100 100" role="img" aria-label="Isotipo ResQ: cuatro manos entrelazadas">
+    <rect x="4" y="19" width="67" height="20" rx="10" fill="#F5D1B5"></rect>
+    <rect x="61" y="4" width="20" height="67" rx="10" fill="#874A3B"></rect>
+    <rect x="29" y="61" width="67" height="20" rx="10" fill="#C28267"></rect>
+    <rect x="19" y="29" width="20" height="67" rx="10" fill="#8C5B4C"></rect>
+    <rect x="58" y="16" width="26" height="26" rx="9" fill="#F5D1B5" stroke="var(--trazo, #17322F)" stroke-width="2.5"></rect>
+    <rect x="58" y="58" width="26" height="26" rx="9" fill="#874A3B" stroke="var(--trazo, #17322F)" stroke-width="2.5"></rect>
+    <rect x="16" y="58" width="26" height="26" rx="9" fill="#C28267" stroke="var(--trazo, #17322F)" stroke-width="2.5"></rect>
+    <rect x="16" y="16" width="26" height="26" rx="9" fill="#8C5B4C" stroke="var(--trazo, #17322F)" stroke-width="2.5"></rect>
+</svg>
