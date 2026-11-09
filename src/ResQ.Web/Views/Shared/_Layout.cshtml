@@ -312,7 +312,7 @@
         </a>
         <nav class="flex-grow-1">
             <a asp-controller="Home" asp-action="Index" title="Situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")">
-                <span class="material-symbols-outlined">view_kanban</span>
+                <svg class="nav-icono" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"></rect><rect x="10" y="4" width="5" height="11" rx="1.5"></rect><rect x="17" y="4" width="4" height="7" rx="1.5"></rect></svg>
                 <span style="flex-grow: 1">Situaciones</span>
                 @* NOT-01: notificaciones sin leer; se completa por JS (consulta cada minuto). *@
                 <span id="contadorNotificacionesMenu" class="badge-bandeja" title="Notificaciones sin leer" hidden>0</span>
@@ -320,19 +320,19 @@
             @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
             {
                 <a asp-controller="Reportes" asp-action="Index" title="Reportes" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Reportes" ? "active" : "")">
-                    <span class="material-symbols-outlined">assessment</span>
+                    <svg class="nav-icono" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
                     <span>Reportes</span>
                 </a>
             }
             <a asp-controller="Entidades" asp-action="Index" title="Entidades" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Entidades" ? "active" : "")">
-                <span class="material-symbols-outlined">apartment</span>
+                <svg class="nav-icono" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M2 21h20M8 8h3M8 12h3M8 16h3"></path></svg>
                 <span>Entidades</span>
             </a>
             @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
             {
                 @* FORM-EXT: bandeja de casos mandados desde la pagina publica. *@
                 <a asp-controller="CasosExternos" asp-action="Index" title="Bandeja de situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "CasosExternos" ? "active" : "")">
-                    <span class="material-symbols-outlined">inbox</span>
+                    <svg class="nav-icono" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2.5-8h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path><path d="M3 13h5l1.5 3h5l1.5-3h5"></path></svg>
                     <span style="flex-grow: 1">Bandeja de situaciones</span>
                     @if (pendientesBandeja > 0)
                     {
@@ -345,7 +345,7 @@
                 @* ABM-01: una sola entrada para todos los maestros (usuarias,
                    entidades, estados, prioridades, grupos, criterios, roles). *@
                 <a asp-controller="Administracion" asp-action="Index" title="Administración" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() is "Administracion" or "Usuario" or "Configuraciones" ? "active" : "")">
-                    <span class="material-symbols-outlined">tune</span>
+                    <svg class="nav-icono" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
                     <span>Administración</span>
                 </a>
             }

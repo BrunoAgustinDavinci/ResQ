@@ -228,3 +228,5 @@ h1, h2, h3, h4, h5, .font-manrope {
                   font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; border: 2px solid var(--resq-papel); }
 .campana-cuenta[hidden] { display: none; }
 [data-bs-theme="dark"] .campana { background: var(--surface); border-color: var(--border-soft); color: var(--text-main); }
+
+.sidebar .nav-icono { flex: none; }
