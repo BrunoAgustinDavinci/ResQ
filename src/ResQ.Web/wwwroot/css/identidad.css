@@ -172,6 +172,7 @@ h1, h2, h3, h4, h5, .font-manrope {
     .main-content { margin-left: 80px !important; }
     .sidebar-usuario .datos { display: none; }
     .sidebar-usuario { justify-content: center; padding: 8px; }
+    .sidebar .dropdown-menu { width: 200px; right: auto; margin: 0 0 8px; }
 }
 
 /* Vistas de acceso que arrancan con h5 + parrafo (recuperar contrasena, etc.) */
@@ -216,7 +217,8 @@ h1, h2, h3, h4, h5, .font-manrope {
 
 /* El nombre del usuario en el menú es un botón que abre hacia arriba. */
 .sidebar-usuario { font: inherit; cursor: pointer; }
-.sidebar .dropdown-menu { min-width: 220px; }
+.sidebar .dropdown-menu { min-width: 0; width: calc(100% - 20px); left: 0; right: 0; margin: 0 auto 8px; font-size: 14px; padding: 6px; }
+.sidebar .dropdown-item { border-radius: 8px; padding: 8px 10px; }
 
 /* Campana de notificaciones (junto al buscador de Situaciones). */
 .campana { position: relative; width: 44px; height: 44px; border-radius: 12px; border: 1px solid #DDD6CB; background: #FFFFFF; color: var(--resq-tinta);
