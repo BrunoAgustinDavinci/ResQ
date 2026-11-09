@@ -42,29 +42,20 @@ public class UsuarioController : Controller
     private IActionResult VolverAlAbm() =>
         RedirectToAction("Index", "Administracion", new { tab = "usuarias" });
 
-    [HttpGet]
-    public async Task<IActionResult> Create()
-    {
-        var vm = new UsuarioCreateViewModel();
-        await CargarRoles(vm.Roles);
-        return View(vm);
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(UsuarioCreateViewModel model)
     {
         if (!ModelState.IsValid)
         {
-            await CargarRoles(model.Roles);
-            return View(model);
+            TempData["ErrorMessage"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+            return VolverAlAbm();
         }
 
         if (await _usuarioService.MailEnUsoAsync(model.Mail))
         {
-            ModelState.AddModelError(nameof(model.Mail), "Ya existe un usuario con ese email.");
-            await CargarRoles(model.Roles);
-            return View(model);
+            TempData["ErrorMessage"] = "Ya existe un usuario con ese email.";
+            return VolverAlAbm();
         }
 
         var dto = new UsuarioDto
@@ -166,11 +157,5 @@ public class UsuarioController : Controller
 
         TempData["SuccessMessage"] = "Usuario eliminado";
         return VolverAlAbm();
-    }
-
-    private async Task CargarRoles(List<RolViewModel> roles)
-    {
-        var rolesDisponibles = await _usuarioService.GetRolesAsync();
-        roles.AddRange(rolesDisponibles.Select(r => new RolViewModel { Id = r.Id, Nombre = r.Nombre }));
     }
 }

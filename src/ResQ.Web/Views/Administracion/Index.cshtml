@@ -24,7 +24,8 @@
         .adm-tabs .nav-link.active { background: #FFFFFF; color: #1D2A2A; box-shadow: 0 1px 2px rgba(29, 42, 42, .08); }
         .adm-tabs .badge { font-size: 12px; font-weight: 700; color: #5B6563 !important; background: #F6F3EE !important; padding: 0 7px; line-height: 20px; }
         .adm-tabs .nav-link.active .badge { background: #DDEDEA !important; color: #163F3B !important; }
-        .adm-acciones { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+        .adm-acciones { display: flex; justify-content: flex-end; }
+        .adm-acciones [hidden] { display: none !important; }
         .adm-acciones .btn { height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
         .adm-panel { background: #FFFFFF; border: 1px solid #E6E0D6; border-radius: 18px; min-width: 0; overflow: hidden; }
         .adm-panel table { font-size: 14px; margin: 0; --bs-table-hover-bg: #F1F8F6; }
@@ -58,11 +59,10 @@
         .adm-modal .modal-footer .btn { height: 44px; padding: 0 18px; border-radius: 11px; font-size: 14px; font-weight: 600; }
         .adm-modal .btn-outline-secondary { background: #FFFFFF; border-color: #DDD6CB; color: #1D2A2A; }
         .adm-modal .btn-outline-secondary:hover { background: #F6F3EE; color: #1D2A2A; }
-        .ropt { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid #E6E0D6; border-radius: 12px; cursor: pointer; margin: 0; }
+        .ropt { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #E6E0D6; border-radius: 12px; cursor: pointer; margin: 0; }
         .ropt:has(input:checked) { border-color: #1F5C55; background: #F1F8F6; box-shadow: inset 0 0 0 1px #1F5C55; }
-        .ropt input { margin-top: 3px; accent-color: #1F5C55; }
+        .ropt input { accent-color: #1F5C55; }
         .ropt b { font-size: 14px; display: block; }
-        .ropt small { font-size: 12px; color: #5B6563; font-weight: 500; line-height: 1.4; display: block; }
 
         [data-bs-theme="dark"] .adm-tabs { background: var(--surface-muted); }
         [data-bs-theme="dark"] .adm-tabs .nav-link { color: #C4D3CF; }
@@ -81,9 +81,9 @@
 <div style="padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
     <header style="display: flex; flex-direction: column; gap: 4px">
         <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Administración</h1>
-        <p style="margin: 0; font-size: 15px; color: #5B6563">Personas del equipo y catálogos que usa todo el sistema.</p>
     </header>
 
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
     <ul class="nav adm-tabs" role="tablist" aria-label="Secciones de administración">
         @foreach (var solapa in solapas)
         {
@@ -96,15 +96,24 @@
             </li>
         }
     </ul>
+    @* Un solo botón "nuevo" por solapa, en la misma línea que las solapas: se muestra el de la solapa abierta. *@
+    <div class="adm-acciones">
+        <button type="button" class="btn btn-primary" data-nuevo="usuarias" onclick="abrirModal('modalUsuarioNuevo', null, {})">
+            <span class="material-symbols-outlined fs-6" aria-hidden="true">person_add</span> Nuevo usuario
+        </button>
+        <button type="button" class="btn btn-primary" data-nuevo="entidades" onclick="abrirEntidad()" hidden>
+            <span class="material-symbols-outlined fs-6" aria-hidden="true">add</span> Nueva entidad
+        </button>
+        <button type="button" class="btn btn-primary" data-nuevo="estados" onclick="abrirEstado()" hidden>Nuevo estado</button>
+        <button type="button" class="btn btn-primary" data-nuevo="prioridades" onclick="abrirPrioridad()" hidden>Nueva prioridad</button>
+        <button type="button" class="btn btn-primary" data-nuevo="grupos" onclick="abrirGrupo()" hidden>Nuevo grupo</button>
+        <button type="button" class="btn btn-primary" data-nuevo="criterios" onclick="abrirCriterio()" hidden>Nuevo criterio</button>
+    </div>
+    </div>
 
     <div class="tab-content">
         <!-- ============================ OPERADORES ============================ -->
         <div class="tab-pane fade @(Model.Tab == "usuarias" ? "show active" : "")" id="tab-usuarias" role="tabpanel">
-            <div class="adm-acciones">
-                <a asp-controller="Usuario" asp-action="Create" class="btn btn-primary">
-                    <span class="material-symbols-outlined fs-6" aria-hidden="true">person_add</span> Nuevo usuario
-                </a>
-            </div>
             <div class="adm-panel table-responsive">
                 <table class="table table-hover mb-0 text-nowrap">
                     <thead>
@@ -159,11 +168,6 @@
 
         <!-- ============================ ENTIDADES ============================ -->
         <div class="tab-pane fade @(Model.Tab == "entidades" ? "show active" : "")" id="tab-entidades" role="tabpanel">
-            <div class="adm-acciones">
-                <button type="button" class="btn btn-primary" onclick="abrirEntidad()">
-                    <span class="material-symbols-outlined fs-6" aria-hidden="true">add</span> Nueva entidad
-                </button>
-            </div>
             <div class="adm-panel table-responsive">
                 <table class="table table-hover mb-0 text-nowrap">
                     <thead>
@@ -199,9 +203,6 @@
 
         <!-- ============================ ESTADOS ============================ -->
         <div class="tab-pane fade @(Model.Tab == "estados" ? "show active" : "")" id="tab-estados" role="tabpanel">
-            <div class="adm-acciones">
-                <button type="button" class="btn btn-primary" onclick="abrirEstado()">Nuevo estado</button>
-            </div>
             <div class="adm-panel table-responsive">
                 <table class="table table-hover mb-0 text-nowrap">
                     <thead>
@@ -243,9 +244,6 @@
 
         <!-- ============================ PRIORIDADES ============================ -->
         <div class="tab-pane fade @(Model.Tab == "prioridades" ? "show active" : "")" id="tab-prioridades" role="tabpanel">
-            <div class="adm-acciones">
-                <button type="button" class="btn btn-primary" onclick="abrirPrioridad()">Nueva prioridad</button>
-            </div>
             <div class="adm-panel table-responsive">
                 <table class="table table-hover mb-0 text-nowrap">
                     <thead>
@@ -283,9 +281,6 @@
 
         <!-- ============================ GRUPOS ============================ -->
         <div class="tab-pane fade @(Model.Tab == "grupos" ? "show active" : "")" id="tab-grupos" role="tabpanel">
-            <div class="adm-acciones">
-                <button type="button" class="btn btn-primary" onclick="abrirGrupo()">Nuevo grupo</button>
-            </div>
             <div class="adm-panel table-responsive">
                 <table class="table table-hover mb-0 text-nowrap">
                     <thead>
@@ -319,9 +314,6 @@
 
         <!-- ============================ CRITERIOS ============================ -->
         <div class="tab-pane fade @(Model.Tab == "criterios" ? "show active" : "")" id="tab-criterios" role="tabpanel">
-            <div class="adm-acciones">
-                <button type="button" class="btn btn-primary" onclick="abrirCriterio()">Nuevo criterio</button>
-            </div>
             <div class="adm-panel table-responsive">
                 <table class="table table-hover mb-0">
                     <thead>
@@ -382,12 +374,9 @@
                         <legend class="form-label fs-6 mb-1" style="font-size: 13px !important">Rol</legend>
                         @foreach (var rol in Model.Roles)
                         {
-                            var descripcion = rol.Nombre == RolesSistema.Administrador ? "Además gestiona personas y catálogos."
-                                : rol.Nombre == RolesSistema.Supervisor ? "Además asigna casos y ve reportes."
-                                : "Trabaja los casos que tiene asignados.";
                             <label class="ropt">
                                 <input type="radio" name="IdRol" value="@rol.Id" required />
-                                <span><b>@rol.Nombre</b><small>@descripcion</small></span>
+                                <span><b>@rol.Nombre</b></span>
                             </label>
                         }
                     </fieldset>
@@ -396,6 +385,50 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade adm-modal" id="modalUsuarioNuevo" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-controller="Usuario" asp-action="Create" method="post" class="modal-content" autocomplete="off">
+            <div class="modal-header"><h5 class="modal-title">Nuevo usuario</h5></div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label">Nombre</label>
+                        <input name="Nombre" class="form-control" required autocomplete="off" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Apellido</label>
+                        <input name="Apellido" class="form-control" required autocomplete="off" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Email</label>
+                        <input name="Mail" type="email" class="form-control" required autocomplete="off" />
+                        <div class="form-text">Se envía un código de verificación a este email.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Contraseña inicial</label>
+                        <input name="Contraseña" type="password" class="form-control" required autocomplete="new-password" />
+                        <div class="form-text">Solo para el alta: cada usuario elige la suya en el primer ingreso.</div>
+                    </div>
+                    <fieldset class="col-12 d-flex flex-column gap-2 border-0 p-0 m-0">
+                        <legend class="form-label fs-6 mb-1" style="font-size: 13px !important">Rol</legend>
+                        @foreach (var rol in Model.Roles)
+                        {
+                            <label class="ropt">
+                                <input type="radio" name="IdRol" value="@rol.Id" required />
+                                <span><b>@rol.Nombre</b></span>
+                            </label>
+                        }
+                    </fieldset>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Crear usuario</button>
             </div>
         </form>
     </div>
@@ -611,6 +644,14 @@
             form.dataset.fotoInicial = resqSerializarFormulario(form);
             bootstrap.Modal.getOrCreateInstance(modal).show();
         }
+
+        // El botón "nuevo" de la línea de solapas cambia según la solapa abierta.
+        function mostrarNuevo(solapa) {
+            document.querySelectorAll('[data-nuevo]').forEach(b => b.hidden = b.dataset.nuevo !== solapa);
+        }
+        mostrarNuevo('@Model.Tab');
+        document.querySelectorAll('[data-bs-toggle="tab"]').forEach(b =>
+            b.addEventListener('shown.bs.tab', e => mostrarNuevo(e.target.dataset.bsTarget.replace('#tab-', ''))));
 
         const abrirEntidad = datos => abrirModal('modalEntidad', datos, {});
         const abrirEstado = datos => abrirModal('modalEstado', datos, { Orden: 0, ColorBootstrap: 'secondary' });
