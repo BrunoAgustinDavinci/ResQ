@@ -15,477 +15,535 @@
     var turnos = ViewBag.Turnos as List<ResQ.Application.DTOs.TurnoDto> ?? new();
     var tiposTurno = ResQ.Application.Services.TurnoService.Tipos;
     var estadosTurno = ResQ.Application.Services.TurnoService.Estados;
+
+    var cultura = new System.Globalization.CultureInfo("es-AR");
+    var estadoActual = estados.FirstOrDefault(e => e.Id == Model.IdEstado);
+    var prioridadActual = prioridades.FirstOrDefault(p => p.Id == Model.IdPrioridad);
+    string Iniciales(string? nombre) =>
+        string.Concat((nombre ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
+    string Mayus(string t) => t.Length > 0 ? char.ToUpper(t[0]) + t[1..] : t;
+    // Etiqueta del tipo de turno: mismos colores que el diseño.
+    string ClaseTipo(string tipo) => tipo switch { "Psicológico" => "psi", "Asistencia social" => "soc", "Médico" => "med", _ => "otro" };
+    string ClaseEstadoTurno(string estado) => estado switch { "Pendiente" => "pend", "Cumplido" => "ok", "Ausente" => "aus", _ => "otro" };
 }
 
 @* Las funciones de este parcial viven en Home/Index.cshtml: el parcial se inserta
    con innerHTML y el navegador no ejecuta los <script> que llegan de esa forma. *@
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" data-caso="@Model.Id" data-codigo="@Model.Codigo">
-    <ul class="nav nav-tabs border-0" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDetalle" type="button" role="tab" data-tab="detalle">
-                Detalle
+<div class="dt" data-caso="@Model.Id" data-codigo="@Model.Codigo">
+    <button type="button" class="dt-volver" data-bs-dismiss="modal">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+        Situaciones
+    </button>
+
+    <header class="dt-cabecera">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span class="dt-avatar" aria-hidden="true">@Iniciales(Model.NombreMenor)</span>
+            <div class="d-flex flex-column gap-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="dt-id">SIT-@Model.Id.ToString("D3")</span>
+                    @if (prioridadActual != null)
+                    {
+                        <span class="dt-chip @(prioridadActual.EsCritica ? "critica" : "") bg-@(prioridadActual.ColorBootstrap)-subtle text-@(prioridadActual.ColorBootstrap)-emphasis">@prioridadActual.Nombre</span>
+                    }
+                    @if (estadoActual != null)
+                    {
+                        <span class="dt-estado bg-@(estadoActual.ColorBootstrap)-subtle text-@(estadoActual.ColorBootstrap)-emphasis"><span class="dt-punto" style="background:@estadoActual.ColorHex"></span>@estadoActual.Nombre</span>
+                    }
+                </div>
+                <h1 class="dt-nombre">@Model.NombreMenor</h1>
+                <p class="dt-sub">
+                    @(Model.Edad.HasValue ? $"{Model.Edad} años · " : "")Ingresó el @Model.FechaCarga.ToString("d MMM", cultura)@(string.IsNullOrWhiteSpace(Model.NombreEntidad) ? "" : $" desde {Model.NombreEntidad}")
+                </p>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a asp-controller="Formulario" asp-action="Edit" asp-route-id="@Model.Id" class="dt-btn"
+               title="Abrir el formulario completo (solicitante, criterios, entidad, prioridad)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>
+                Formulario completo
+            </a>
+            <button type="submit" form="situationForm" id="btnGuardarDetalle" class="dt-btn principal" disabled
+                    title="Se habilita cuando hay cambios sin guardar">
+                Guardar cambios
             </button>
+        </div>
+    </header>
+
+    <ul class="nav dt-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDetalle" type="button" role="tab" data-tab="detalle">Detalle</button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTurnos" type="button" role="tab" data-tab="turnos">
-                Turnos <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@turnos.Count</span>
+                Turnos <span class="dt-cnt">@turnos.Count</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabHistorial" type="button" role="tab" data-tab="historial">
-                Historial <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@historial.Count</span>
+                Historial <span class="dt-cnt">@historial.Count</span>
             </button>
         </li>
     </ul>
-    <div class="d-flex gap-2">
-        <a asp-controller="Formulario" asp-action="Edit" asp-route-id="@Model.Id"
-           class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
-           title="Abrir el formulario completo (solicitante, criterios, entidad, prioridad)">
-            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">open_in_new</span> Ver más
-        </a>
-        <button type="submit" form="situationForm" id="btnGuardarDetalle" class="btn btn-sm btn-primary d-flex align-items-center gap-1" disabled
-                title="Se habilita cuando hay cambios sin guardar">
-            <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">save</span> Guardar
-        </button>
-    </div>
-</div>
 
-<div class="tab-content">
-    <!-- ================= DETALLE ================= -->
-    <div class="tab-pane fade show active" id="tabDetalle" role="tabpanel">
-        @* Un solo form con validacion HTML5; el responsable vive en la columna
-           lateral y se asocia con form="situationForm" para no anidar forms
-           (el de adjuntos es otro form y los forms anidados son HTML invalido). *@
-        <form id="situationForm" onsubmit="guardarDetalle(event)">
-            <input type="hidden" name="Id" value="@Model.Id" />
-        </form>
+    <div class="tab-content">
+        <!-- ================= DETALLE ================= -->
+        <div class="tab-pane fade show active" id="tabDetalle" role="tabpanel">
+            @* Un solo form con validacion HTML5; el responsable vive en la columna
+               lateral y se asocia con form="situationForm" para no anidar forms
+               (el de adjuntos es otro form y los forms anidados son HTML invalido). *@
+            <form id="situationForm" onsubmit="guardarDetalle(event)">
+                <input type="hidden" name="Id" value="@Model.Id" />
+            </form>
 
-        <div class="row">
-            <div class="col-md-8">
-                <div class="mb-4">
-                    <h6 class="text-primary border-bottom pb-2 mb-3">
-                        <i class="bi bi-person-fill"></i> Información personal del menor
-                    </h6>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold" for="detNombreMenor">Nombre del menor</label>
-                            <input type="text" class="form-control" id="detNombreMenor" name="NombreMenor" form="situationForm"
-                                   value="@Model.NombreMenor" required maxlength="100">
-                            <div class="invalid-feedback" data-error-for="NombreMenor">El nombre del menor es obligatorio.</div>
+            <div class="dt-grid">
+                <div class="d-flex flex-column gap-3">
+                    <section class="dt-panel">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <h2 class="dt-h">Niña, niño o adolescente</h2>
+                            <span class="dt-cifrado">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+                                Se guardan cifrados
+                            </span>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold" for="detDni">DNI</label>
-                            <input type="text" class="form-control" id="detDni" name="DNI" form="situationForm" data-dni inputmode="numeric"
-                                   value="@Model.DNI" required pattern="@ReglasFormulario.Dni" placeholder="12.345.678">
-                            <div class="invalid-feedback" data-error-for="DNI">@ReglasFormulario.DniMensaje</div>
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label" for="detNombreMenor">Nombre del menor</label>
+                                <input type="text" class="form-control" id="detNombreMenor" name="NombreMenor" form="situationForm"
+                                       value="@Model.NombreMenor" required maxlength="100">
+                                <div class="invalid-feedback" data-error-for="NombreMenor">El nombre del menor es obligatorio.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="detDni">DNI</label>
+                                <input type="text" class="form-control" id="detDni" name="DNI" form="situationForm" data-dni inputmode="numeric"
+                                       value="@Model.DNI" required pattern="@ReglasFormulario.Dni" placeholder="12.345.678">
+                                <div class="invalid-feedback" data-error-for="DNI">@ReglasFormulario.DniMensaje</div>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label" for="detFechaNacimiento">Fecha de nacimiento</label>
+                                <input type="date" class="form-control" id="detFechaNacimiento" name="FechaNacimiento" form="situationForm"
+                                       value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")" required
+                                       max="@hoy.ToString("yyyy-MM-dd")" min="@hoy.AddYears(-(ReglasFormulario.EdadMaxima + 1)).AddDays(1).ToString("yyyy-MM-dd")">
+                                <div class="invalid-feedback" data-error-for="FechaNacimiento">Tiene que ser una fecha pasada, de un menor de @(ReglasFormulario.EdadMaxima + 1) años.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Edad</label>
+                                <input type="number" class="form-control" id="detEdad" value="@Model.Edad" disabled
+                                       title="Se calcula a partir de la fecha de nacimiento">
+                                <div class="dt-pista">Se calcula sola</div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold" for="detFechaNacimiento">Fecha de nacimiento</label>
-                            <input type="date" class="form-control" id="detFechaNacimiento" name="FechaNacimiento" form="situationForm"
-                                   value="@Model.FechaNacimiento?.ToString("yyyy-MM-dd")" required
-                                   max="@hoy.ToString("yyyy-MM-dd")" min="@hoy.AddYears(-(ReglasFormulario.EdadMaxima + 1)).AddDays(1).ToString("yyyy-MM-dd")">
-                            <div class="invalid-feedback" data-error-for="FechaNacimiento">Tiene que ser una fecha pasada, de un menor de @(ReglasFormulario.EdadMaxima + 1) años.</div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Edad</label>
-                            <input type="number" class="form-control" id="detEdad" value="@Model.Edad" disabled
-                                   title="Se calcula a partir de la fecha de nacimiento">
-                        </div>
-                        <div class="col-md-6 position-relative">
-                            <label class="form-label fw-semibold" for="situationStreet">Calle</label>
-                            @* DIR-01: combo de calles con su localidad y partido; lo elegido queda en los campos ocultos. *@
-                            <input type="text" class="form-control" id="situationStreet" name="Calle" form="situationForm"
-                                   value="@Model.Calle" maxlength="100" autocomplete="off"
-                                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="listaCalles">
-                            <div id="listaCalles" role="listbox" class="list-group position-absolute shadow" hidden
-                                 style="z-index: 1056; max-height: 260px; overflow-y: auto; left: calc(var(--bs-gutter-x) * .5); right: calc(var(--bs-gutter-x) * .5);"></div>
-                            <div class="form-text" id="pistaCalle"></div>
-                            <div class="invalid-feedback" data-error-for="Calle">Máximo 100 caracteres.</div>
-                            <input type="hidden" id="situationLat" name="Latitud" form="situationForm" value="@Model.Latitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
-                            <input type="hidden" id="situationLng" name="Longitud" form="situationForm" value="@Model.Longitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
-                            <input type="hidden" id="situationLocalidad" name="Localidad" form="situationForm" value="@Model.Localidad" />
-                            <input type="hidden" id="situationDepto" name="IdDepartamentoGeoref" form="situationForm" value="@Model.IdDepartamentoGeoref" />
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold" for="situationNumber">Número</label>
-                            <input type="text" class="form-control" id="situationNumber" name="Altura" form="situationForm"
-                                   value="@Model.Altura" required pattern="@ReglasFormulario.Altura">
-                            <div class="invalid-feedback" data-error-for="Altura">@ReglasFormulario.AlturaMensaje</div>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold" for="situationPostalCode">CP</label>
-                            <input type="text" class="form-control" id="situationPostalCode" name="CodigoPostal" form="situationForm"
-                                   value="@Model.CodigoPostal" required pattern="@ReglasFormulario.CodigoPostal">
-                            <div class="invalid-feedback" data-error-for="CodigoPostal">@ReglasFormulario.CodigoPostalMensaje</div>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label fw-semibold small mb-1">Ubicación</label>
-                            @* El mapa es el mismo (OpenStreetMap) que el del tablero; debajo va la direccion
-                               escrita, no las coordenadas. Lo arma resqIniciarDireccion. *@
-                            <div id="mapaSituacion" class="border" style="height: 240px; border-radius: .5rem; display: none;"></div>
-                            <p id="mapaSituacionAviso" class="text-muted small mb-0 mt-1">Cargar calle y número para ver la ubicación en el mapa.</p>
-                        </div>
-                    </div>
-                </div>
+                    </section>
 
-                @if (Model.CriteriosPorGrupo.Any())
-                {
-                    <div class="mb-4">
-                        <h6 class="text-primary border-bottom pb-2 mb-3">
-                            <i class="bi bi-list-check"></i> Criterios de evaluación
-                        </h6>
-                        @foreach (var grupo in Model.CriteriosPorGrupo)
+                    <section class="dt-panel">
+                        <h2 class="dt-h">Domicilio</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6 position-relative">
+                                <label class="form-label" for="situationStreet">Calle</label>
+                                @* DIR-01: combo de calles con su localidad y partido; lo elegido queda en los campos ocultos. *@
+                                <input type="text" class="form-control" id="situationStreet" name="Calle" form="situationForm"
+                                       value="@Model.Calle" maxlength="100" autocomplete="off"
+                                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="listaCalles">
+                                <div id="listaCalles" role="listbox" class="list-group position-absolute shadow" hidden
+                                     style="z-index: 1056; max-height: 260px; overflow-y: auto; left: calc(var(--bs-gutter-x) * .5); right: calc(var(--bs-gutter-x) * .5);"></div>
+                                <div class="form-text" id="pistaCalle"></div>
+                                <div class="invalid-feedback" data-error-for="Calle">Máximo 100 caracteres.</div>
+                                <input type="hidden" id="situationLat" name="Latitud" form="situationForm" value="@Model.Latitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                                <input type="hidden" id="situationLng" name="Longitud" form="situationForm" value="@Model.Longitud?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                                <input type="hidden" id="situationLocalidad" name="Localidad" form="situationForm" value="@Model.Localidad" />
+                                <input type="hidden" id="situationDepto" name="IdDepartamentoGeoref" form="situationForm" value="@Model.IdDepartamentoGeoref" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="situationNumber">Número</label>
+                                <input type="text" class="form-control" id="situationNumber" name="Altura" form="situationForm"
+                                       value="@Model.Altura" required pattern="@ReglasFormulario.Altura">
+                                <div class="invalid-feedback" data-error-for="Altura">@ReglasFormulario.AlturaMensaje</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="situationPostalCode">Código postal</label>
+                                <input type="text" class="form-control" id="situationPostalCode" name="CodigoPostal" form="situationForm"
+                                       value="@Model.CodigoPostal" required pattern="@ReglasFormulario.CodigoPostal">
+                                <div class="invalid-feedback" data-error-for="CodigoPostal">@ReglasFormulario.CodigoPostalMensaje</div>
+                            </div>
+                        </div>
+                        @* El mapa es el mismo (OpenStreetMap) que el del tablero; debajo va la direccion
+                           escrita, no las coordenadas. Lo arma resqIniciarDireccion. *@
+                        <div>
+                            <div id="mapaSituacion" style="height: 200px; border-radius: 14px; display: none;"></div>
+                            <p id="mapaSituacionAviso" class="dt-pista mt-2 mb-0">Cargar calle y número para ver la ubicación en el mapa.</p>
+                        </div>
+                    </section>
+
+                    @if (Model.CriteriosPorGrupo.Any())
+                    {
+                        <section class="dt-panel">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <h2 class="dt-h">Criterios de evaluación</h2>
+                                <a asp-controller="Formulario" asp-action="Edit" asp-route-id="@Model.Id" class="small fw-semibold">Editar en el formulario completo</a>
+                            </div>
+                            <div class="dt-criterios">
+                                @foreach (var grupo in Model.CriteriosPorGrupo)
+                                {
+                                    <div class="d-flex flex-column gap-2">
+                                        <p class="dt-k">@grupo.Key</p>
+                                        @foreach (var criterio in grupo.Value)
+                                        {
+                                            <p class="dt-crit">@criterio</p>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    <!-- Comentarios (foro) -->
+                    <section class="dt-panel" id="seccionComentarios">
+                        <h2 class="dt-h">Comentarios</h2>
+                        @if (!string.IsNullOrWhiteSpace(Model.Comentarios))
                         {
-                            <div class="mb-3">
-                                <p class="fw-semibold small text-muted mb-1">@grupo.Key</p>
-                                <ul class="list-unstyled mb-0 ps-2">
-                                    @foreach (var criterio in grupo.Value)
-                                    {
-                                        <li class="small d-flex align-items-start gap-2 mb-1">
-                                            <span class="material-symbols-outlined text-success" style="font-size:1rem;margin-top:1px;" aria-hidden="true">check_circle</span>
-                                            @criterio
-                                        </li>
-                                    }
-                                </ul>
+                            <div class="dt-descripcion">
+                                <p class="dt-k" style="font-size: 11px">Descripción inicial del caso</p>
+                                <p style="white-space: pre-wrap;">@Model.Comentarios</p>
                             </div>
                         }
-                    </div>
-                }
-            </div>
 
-            <div class="col-md-4">
-                <div class="mb-4">
-                    <h6 class="text-primary border-bottom pb-2 mb-3">
-                        <i class="bi bi-person-check"></i> Responsable
-                    </h6>
-                    @* Solo administrador y supervisor reasignan (el servidor tambien lo exige). *@
-                    <select id="selectResponsable" name="IdUsuarioResponsable" form="situationForm" class="form-select form-select-sm"
-                            aria-label="Responsable del caso" disabled="@(!(User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor)))">
-                        <option value="0" selected="@(Model.IdUsuarioResponsable == null)">Sin asignación</option>
-                        @foreach (var u in usuarios)
+                        @foreach (var c in comentarios)
                         {
-                            <option value="@u.Id" selected="@(u.Id == Model.IdUsuarioResponsable)">@u.NombreCompleto</option>
+                            var esPropio = c.IdUsuario == usuarioActualId;
+                            <div class="d-flex gap-3" data-comentario="@c.Id">
+                                <div class="flex-shrink-0">
+                                    @if (!string.IsNullOrEmpty(c.FotoAutor))
+                                    {
+                                        <img src="@c.FotoAutor" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />
+                                    }
+                                    else
+                                    {
+                                        <span class="dt-av" aria-hidden="true">@Iniciales(c.Autor)</span>
+                                    }
+                                </div>
+                                <div class="flex-grow-1 d-flex flex-column gap-1" style="min-width:0;">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <strong style="font-size: 14px">@c.Autor</strong>
+                                        <span class="dt-pista">
+                                            @c.FechaCreacion.ToString("dd/MM · HH:mm")
+                                            @if (c.FechaEdicion.HasValue)
+                                            {
+                                                <span title="Editado el @c.FechaEdicion.Value.ToString("dd/MM/yyyy HH:mm")">· editado</span>
+                                            }
+                                        </span>
+                                    </div>
+                                    <div class="comentario-texto" style="font-size: 14px; line-height: 1.5; white-space:pre-wrap;word-break:break-word;">@c.Texto</div>
+                                    @if (esPropio)
+                                    {
+                                        <div class="comentario-edicion" hidden>
+                                            <textarea class="form-control mb-2" rows="3" maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
+                                                      aria-label="Editar comentario">@c.Texto</textarea>
+                                            <div class="d-flex gap-2 justify-content-end">
+                                                <button type="button" class="dt-btn chico" onclick="cancelarEdicionComentario(this)">Cancelar</button>
+                                                <button type="button" class="dt-btn chico principal" onclick="aplicarEdicionComentario(@c.Id, this)">Listo</button>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <button type="button" class="dt-link comentario-btn-editar" onclick="editarComentario(this)">Editar</button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
                         }
-                    </select>
+
+                        <div class="dt-nuevo-comentario">
+                            <label for="nuevoComentario" class="form-label">Nuevo comentario</label>
+                            <textarea id="nuevoComentario" class="form-control mb-2" rows="3"
+                                      maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
+                                      placeholder="Escribir una novedad del caso…"
+                                      oninput="document.getElementById('btnPublicar').disabled = !this.value.trim()"></textarea>
+                            <div id="comentariosPendientes"></div>
+                            <div class="d-flex justify-content-end">
+                                <button type="button" id="btnPublicar" class="dt-btn chico principal" onclick="publicarComentario()" disabled
+                                        title="Queda pendiente y se publica al guardar">
+                                    Publicar
+                                </button>
+                            </div>
+                        </div>
+                    </section>
                 </div>
 
-                <div class="row g-2 mb-3">
-                    <div class="col-6">
-                        <label class="form-label fw-semibold small mb-1" for="detEstado">Estado</label>
-                        <select id="detEstado" name="IdEstado" form="situationForm" class="form-select form-select-sm" required>
-                            @foreach (var e in estados)
+                <div class="d-flex flex-column gap-3">
+                    <section class="dt-panel">
+                        <h2 class="dt-h">Gestión del caso</h2>
+                        @* Solo administrador y supervisor reasignan (el servidor tambien lo exige). *@
+                        <div>
+                            <label class="form-label" for="selectResponsable">Responsable</label>
+                            <select id="selectResponsable" name="IdUsuarioResponsable" form="situationForm" class="form-select"
+                                    aria-label="Responsable del caso" disabled="@(!(User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor)))">
+                                <option value="0" selected="@(Model.IdUsuarioResponsable == null)">Sin asignación</option>
+                                @foreach (var u in usuarios)
+                                {
+                                    <option value="@u.Id" selected="@(u.Id == Model.IdUsuarioResponsable)">@u.NombreCompleto</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="detEstado">Estado</label>
+                            <select id="detEstado" name="IdEstado" form="situationForm" class="form-select" required>
+                                @foreach (var e in estados)
+                                {
+                                    <option value="@e.Id" selected="@(e.Id == Model.IdEstado)">@e.Nombre</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="detPrioridad">Prioridad</label>
+                            <select id="detPrioridad" name="IdPrioridad" form="situationForm" class="form-select" required>
+                                @foreach (var pr in prioridades)
+                                {
+                                    <option value="@pr.Id" selected="@(pr.Id == Model.IdPrioridad)">@pr.Nombre</option>
+                                }
+                            </select>
+                        </div>
+                        <p class="dt-pista mb-0">Solo supervisión y administración pueden reasignar el caso.</p>
+                    </section>
+
+                    <section class="dt-panel">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <h2 class="dt-h">Adjuntos</h2>
+                            @if (adjuntosDesbloqueados)
                             {
-                                <option value="@e.Id" selected="@(e.Id == Model.IdEstado)">@e.Nombre</option>
+                                <span class="dt-cifrado">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 7.5-2"></path></svg>
+                                    Desbloqueados
+                                </span>
                             }
-                        </select>
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label fw-semibold small mb-1" for="detPrioridad">Prioridad</label>
-                        <select id="detPrioridad" name="IdPrioridad" form="situationForm" class="form-select form-select-sm" required>
-                            @foreach (var pr in prioridades)
+                            else if (adjuntos.Any())
                             {
-                                <option value="@pr.Id" selected="@(pr.Id == Model.IdPrioridad)">@pr.Nombre</option>
+                                <span class="dt-pista">@adjuntos.Count archivo(s)</span>
                             }
-                        </select>
-                    </div>
-                </div>
-
-                <div class="mb-4">
-                    <div>
-                        <div class="small fw-semibold text-muted mb-1">Creado</div>
-                        <span class="small">@Model.FechaCarga.ToString("dd/MM/yyyy HH:mm")</span>
-                    </div>
-                </div>
-
-                <div class="mb-4">
-                    <h6 class="text-primary border-bottom pb-2 mb-3">
-                        <i class="bi bi-paperclip"></i> Adjuntos
-                    </h6>
-                    @if (!adjuntosDesbloqueados)
-                    {
-                        @* SEG-03: hay que reingresar la contraseña para ver los adjuntos ya
-                           cargados. Subir uno nuevo no requiere desbloqueo: no revela nada
-                           que no se acabe de elegir en la propia pantalla. *@
-                        <div class="border rounded-3 p-3 mb-2 bg-body-tertiary">
-                            <p class="small text-muted mb-2">
-                                <i class="bi bi-lock-fill me-1"></i>
+                        </div>
+                        @if (!adjuntosDesbloqueados)
+                        {
+                            @* SEG-03: hay que reingresar la contraseña para ver los adjuntos ya
+                               cargados. Subir uno nuevo no requiere desbloqueo: no revela nada
+                               que no se acabe de elegir en la propia pantalla. *@
+                            <p class="dt-texto mb-0">
                                 @(adjuntos.Any() ? $"Hay {adjuntos.Count} archivo(s) adjunto(s). " : "")
                                 Ingresar nuevamente la contraseña para verlos.
                             </p>
-                            <div class="input-group input-group-sm">
+                            <div class="d-flex gap-2">
                                 <input type="password" class="form-control" id="passwordDesbloqueoAdjuntos"
                                        placeholder="Contraseña" aria-label="Contraseña para ver los adjuntos"
                                        onkeydown="if (event.key === 'Enter') { event.preventDefault(); desbloquearAdjuntos(@Model.Id); }" />
-                                <button type="button" class="btn btn-outline-primary" onclick="desbloquearAdjuntos(@Model.Id)">
-                                    Desbloquear
-                                </button>
+                                <button type="button" class="dt-btn desbloquear" onclick="desbloquearAdjuntos(@Model.Id)">Desbloquear</button>
                             </div>
-                            <div id="desbloqueoAdjuntosMsg" class="small mt-1" role="status" aria-live="polite"></div>
-                        </div>
-                    }
-                    else if (adjuntos.Any())
-                    {
-                        <ul class="list-group list-group-flush mb-2">
-                            @foreach (var adj in adjuntos)
-                            {
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
-                                    <a href="@Url.Action("DescargarAdjunto", "Home", new { id = adj.Id })" target="_blank" class="text-decoration-none text-truncate me-2" style="max-width:160px;" title="@adj.Nombre">
-                                        <i class="bi bi-file-earmark me-1"></i>@adj.Nombre
-                                    </a>
-                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1"
-                                            onclick="marcarAdjuntoParaEliminar(@adj.Id, this)" aria-label="Eliminar adjunto @adj.Nombre" title="Eliminar (se aplica al guardar)">
-                                        <i class="bi bi-trash" aria-hidden="true"></i>
-                                    </button>
-                                </li>
-                            }
-                        </ul>
-                    }
-                    else
-                    {
-                        <p class="text-muted small">Sin archivos adjuntos.</p>
-                    }
-                    <form id="formAdjunto" enctype="multipart/form-data">
-                        <input type="hidden" name="formularioId" value="@Model.Id" />
-                        @* Los archivos elegidos quedan pendientes y se suben con el Guardar general. *@
-                        <input type="file" class="form-control form-control-sm" name="archivo" id="inputAdjunto" multiple
-                               accept="@extensiones" aria-label="Archivos a adjuntar" aria-describedby="adjuntoMsg" />
-                        <div class="form-text">Imágenes, PDF, Word o Excel. Hasta 5 MB cada uno. Se suben al guardar.</div>
-                        <div id="adjuntoMsg" class="small mt-1" role="status" aria-live="polite"></div>
-                    </form>
-                </div>
+                            <div id="desbloqueoAdjuntosMsg" class="small" role="status" aria-live="polite"></div>
+                        }
+                        else if (adjuntos.Any())
+                        {
+                            <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                                @foreach (var adj in adjuntos)
+                                {
+                                    var ext = System.IO.Path.GetExtension(adj.Nombre).TrimStart('.').ToUpperInvariant();
+                                    <li class="dt-archivo">
+                                        <span class="dt-ext">@(ext.Length > 4 ? ext[..4] : ext)</span>
+                                        <a href="@Url.Action("DescargarAdjunto", "Home", new { id = adj.Id })" target="_blank" class="text-decoration-none text-truncate flex-grow-1" style="color: inherit; font-size: 14px; font-weight: 600;" title="@adj.Nombre">@adj.Nombre</a>
+                                        <button type="button" class="dt-ib"
+                                                onclick="marcarAdjuntoParaEliminar(@adj.Id, this)" aria-label="Eliminar adjunto @adj.Nombre" title="Eliminar (se aplica al guardar)">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"></path></svg>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <p class="dt-pista mb-0">Sin archivos adjuntos.</p>
+                        }
+                        <form id="formAdjunto" enctype="multipart/form-data">
+                            <input type="hidden" name="formularioId" value="@Model.Id" />
+                            @* Los archivos elegidos quedan pendientes y se suben con el Guardar general. *@
+                            <label class="dt-subir">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F5C55" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"></path></svg>
+                                <span style="font-size: 14px; font-weight: 600">Subir archivos</span>
+                                <span class="dt-pista">Imágenes, PDF, Word o Excel. Hasta 5 MB cada uno. Se suben al guardar.</span>
+                                <input type="file" name="archivo" id="inputAdjunto" multiple class="visually-hidden"
+                                       accept="@extensiones" aria-label="Archivos a adjuntar" aria-describedby="adjuntoMsg" />
+                            </label>
+                            <div id="adjuntoMsg" class="small mt-1" role="status" aria-live="polite"></div>
+                        </form>
+                    </section>
 
-                <div class="mb-4">
-                    <h6 class="text-primary border-bottom pb-2 mb-3">
-                        <i class="bi bi-people-fill"></i> Grupo familiar
-                    </h6>
-                    @* FAM-01: se aplica al toque (no es un cambio pendiente del Guardar
-                       general), porque afecta a otro caso ademas de este. *@
-                    @if (hermanos.Any())
-                    {
-                        <ul class="list-group list-group-flush mb-2">
+                    <section class="dt-panel">
+                        <h2 class="dt-h">Grupo familiar</h2>
+                        @* FAM-01: se aplica al toque (no es un cambio pendiente del Guardar
+                           general), porque afecta a otro caso ademas de este. *@
+                        @if (hermanos.Any())
+                        {
                             @foreach (var h in hermanos)
                             {
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
-                                    <span class="small text-truncate me-2">
-                                        #SIT-@h.Id.ToString("D3") — @h.NombreMenor
-                                        @if (!string.IsNullOrEmpty(h.NombreEstado))
-                                        {
-                                            <span class="text-muted">(@h.NombreEstado)</span>
-                                        }
+                                <div class="dt-hermano">
+                                    <span class="dt-av cuadrado" aria-hidden="true">@Iniciales(h.NombreMenor)</span>
+                                    <span class="d-flex flex-column flex-grow-1" style="min-width: 0">
+                                        <span class="dt-pista">SIT-@h.Id.ToString("D3")</span>
+                                        <span style="font-size: 14px; font-weight: 600" class="text-truncate">@h.NombreMenor</span>
                                     </span>
-                                </li>
+                                    @if (!string.IsNullOrEmpty(h.NombreEstado))
+                                    {
+                                        <span class="dt-pista fw-semibold">@h.NombreEstado</span>
+                                    }
+                                </div>
                             }
-                        </ul>
-                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="desvincularFamiliar(@Model.Id)">
-                            Desvincular de este grupo
-                        </button>
-                    }
-                    else
-                    {
-                        <p class="text-muted small">Sin casos familiares vinculados.</p>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text"><i class="bi bi-search"></i></span>
-                            @* Buscador: se escribe el número o el nombre, o se elige de la lista. *@
-                            <input type="text" class="form-control" id="otroCasoFamiliar" list="casosVinculables" autocomplete="off"
-                                   placeholder="Buscar por número o nombre" aria-label="Otro caso del grupo familiar" />
-                            <datalist id="casosVinculables">
-                                @foreach (var c in casosVinculables)
-                                {
-                                    <option value="#SIT-@c.Id.ToString("D3") — @c.Nombre"></option>
-                                }
-                            </datalist>
-                            <button type="button" class="btn btn-outline-primary" onclick="vincularFamiliar(@Model.Id)">
-                                Vincular
-                            </button>
-                        </div>
-                    }
-                    <div id="familiarMsg" class="small mt-1" role="status" aria-live="polite"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Comentarios (foro), al final del detalle -->
-        <div class="border-top pt-3 mt-2" id="seccionComentarios">
-            <h6 class="text-primary pb-2 mb-3"><i class="bi bi-chat-text"></i> Comentarios</h6>
-        @if (!string.IsNullOrWhiteSpace(Model.Comentarios))
-        {
-            <div class="border rounded-3 p-3 mb-3 small">
-                <div class="fw-semibold text-muted mb-1">Descripción inicial del caso</div>
-                <div style="white-space:pre-wrap;">@Model.Comentarios</div>
-            </div>
-        }
-
-
-        @foreach (var c in comentarios)
-        {
-            var esPropio = c.IdUsuario == usuarioActualId;
-            <div class="d-flex gap-3 mb-3" data-comentario="@c.Id">
-                <div class="flex-shrink-0">
-                    @if (!string.IsNullOrEmpty(c.FotoAutor))
-                    {
-                        <img src="@c.FotoAutor" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />
-                    }
-                    else
-                    {
-                        <div style="width:32px;height:32px;border-radius:50%;background:#1e293b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;" aria-hidden="true">
-                            @(c.Autor.Length > 0 ? c.Autor[0].ToString().ToUpper() : "?")
-                        </div>
-                    }
-                </div>
-                <div class="flex-grow-1 border rounded-3 p-2" style="min-width:0;">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
-                        <strong class="small">@c.Autor</strong>
-                        <span class="text-muted" style="font-size:0.75rem;">
-                            @c.FechaCreacion.ToString("dd/MM/yyyy HH:mm")
-                            @if (c.FechaEdicion.HasValue)
-                            {
-                                <span title="Editado el @c.FechaEdicion.Value.ToString("dd/MM/yyyy HH:mm")">· editado</span>
-                            }
-                        </span>
-                    </div>
-                    <div class="small comentario-texto" style="white-space:pre-wrap;word-break:break-word;">@c.Texto</div>
-                    @if (esPropio)
-                    {
-                        <div class="comentario-edicion" hidden>
-                            <textarea class="form-control form-control-sm mb-2" rows="3" maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
-                                      aria-label="Editar comentario">@c.Texto</textarea>
-                            <div class="d-flex gap-2 justify-content-end">
-                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelarEdicionComentario(this)">Cancelar</button>
-                                <button type="button" class="btn btn-sm btn-primary" onclick="aplicarEdicionComentario(@c.Id, this)">Listo</button>
+                            <button type="button" class="dt-btn peligro align-self-start" onclick="desvincularFamiliar(@Model.Id)">Desvincular de este grupo</button>
+                            <p class="dt-pista mb-0">Este cambio se aplica enseguida porque afecta también al otro caso.</p>
+                        }
+                        else
+                        {
+                            <p class="dt-pista mb-0">Sin casos familiares vinculados.</p>
+                            <div class="d-flex gap-2">
+                                @* Buscador: se escribe el número o el nombre, o se elige de la lista. *@
+                                <input type="text" class="form-control" id="otroCasoFamiliar" list="casosVinculables" autocomplete="off"
+                                       placeholder="Buscar por número o nombre" aria-label="Otro caso del grupo familiar" />
+                                <datalist id="casosVinculables">
+                                    @foreach (var c in casosVinculables)
+                                    {
+                                        <option value="#SIT-@c.Id.ToString("D3") — @c.Nombre"></option>
+                                    }
+                                </datalist>
+                                <button type="button" class="dt-btn desbloquear" onclick="vincularFamiliar(@Model.Id)">Vincular</button>
                             </div>
-                        </div>
-                        <div class="text-end">
-                            <button type="button" class="btn btn-link btn-sm p-0 comentario-btn-editar" onclick="editarComentario(this)">Editar</button>
-                        </div>
-                    }
+                        }
+                        <div id="familiarMsg" class="small" role="status" aria-live="polite"></div>
+                    </section>
                 </div>
             </div>
-        }
-
-        <div class="border-top pt-3 mt-2">
-            <label for="nuevoComentario" class="form-label fw-semibold small">Nuevo comentario</label>
-            <textarea id="nuevoComentario" class="form-control mb-2" rows="3"
-                      maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
-                      placeholder="Escribir una novedad del caso..."
-                      oninput="document.getElementById('btnPublicar').disabled = !this.value.trim()"></textarea>
-            <div id="comentariosPendientes"></div>
-            <div class="d-flex justify-content-end">
-                <button type="button" id="btnPublicar" class="btn btn-sm btn-primary" onclick="publicarComentario()" disabled
-                        title="Queda pendiente y se publica al guardar">
-                    Publicar
-                </button>
-            </div>
         </div>
-    </div>
-    </div>
 
-    <!-- ================= TURNOS ================= -->
-    <div class="tab-pane fade" id="tabTurnos" role="tabpanel">
-        @* Los turnos se agregan y borran como cambios pendientes, y de los ya cargados solo
-           se cambia el estado (en la misma fila): se aplican con el mismo Guardar que el resto del detalle. *@
-        <div class="table-responsive mb-3">
-            <table class="table table-sm align-middle mb-0">
-                <thead class="table-light">
-                    <tr><th>Fecha y hora</th><th>Tipo</th><th>Lugar</th><th>Nota</th><th>Estado</th><th>Cargado por</th><th class="text-end"></th></tr>
-                </thead>
-                <tbody id="listaTurnos">
-                    @foreach (var t in turnos)
+        <!-- ================= TURNOS ================= -->
+        <div class="tab-pane fade" id="tabTurnos" role="tabpanel">
+            @* Los turnos se agregan y borran como cambios pendientes, y de los ya cargados solo
+               se cambia el estado (en la misma tarjeta): se aplican con el mismo Guardar que el resto del detalle. *@
+            <div class="dt-grid dt-grid-turnos">
+                <section class="dt-panel">
+                    <h2 class="dt-h">Agenda del caso</h2>
+                    @{
+                        var proximos = turnos.Where(t => !t.EsPasado).OrderBy(t => t.FechaHora).ToList();
+                        var anteriores = turnos.Where(t => t.EsPasado).OrderByDescending(t => t.FechaHora).ToList();
+                    }
+                    @if (!turnos.Any())
                     {
-                        <tr data-turno="@t.Id" data-json="@System.Text.Json.JsonSerializer.Serialize(new { t.Id, t.Tipo, FechaHora = t.FechaHora.ToString("yyyy-MM-ddTHH:mm"), t.Lugar, t.Nota, t.Estado })">
-                            <td class="@(t.EsPasado ? "text-muted" : "")">@t.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>@t.Tipo</td>
-                            <td class="text-muted">@(t.Lugar ?? "—")</td>
-                            <td class="text-muted small" style="max-width: 16rem; white-space: pre-wrap;">@(string.IsNullOrWhiteSpace(t.Nota) ? "—" : t.Nota)</td>
-                            <td>
-                                <select class="form-select form-select-sm" style="min-width: 8.5rem;" data-original="@t.Estado"
+                        <p class="dt-pista mb-0">Sin turnos cargados.</p>
+                    }
+                    @foreach (var grupoTurnos in new[] { (Titulo: "Próximos", Lista: proximos), (Titulo: "Anteriores", Lista: anteriores) })
+                    {
+                        if (!grupoTurnos.Lista.Any()) { continue; }
+                        <p class="dt-k mb-0">@grupoTurnos.Titulo</p>
+                        @foreach (var t in grupoTurnos.Lista)
+                        {
+                            <div class="dt-turno @(t.EsPasado ? "pasado" : "proximo")" data-turno="@t.Id" data-json="@System.Text.Json.JsonSerializer.Serialize(new { t.Id, t.Tipo, FechaHora = t.FechaHora.ToString("yyyy-MM-ddTHH:mm"), t.Lugar, t.Nota, t.Estado })">
+                                <span class="dt-fecha">
+                                    <span class="mes">@t.FechaHora.ToString("MMM", cultura).TrimEnd('.')</span>
+                                    <span class="dia">@t.FechaHora.Day</span>
+                                </span>
+                                <span class="d-flex flex-column gap-1 flex-grow-1" style="min-width: 0">
+                                    <span class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="dt-tipo @ClaseTipo(t.Tipo)">@t.Tipo</span>
+                                        <span style="font-size: 14px; font-weight: 600">@Mayus(t.FechaHora.ToString("dddd HH:mm", cultura))</span>
+                                    </span>
+                                    @if (!string.IsNullOrWhiteSpace(t.Lugar))
+                                    {
+                                        <span style="font-size: 14px">@t.Lugar</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(t.Nota))
+                                    {
+                                        <span class="dt-pista" style="white-space: pre-wrap;">@t.Nota</span>
+                                    }
+                                    <span class="dt-pista">Agendó @t.Autor</span>
+                                </span>
+                                <select class="dt-est @ClaseEstadoTurno(t.Estado)" data-original="@t.Estado"
                                         aria-label="Estado del turno" onchange="cambiarEstadoTurno(this)">
                                     @foreach (var estado in estadosTurno)
                                     {
                                         <option value="@estado" selected="@(estado == t.Estado)">@estado</option>
                                     }
                                 </select>
-                            </td>
-                            <td class="text-muted small">@t.Autor</td>
-                            <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar (se aplica al guardar)" onclick="marcarTurnoParaEliminar(@t.Id, this)">
-                                    <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
+                                <button type="button" class="dt-ib" aria-label="Eliminar turno" title="Eliminar (se aplica al guardar)" onclick="marcarTurnoParaEliminar(@t.Id, this)">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"></path></svg>
                                 </button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            @if (!turnos.Any())
-            {
-                <p class="text-muted small mt-2 mb-0">Sin turnos cargados.</p>
-            }
-        </div>
-
-        <div id="turnosPendientes"></div>
-
-        <div class="border-top pt-3">
-            <h6 class="fw-semibold small mb-2">Nuevo turno</h6>
-            <div class="row g-2">
-                <div class="col-md-3">
-                    <label class="form-label small fw-semibold" for="turnoFecha">Fecha y hora</label>
-                    <input type="datetime-local" id="turnoFecha" class="form-control form-control-sm" required />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small fw-semibold" for="turnoTipo">Tipo</label>
-                    <select id="turnoTipo" class="form-select form-select-sm">
-                        @foreach (var tipo in tiposTurno)
-                        {
-                            <option value="@tipo">@tipo</option>
+                            </div>
                         }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small fw-semibold" for="turnoLugar">Lugar</label>
-                    <input type="text" id="turnoLugar" class="form-control form-control-sm" maxlength="150" />
-                </div>
-                <div class="col-12">
-                    <label class="form-label small fw-semibold" for="turnoNota">Nota</label>
-                    <textarea id="turnoNota" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
-                </div>
-            </div>
-            <div class="d-flex justify-content-end gap-2 mt-2">
-                <button type="button" class="btn btn-sm btn-primary" onclick="agregarTurno(@Model.Id)">Agregar</button>
+                    }
+                    <div id="turnosPendientes"></div>
+                </section>
+
+                <section class="dt-panel">
+                    <h2 class="dt-h">Nuevo turno</h2>
+                    <div>
+                        <label class="form-label" for="turnoFecha">Fecha y hora</label>
+                        <input type="datetime-local" id="turnoFecha" class="form-control" required />
+                    </div>
+                    <div>
+                        <label class="form-label" for="turnoTipo">Tipo</label>
+                        <select id="turnoTipo" class="form-select">
+                            @foreach (var tipo in tiposTurno)
+                            {
+                                <option value="@tipo">@tipo</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="turnoLugar">Lugar</label>
+                        <input type="text" id="turnoLugar" class="form-control" maxlength="150" placeholder="Ej.: Hospital Larcade" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="turnoNota">Nota</label>
+                        <textarea id="turnoNota" class="form-control" rows="3" maxlength="500" placeholder="Algo que convenga recordar para ese día"></textarea>
+                    </div>
+                    <button type="button" class="dt-btn principal grande" onclick="agregarTurno(@Model.Id)">Agregar turno</button>
+                </section>
             </div>
         </div>
-    </div>
 
-    <!-- ================= HISTORIAL ================= -->
-    <div class="tab-pane fade" id="tabHistorial" role="tabpanel">
-        @if (!historial.Any())
-        {
-            <p class="text-muted small">Sin cambios registrados.</p>
-        }
-        @foreach (var h in historial)
-        {
-            <div class="d-flex gap-3 mb-3">
-                <div class="flex-shrink-0 text-center" style="width:36px;">
-                    <div style="width:32px;height:32px;border-radius:50%;background:var(--surface-muted);display:flex;align-items:center;justify-content:center;">
-                        <i class="bi bi-person-fill text-secondary" style="font-size:0.8rem;"></i>
-                    </div>
-                </div>
-                <div class="flex-grow-1 border rounded-3 p-2" style="font-size:0.85rem;">
-                    <div class="d-flex justify-content-between align-items-start mb-1">
-                        <strong>@h.Autor</strong>
-                        <span class="text-muted" style="font-size:0.75rem;">@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span>
-                    </div>
-                    <div class="text-muted">@h.Comentario</div>
-                    @if (h.Detalles.Any())
+        <!-- ================= HISTORIAL ================= -->
+        <div class="tab-pane fade" id="tabHistorial" role="tabpanel">
+            <div class="dt-grid dt-grid-historial">
+                <div class="dt-linea">
+                    @if (!historial.Any())
                     {
-                        <ul class="mb-0 mt-1 ps-3" style="font-size:0.78rem;">
-                            @foreach (var d in h.Detalles)
-                            {
-                                <li><span class="fw-semibold">@d.CampoModificado</span>: <span class="text-danger">@(d.ValorAnterior ?? "—")</span> → <span class="text-success">@(d.ValorNuevo ?? "—")</span></li>
-                            }
-                        </ul>
+                        <p class="dt-pista">Sin cambios registrados.</p>
+                    }
+                    @foreach (var dia in historial.GroupBy(h => h.FechaCambio.Date))
+                    {
+                        <p class="dt-k mb-0 mt-2">@(dia.Key == hoy ? "Hoy · " : "")@dia.Key.ToString("d 'de' MMMM", cultura)</p>
+                        @foreach (var h in dia)
+                        {
+                            <div class="dt-ev">
+                                <span class="dt-av grande" aria-hidden="true">@Iniciales(h.Autor)</span>
+                                <div class="dt-box">
+                                    <div class="d-flex justify-content-between gap-3" style="font-size: 14px">
+                                        <span><strong>@h.Autor</strong> · @h.Comentario</span>
+                                        <span class="dt-pista text-nowrap">@h.FechaCambio.ToString("HH:mm")</span>
+                                    </div>
+                                    @if (h.Detalles.Any())
+                                    {
+                                        <div class="dt-cambios">
+                                            <span class="dt-th">Campo</span><span class="dt-th">Antes</span><span></span><span class="dt-th">Después</span>
+                                            @foreach (var d in h.Detalles)
+                                            {
+                                                <span class="fw-semibold">@d.CampoModificado</span>
+                                                <span class="dt-antes">@(d.ValorAnterior ?? "—")</span>
+                                                <span aria-hidden="true" style="color: #A79E93">→</span>
+                                                <span class="fw-semibold">@(d.ValorNuevo ?? "—")</span>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
                     }
                 </div>
+                <aside class="dt-aviso-historial">
+                    <h2>Cada cambio queda registrado</h2>
+                    <p>Se guarda quién cambió qué y cuándo.</p>
+                </aside>
             </div>
-        }
+        </div>
     </div>
 </div>
