@@ -1,0 +1,16 @@
+@* NOT-01: campanita de notificaciones. La consulta cada minuto la hace el JS del layout. *@
+<div class="dropdown">
+    <button class="campana" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
+            aria-label="Notificaciones" title="Notificaciones" onclick="resqCargarNotificaciones()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>
+        <span id="contadorNotificaciones" class="campana-cuenta" hidden>0</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="min-width: 320px; max-height: 420px; overflow-y: auto;">
+        <li class="d-flex justify-content-between align-items-center px-3 py-1">
+            <span class="dropdown-header p-0">Notificaciones</span>
+            <button type="button" class="btn btn-link btn-sm p-0" onclick="resqMarcarTodasLeidas()">Marcar todas leídas</button>
+        </li>
+        <li><hr class="dropdown-divider" /></li>
+        <li><div id="listaNotificaciones" class="px-3 py-2 text-muted small">Cargando...</div></li>
+    </ul>
+</div>

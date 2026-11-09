@@ -153,6 +153,8 @@ public class HomeController : Controller
                     Longitud = f.Longitud,
                     NombreMenor = f.NombreMenor ?? "Sin nombre",
                     FechaCarga = f.FechaCarga,
+                    UltimaModificacion = f.UltimaModificacion,
+                    GruposIds = f.GruposConProblemas,
                     NombreResponsable = f.NombreResponsable,
                     NombrePrioridad = f.NombrePrioridad ?? "Sin prioridad",
                     ClasePrioridad = ClaseBadge(colorPorPrioridad.GetValueOrDefault(f.IdPrioridad)),

@@ -43,6 +43,8 @@ public class SituacionCardViewModel
     public double? Longitud { get; set; }
     public string NombreMenor { get; set; } = string.Empty;
     public DateTime FechaCarga { get; set; }
+    public DateTime UltimaModificacion { get; set; }
+    public List<int> GruposIds { get; set; } = new();
     public string? NombreResponsable { get; set; }
     public string NombrePrioridad { get; set; } = string.Empty;
     public string ClasePrioridad { get; set; } = string.Empty;

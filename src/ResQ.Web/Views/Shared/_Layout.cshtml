@@ -147,38 +147,11 @@
             min-height: 100vh;
         }
 
-        .top-navbar {
-            background: var(--navbar-bg);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--border-soft);
-            padding: 0.75rem 2rem;
-            position: sticky;
-            top: 0;
-            z-index: 1040;   /* sobre los controles de Leaflet (hasta 1000) y por debajo de los modales (1055) */
-        }
-
         /* FIX-01: asp-validation-summary siempre emite el div; cuando no hay
            errores lo marca como -valid y quedaba un alert rojo vacio en pantalla. */
         .validation-summary-valid {
             display: none;
         }
-
-        .search-input-group {
-            background: var(--surface-muted);
-            border-radius: 8px;
-            padding: 0.25rem 0.75rem;
-            display: flex;
-            align-items: center;
-            width: 280px;
-        }
-
-            .search-input-group input {
-                background: transparent;
-                border: none;
-                outline: none;
-                font-size: 0.875rem;
-                width: 100%;
-            }
 
         .kanban-container {
             display: flex;
@@ -340,7 +313,9 @@
         <nav class="flex-grow-1">
             <a asp-controller="Home" asp-action="Index" title="Situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["Action"]?.ToString() == "Index" ? "active" : "")">
                 <span class="material-symbols-outlined">view_kanban</span>
-                <span>Situaciones</span>
+                <span style="flex-grow: 1">Situaciones</span>
+                @* NOT-01: notificaciones sin leer; se completa por JS (consulta cada minuto). *@
+                <span id="contadorNotificacionesMenu" class="badge-bandeja" title="Notificaciones sin leer" hidden>0</span>
             </a>
             @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
             {
@@ -375,98 +350,53 @@
                 </a>
             }
         </nav>
-        <a asp-controller="Perfil" asp-action="Index" class="sidebar-usuario" title="Ajustes de mi cuenta">
-            <span class="avatar" aria-hidden="true">
-                @if (!string.IsNullOrEmpty(fotoPerfil))
-                {
-                    <img src="@fotoPerfil" alt="" />
-                }
-                else
-                {
-                    @inicialesLayout
-                }
-            </span>
-            <span class="datos">
-                <span class="nombre">@nombreUsuarioLayout</span>
-                <span class="rol">@User.FindFirstValue(ClaimTypes.Role)</span>
-            </span>
-        </a>
+        <div class="dropup">
+            <button type="button" class="sidebar-usuario w-100 border-0 text-start" data-bs-toggle="dropdown" aria-expanded="false"
+                    aria-label="Menú de @nombreUsuarioLayout" title="@nombreUsuarioLayout">
+                <span class="avatar" aria-hidden="true">
+                    @if (!string.IsNullOrEmpty(fotoPerfil))
+                    {
+                        <img src="@fotoPerfil" alt="" />
+                    }
+                    else
+                    {
+                        @inicialesLayout
+                    }
+                </span>
+                <span class="datos">
+                    <span class="nombre">@nombreUsuarioLayout</span>
+                    <span class="rol">@User.FindFirstValue(ClaimTypes.Role)</span>
+                </span>
+            </button>
+            <ul class="dropdown-menu shadow-sm">
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" asp-controller="Perfil" asp-action="Index">
+                        <span class="material-symbols-outlined fs-6" aria-hidden="true">manage_accounts</span> Ajustes de mi cuenta
+                    </a>
+                </li>
+                <li>
+                    <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="resqCambiarTema()">
+                        <span class="material-symbols-outlined fs-6" aria-hidden="true" id="iconoTema">dark_mode</span>
+                        <span id="textoTema">Modo oscuro</span>
+                    </button>
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="dropdown-item d-flex align-items-center gap-2 text-danger">
+                            <span class="material-symbols-outlined fs-6" aria-hidden="true">logout</span> Cerrar sesión
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
     </aside>
     <main class="main-content">
-        <header class="top-navbar d-flex align-items-center justify-content-between">
-            <div class="d-flex align-items-center gap-3">
-                <h5 class="mb-0 fw-bold">@ViewData["Title"]</h5>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <form method="get" asp-controller="Home" asp-action="Index" role="search" id="buscadorNavbar" class="search-input-group position-relative d-none d-md-flex">
-                    <span class="material-symbols-outlined text-muted fs-5 me-2" aria-hidden="true">search</span>
-                    @* Sin value: la pantalla de Situaciones ya muestra lo buscado en su propio filtro,
-                       y repetirlo aca hacia que ambos buscadores quedaran con el mismo texto. *@
-                    <input name="searchTerm" placeholder="Buscar por ID o nombre..." type="search" autocomplete="off"
-                           aria-label="Buscar situación por ID o nombre del menor" />
-                    @* NAV-01: sugerencias mientras se escribe (se llenan por JS). *@
-                    <div id="sugerenciasBusqueda" class="list-group position-absolute shadow" hidden
-                         style="top: 100%; left: 0; min-width: 100%; z-index: 1050;"></div>
-                </form>
-                @* NOT-01: la campanita consulta cada minuto; no hay conexion permanente. *@
-                <div class="dropdown">
-                    <button class="btn btn-link text-muted p-1 position-relative" type="button"
-                            data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
-                            aria-label="Notificaciones" title="Notificaciones" onclick="resqCargarNotificaciones()">
-                        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-                        <span id="contadorNotificaciones" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" hidden>0</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="min-width: 320px; max-height: 420px; overflow-y: auto;">
-                        <li class="d-flex justify-content-between align-items-center px-3 py-1">
-                            <span class="dropdown-header p-0">Notificaciones</span>
-                            <button type="button" class="btn btn-link btn-sm p-0" onclick="resqMarcarTodasLeidas()">Marcar todas leídas</button>
-                        </li>
-                        <li><hr class="dropdown-divider" /></li>
-                        <li><div id="listaNotificaciones" class="px-3 py-2 text-muted small">Cargando...</div></li>
-                    </ul>
-                </div>
-
-                <div class="dropdown">
-                    <button class="btn p-0 border-0 bg-transparent rounded-circle" type="button"
-                            data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
-                            aria-label="Menú de @(User.Identity?.Name ?? "usuario")" title="@User.Identity?.Name">
-                        @if (!string.IsNullOrEmpty(fotoPerfil))
-                        {
-                            <img src="@fotoPerfil" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />
-                        }
-                        else
-                        {
-                            <span style="width:32px;height:32px;border-radius:50%;background:#E7A784;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:#3A1A0C;" aria-hidden="true">
-                                @(User.Identity?.Name?.FirstOrDefault().ToString().ToUpper() ?? "?")
-                            </span>
-                        }
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <li class="dropdown-header text-truncate" style="max-width:220px;">@User.Identity?.Name</li>
-                        <li><hr class="dropdown-divider" /></li>
-                        <li>
-                            <a class="dropdown-item d-flex align-items-center gap-2" asp-controller="Perfil" asp-action="Index">
-                                <span class="material-symbols-outlined fs-6" aria-hidden="true">manage_accounts</span> Ajustes de mi cuenta
-                            </a>
-                        </li>
-                        <li>
-                            <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="resqCambiarTema()">
-                                <span class="material-symbols-outlined fs-6" aria-hidden="true" id="iconoTema">dark_mode</span>
-                                <span id="textoTema">Modo oscuro</span>
-                            </button>
-                        </li>
-                        <li><hr class="dropdown-divider" /></li>
-                        <li>
-                            <form asp-controller="Account" asp-action="Logout" method="post">
-                                <button type="submit" class="dropdown-item d-flex align-items-center gap-2 text-danger">
-                                    <span class="material-symbols-outlined fs-6" aria-hidden="true">logout</span> Cerrar sesión
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </header>
+        @if (ViewData["TituloPropio"] == null)
+        {
+            @* Vistas que todavía no tienen su propio encabezado. *@
+            <h1 class="h3 mb-0 px-4 pt-4">@ViewData["Title"]</h1>
+        }
         @RenderBody()
     </main>
     <div id="avisos" class="resq-avisos" aria-live="polite" aria-atomic="true"></div>
@@ -524,11 +454,15 @@
         // Notificaciones (NOT-01)
         // ---------------------------------------------------------------
         function resqPintarNotificaciones(datos) {
-            const contador = document.getElementById('contadorNotificaciones');
-            contador.textContent = datos.cantidad;
-            contador.hidden = datos.cantidad === 0;
+            ['contadorNotificaciones', 'contadorNotificacionesMenu'].forEach(id => {
+                const contador = document.getElementById(id);
+                if (!contador) return;
+                contador.textContent = datos.cantidad;
+                contador.hidden = datos.cantidad === 0;
+            });
 
             const lista = document.getElementById('listaNotificaciones');
+            if (!lista) return;   // la campana solo está en Situaciones
             lista.innerHTML = '';
             if (!datos.items.length) {
                 lista.className = 'px-3 py-2 text-muted small';
@@ -546,9 +480,12 @@
                     // Se marca ya, sin esperar a que cargue la pagina siguiente.
                     if (!fila.classList.contains('text-muted')) {
                         fila.classList.replace('fw-semibold', 'text-muted');
-                        const contador = document.getElementById('contadorNotificaciones');
-                        contador.textContent = Math.max(0, (parseInt(contador.textContent) || 0) - 1);
-                        contador.hidden = contador.textContent === '0';
+                        ['contadorNotificaciones', 'contadorNotificacionesMenu'].forEach(id => {
+                            const contador = document.getElementById(id);
+                            if (!contador) return;
+                            contador.textContent = Math.max(0, (parseInt(contador.textContent) || 0) - 1);
+                            contador.hidden = contador.textContent === '0';
+                        });
                     }
                     resqMarcarLeida(item.id);
                 };
@@ -584,7 +521,7 @@
                 .catch(() => { });
         }
 
-        if (document.getElementById('contadorNotificaciones')) {
+        if (document.getElementById('contadorNotificacionesMenu')) {
             resqCargarNotificaciones();
             setInterval(resqCargarNotificaciones, 60000);
         }
@@ -912,66 +849,6 @@
 
             return { refrescar: () => mapa?.invalidateSize() };
         }
-    </script>
-    <script>
-        // NAV-01: autocompletado del buscador de arriba. Lista los casos que
-        // coinciden (mismo alcance que Situaciones: un operador ve solo los suyos)
-        // y al elegir uno lo abre. Fuera de Situaciones el modal no existe, asi que
-        // se va a esa pantalla con el caso ya abierto (?abrir=).
-        (function () {
-            const form = document.getElementById('buscadorNavbar');
-            if (!form) return;
-            const input = form.querySelector('input[name="searchTerm"]');
-            const lista = document.getElementById('sugerenciasBusqueda');
-            let temporizador = null;
-            let pedido = 0;
-
-            const cerrar = () => { lista.hidden = true; lista.innerHTML = ''; };
-
-            function abrir(codigo) {
-                cerrar();
-                input.value = '';
-                if (typeof openSituationDetail === 'function') openSituationDetail(codigo);
-                else location.href = '@Url.Action("Index", "Home")?abrir=' + encodeURIComponent(codigo);
-            }
-
-            function mostrar(items) {
-                lista.innerHTML = '';
-                if (!items.length) {
-                    const vacio = document.createElement('div');
-                    vacio.className = 'list-group-item small text-muted';
-                    vacio.textContent = 'Sin resultados';
-                    lista.appendChild(vacio);
-                }
-                items.forEach(item => {
-                    const boton = document.createElement('button');
-                    boton.type = 'button';
-                    boton.className = 'list-group-item list-group-item-action small';
-                    boton.textContent = `${item.numero} — ${item.nombre}`;
-                    boton.addEventListener('click', () => abrir(item.codigo));
-                    lista.appendChild(boton);
-                });
-                lista.hidden = false;
-            }
-
-            input.addEventListener('input', () => {
-                clearTimeout(temporizador);
-                const texto = input.value.trim();
-                if (texto.length < 2) { cerrar(); return; }
-
-                temporizador = setTimeout(async () => {
-                    const este = ++pedido;
-                    try {
-                        const respuesta = await fetch('@Url.Action("BuscarSituaciones", "Home")?q=' + encodeURIComponent(texto));
-                        if (!respuesta.ok || este !== pedido) return;
-                        mostrar(await respuesta.json());
-                    } catch { cerrar(); }
-                }, 250);
-            });
-
-            input.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
-            document.addEventListener('click', e => { if (!form.contains(e.target)) cerrar(); });
-        })();
     </script>
     @* Los mensajes que dejan las acciones (TempData) se muestran como avisos flotantes. *@
     @if (TempData["SuccessMessage"] is string mensajeExito)

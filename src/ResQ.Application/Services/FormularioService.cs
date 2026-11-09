@@ -83,7 +83,17 @@ public class FormularioService : IFormularioService
                     .ThenInclude(c => c!.Grupo)
             .ToListAsync();
 
-        return formularios.Select(MapToDto);
+        var ultimos = await _context.Historial
+            .GroupBy(h => h.IdFormulario)
+            .Select(g => new { Id = g.Key, Fecha = g.Max(h => h.FechaCambio) })
+            .ToDictionaryAsync(g => g.Id, g => g.Fecha);
+
+        return formularios.Select(f =>
+        {
+            var dto = MapToDto(f);
+            dto.UltimaModificacion = ultimos.TryGetValue(f.Id, out var fecha) && fecha > f.FechaCarga ? fecha : f.FechaCarga;
+            return dto;
+        });
     }
 
     public async Task<IEnumerable<FormularioDto>> GetByEstadoAsync(int idEstado)

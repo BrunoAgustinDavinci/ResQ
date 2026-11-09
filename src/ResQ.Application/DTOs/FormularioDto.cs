@@ -21,6 +21,9 @@ public class FormularioDto
     public string? MesaArticulacion { get; set; }
     public string? Comentarios { get; set; }
     public DateTime FechaCarga { get; set; }
+
+    /// <summary>Último movimiento del caso (último registro del historial; si no hay, la carga).</summary>
+    public DateTime UltimaModificacion { get; set; }
     
     // Relaciones
     public int EntidadId { get; set; }
