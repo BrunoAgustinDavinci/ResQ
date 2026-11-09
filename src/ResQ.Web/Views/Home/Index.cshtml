@@ -4,95 +4,157 @@
 @{
     ViewData["Title"] = "Gestión de Situaciones";
     var usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idActual) ? idActual : 0;
+    var hayFiltros = Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
+                     || Model.GrupoId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm);
+    string Iniciales(string nombre) =>
+        string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
 }
 
 @section Styles {
     @* MAPA-01: Leaflet + OpenStreetMap, sin API key ni facturacion. *@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <style>
+        .tb-busca { display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #DDD6CB; border-radius: 12px; padding: 0 14px; height: 44px;
+                    width: 300px; max-width: 100%; box-sizing: border-box; margin: 0; }
+        .tb-busca input { border: 0; outline: none; background: transparent; font: inherit; font-size: 14px; width: 100%; color: var(--text-main); }
+        .tb-sel { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #5B6563; margin: 0; }
+        .tb-sel select { font: inherit; font-size: 14px; font-weight: 500; color: var(--text-main); background-color: #FFFFFF; border: 1px solid #DDD6CB; border-radius: 10px;
+                         padding: 0 12px; min-width: 160px; height: 44px; }
+        .tb-vista { margin-left: auto; display: flex; gap: 4px; background: #ECE7DF; padding: 4px; border-radius: 12px; }
+        .tb-vista button { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #45504E;
+                           font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .tb-vista button[aria-pressed="true"] { background: #FFFFFF; color: var(--text-main); }
+        .tb-limpiar { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DDD6CB;
+                      color: var(--text-main); text-decoration: none; font-weight: 600; font-size: 14px; }
+        .tb-limpiar:hover { background: #F6F3EE; color: var(--text-main); }
+
+        /* Tablero: columnas en grilla y tarjetas del diseño (pisan el estilo base del layout). */
+        .kanban-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; padding: 0; align-items: start; overflow: visible; }
+        .kanban-column { min-width: 0; background: #EEE9E1; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+        .tb-colhead { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
+        .tb-colhead h2 { margin: 0; font-size: 15px; font-weight: 700; flex-grow: 1; }
+        .tb-colhead .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+        .tb-cuenta { font-size: 13px; font-weight: 700; color: #5B6563; background: #FFFFFF; border-radius: 999px; padding: 2px 9px; }
+        .kanban-column [data-estado] { display: flex; flex-direction: column; gap: 12px; min-height: 48px; }
+        .kanban-card { background: #FFFFFF; border: 1px solid #E6E0D6; border-radius: 14px; padding: 16px; margin: 0; box-shadow: none; display: flex; flex-direction: column; gap: 10px;
+                       color: var(--text-main); transition: border-color .15s; }
+        .kanban-card:hover { transform: none; border-color: #B9AE9F; }
+        .tb-id { font-size: 12px; font-weight: 600; color: #6B635A; letter-spacing: .03em; }
+        .chip-prio { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; line-height: 16px; }
+        /* Prioridad crítica (color Bordó): sólida, como en el diseño. */
+        .chip-prio.bg-danger-subtle { background-color: #8F1D1D !important; color: #FFFFFF !important; }
+        .tarjeta-nombre { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+        .tb-tag { font-size: 12px; font-weight: 500; color: #45504E; background: #F3EFE9; border: 1px solid #E4DDD2; border-radius: 999px; padding: 2px 9px; }
+        .tb-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #EFEAE2; padding-top: 10px; }
+        .tb-fecha { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5B6563; }
+        .tb-resp { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #45504E; min-width: 0; }
+        .tb-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; background: #1F5C55; color: #FFFFFF; }
+        .tb-av.sin { background: transparent; border: 1.5px dashed #A79E93; color: #6B635A; box-sizing: border-box; }
+
+        [data-bs-theme="dark"] .tb-busca, [data-bs-theme="dark"] .tb-sel select, [data-bs-theme="dark"] .tb-limpiar { background-color: var(--surface); border-color: var(--border-soft); }
+        [data-bs-theme="dark"] .tb-vista { background: var(--surface-muted); }
+        [data-bs-theme="dark"] .tb-vista button[aria-pressed="true"] { background: var(--surface); }
+        [data-bs-theme="dark"] .kanban-column { background: var(--surface-muted); }
+        [data-bs-theme="dark"] .kanban-card { background: var(--surface); border-color: var(--border-soft); }
+        [data-bs-theme="dark"] .tb-cuenta { background: var(--surface); color: #A9BDB8; }
+        [data-bs-theme="dark"] .tb-tag { background: var(--surface-muted); border-color: var(--border-soft); color: #C4D3CF; }
+        [data-bs-theme="dark"] .tb-pie { border-color: var(--border-soft); }
+    </style>
 }
 
-<div class="container-fluid p-4">
-    <div class="bg-white p-3 rounded-4 shadow-sm border mb-4 d-flex flex-wrap gap-3 align-items-center">
-        <form method="get" asp-action="Index" class="d-flex flex-wrap gap-3 align-items-center w-100">
-            <div class="search-input-group flex-grow-1" style="max-width: 400px;">
-                <span class="material-symbols-outlined text-muted fs-5 me-2">search</span>
-                <input name="searchTerm" placeholder="Buscar por N° de situación o nombre..." aria-label="Buscar por número de situación o nombre del menor"
-                       type="text" value="@Model.SearchTerm" oninput="resqBuscarConDebounce(this.form)" />
-            </div>
-            <div class="vr d-none d-lg-block mx-2"></div>
-            <select name="estadoId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
-                <option value="">Todos los Estados</option>
-                @foreach (var estado in Model.Estados)
-                {
-                    <option value="@estado.Id" selected="@(estado.Id == Model.EstadoId)">@estado.Nombre</option>
-                }
-            </select>
-            <select name="prioridadId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
-                <option value="">Todas las Prioridades</option>
-                @foreach (var prioridad in Model.Prioridades)
-                {
-                    <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
-                }
-            </select>
-            <select name="grupoId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;"
-                    aria-label="Grupo de evaluación">
-                <option value="">Todos los grupos</option>
-                @foreach (var grupo in Model.Grupos)
-                {
-                    <option value="@grupo.Id" selected="@(grupo.Id == Model.GrupoId)">@grupo.Nombre</option>
-                }
-            </select>
-            @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
-            {
-                <label for="filtroResponsable" class="small text-muted mb-0">Asignado a</label>
-                <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select border-0 bg-light-subtle rounded-3 small" style="width: auto;">
+<div style="padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+            <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Situaciones</h1>
+            <p style="margin: 0; font-size: 15px; color: #5B6563">Seguimiento de cada niña, niño y adolescente acompañado por la Dirección.</p>
+        </div>
+        <label class="tb-busca">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6563" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+            @* Pertenece al formulario de filtros (atributo form): se envía junto con los combos. *@
+            <input form="filtrosSituaciones" name="searchTerm" placeholder="Buscar por N° o nombre…" aria-label="Buscar por número de situación o nombre del menor"
+                   type="search" value="@Model.SearchTerm" oninput="resqBuscarConDebounce(this.form)" />
+        </label>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <form id="filtrosSituaciones" method="get" asp-action="Index" style="display: contents">
+            <label class="tb-sel">Estado
+                <select name="estadoId" onchange="this.form.submit()" class="form-select">
                     <option value="">Todos</option>
-                    <option value="0" selected="@(Model.ResponsableId == 0)">Sin asignación</option>
-                    <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Yo</option>
-                    @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
+                    @foreach (var estado in Model.Estados)
                     {
-                        <option value="@usuario.Id" selected="@(usuario.Id == Model.ResponsableId)">@usuario.NombreCompleto</option>
+                        <option value="@estado.Id" selected="@(estado.Id == Model.EstadoId)">@estado.Nombre</option>
                     }
                 </select>
-            }
-            @* Los combos filtran al cambiar (onchange) y el texto con Enter: el boton
-               Filtrar ya no hace falta. Solo aparece Limpiar filtros cuando hay alguno. *@
-            @if (Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
-                 || Model.GrupoId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm))
+            </label>
+            <label class="tb-sel">Prioridad
+                <select name="prioridadId" onchange="this.form.submit()" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var prioridad in Model.Prioridades)
+                    {
+                        <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
+                    }
+                </select>
+            </label>
+            <label class="tb-sel">Grupo de evaluación
+                <select name="grupoId" onchange="this.form.submit()" class="form-select">
+                    <option value="">Todos</option>
+                    @foreach (var grupo in Model.Grupos)
+                    {
+                        <option value="@grupo.Id" selected="@(grupo.Id == Model.GrupoId)">@grupo.Nombre</option>
+                    }
+                </select>
+            </label>
+            @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
             {
-                <a asp-action="Index" class="btn btn-outline-secondary ms-auto px-2 d-flex align-items-center"
-                   aria-label="Limpiar filtros" title="Limpiar filtros">
-                    <span class="material-symbols-outlined fs-6" aria-hidden="true">filter_alt_off</span>
-                </a>
+                <label class="tb-sel" for="filtroResponsable">Asignado a
+                    <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select">
+                        <option value="">Todos</option>
+                        <option value="0" selected="@(Model.ResponsableId == 0)">Sin asignación</option>
+                        <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Yo</option>
+                        @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
+                        {
+                            <option value="@usuario.Id" selected="@(usuario.Id == Model.ResponsableId)">@usuario.NombreCompleto</option>
+                        }
+                    </select>
+                </label>
             }
         </form>
+        @* Los combos filtran al cambiar (onchange) y el texto con Enter: el boton
+           Filtrar ya no hace falta. Solo aparece Limpiar filtros cuando hay alguno. *@
+        @if (hayFiltros)
+        {
+            <a asp-action="Index" class="tb-limpiar" aria-label="Limpiar filtros" title="Limpiar filtros">
+                <span class="material-symbols-outlined fs-6" aria-hidden="true">filter_alt_off</span> Limpiar
+            </a>
+        }
+        @if (Model.Situaciones.Any())
+        {
+            <div class="tb-vista" role="group" aria-label="Vista de situaciones">
+                <button type="button" id="btnVistaTablero" aria-pressed="true" onclick="resqCambiarVista('tablero')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"></rect><rect x="10" y="4" width="5" height="11" rx="1.5"></rect><rect x="17" y="4" width="4" height="7" rx="1.5"></rect></svg>
+                    Tablero
+                </button>
+                <button type="button" id="btnVistaMapa" aria-pressed="false" onclick="resqCambiarVista('mapa')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>
+                    Mapa
+                </button>
+            </div>
+        }
     </div>
 
     @if (Model.Situaciones.Any())
     {
-    <div class="mb-3 d-flex justify-content-end">
-        <div class="btn-group" role="group" aria-label="Vista de situaciones">
-            <button type="button" id="btnVistaTablero" class="btn btn-sm btn-primary" onclick="resqCambiarVista('tablero')">
-                <span class="material-symbols-outlined align-middle" style="font-size:1rem;" aria-hidden="true">view_kanban</span> Tablero
-            </button>
-            <button type="button" id="btnVistaMapa" class="btn btn-sm btn-outline-primary" onclick="resqCambiarVista('mapa')">
-                <span class="material-symbols-outlined align-middle" style="font-size:1rem;" aria-hidden="true">map</span> Mapa
-            </button>
-        </div>
-    </div>
-
-    <div id="mapaSituaciones" style="height:70vh; display:none;"></div>
+    <div id="mapaSituaciones" style="height:70vh; display:none; border-radius: 18px; overflow: hidden;"></div>
 
     <div class="kanban-container" id="tableroSituaciones">
         @foreach (var columna in Model.Columnas)
         {
-            <div class="kanban-column">
-                <div class="d-flex align-items-center justify-content-between px-2 mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <div style="width:8px; height:8px; border-radius:50%; background:@columna.Color;"></div>
-                        <h6 class="mb-0 fw-bold text-secondary">@columna.Titulo</h6>
-                        <span class="badge rounded-pill bg-@columna.Badge-subtle text-@columna.Badge small" data-contador>@columna.Situaciones.Count</span>
-                    </div>
+            <section class="kanban-column">
+                <div class="tb-colhead">
+                    <span class="dot" style="background:@columna.Color;"></span>
+                    <h2>@columna.Titulo</h2>
+                    <span class="tb-cuenta" data-contador>@columna.Situaciones.Count</span>
                 </div>
                 <div data-estado="@columna.EstadoId" data-color="@columna.Color" data-final="@(columna.EsEstadoFinal ? "1" : "0")">
                     @foreach (var situacion in columna.Situaciones)
@@ -100,37 +162,38 @@
                         <div class="kanban-card" data-id="@situacion.Id" onclick="openSituationDetail('@situacion.Codigo')" draggable="true"
                              role="button" tabindex="0" aria-label="Ver detalle del caso @situacion.Id"
                              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSituationDetail('@situacion.Codigo'); }">
-                            <div class="card-accent" style="background: @columna.Color;"></div>
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <span class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">#SIT-@situacion.IdFormateado</span>
-                                <span class="badge @situacion.ClasePrioridad rounded-1" style="font-size: 0.65rem;">@situacion.NombrePrioridad.ToUpper()</span>
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="tb-id">SIT-@situacion.IdFormateado</span>
+                                <span class="chip-prio @situacion.ClasePrioridad">@situacion.NombrePrioridad</span>
                             </div>
-                            <h6 class="fw-bold mb-3 @(columna.EsEstadoFinal ? "text-muted text-decoration-line-through" : "")">@situacion.NombreMenor</h6>
-                            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
-                                <div class="d-flex align-items-center gap-1 text-muted">
-                                    <span class="material-symbols-outlined fs-6">calendar_today</span>
-                                    <span style="font-size: 0.75rem;">@situacion.FechaCarga.ToString("dd MMM")</span>
-                                </div>
+                            <h3 class="tarjeta-nombre @(columna.EsEstadoFinal ? "text-muted text-decoration-line-through" : "")">@situacion.NombreMenor</h3>
+                            @if (!string.IsNullOrWhiteSpace(situacion.TipoGrupo) && situacion.TipoGrupo != "Sin grupo")
+                            {
+                                <div class="d-flex flex-wrap gap-2"><span class="tb-tag">@situacion.TipoGrupo</span></div>
+                            }
+                            <div class="tb-pie">
+                                <span class="tb-fecha">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+                                    @situacion.FechaCarga.ToString("dd MMM")
+                                </span>
                                 @if (!string.IsNullOrEmpty(situacion.NombreResponsable))
                                 {
-                                    <span class="text-muted" style="font-size: 0.7rem;">@situacion.NombreResponsable</span>
+                                    <span class="tb-resp"><span class="tb-av">@Iniciales(situacion.NombreResponsable)</span>@situacion.NombreResponsable</span>
                                 }
                                 else
                                 {
-                                    <span class="text-muted font-italic" style="font-size: 0.7rem;">Sin asignar</span>
+                                    <span class="tb-resp"><span class="tb-av sin">?</span>Sin asignar</span>
                                 }
                             </div>
                         </div>
                     }
                 </div>
-            </div>
+            </section>
         }
     </div>
     }
     else
     {
-        var hayFiltros = Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
-                         || Model.GrupoId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm);
         <div class="text-center text-muted py-5" role="status">
             <span class="material-symbols-outlined d-block mb-2" style="font-size:3rem;" aria-hidden="true">search_off</span>
             <h2 class="h5 mb-1">No hay situaciones para mostrar</h2>
@@ -170,10 +233,8 @@
             const esMapa = vista === 'mapa';
             document.getElementById('tableroSituaciones').style.display = esMapa ? 'none' : '';
             document.getElementById('mapaSituaciones').style.display = esMapa ? '' : 'none';
-            document.getElementById('btnVistaTablero').classList.toggle('btn-primary', !esMapa);
-            document.getElementById('btnVistaTablero').classList.toggle('btn-outline-primary', esMapa);
-            document.getElementById('btnVistaMapa').classList.toggle('btn-primary', esMapa);
-            document.getElementById('btnVistaMapa').classList.toggle('btn-outline-primary', !esMapa);
+            document.getElementById('btnVistaTablero').setAttribute('aria-pressed', String(!esMapa));
+            document.getElementById('btnVistaMapa').setAttribute('aria-pressed', String(esMapa));
 
             if (esMapa) {
                 if (!mapaSituaciones) resqInicializarMapa();
@@ -239,9 +300,7 @@
         // El color y el tachado de la tarjeta dependen de su columna; al moverla
         // se vuelven a pintar con los de la columna nueva.
         function pintarTarjetaSegunColumna(tarjeta, columna) {
-            const acento = tarjeta.querySelector('.card-accent');
-            if (acento) acento.style.background = columna.dataset.color;
-            const titulo = tarjeta.querySelector('h6');
+            const titulo = tarjeta.querySelector('.tarjeta-nombre');
             const esFinal = columna.dataset.final === '1';
             titulo?.classList.toggle('text-muted', esFinal);
             titulo?.classList.toggle('text-decoration-line-through', esFinal);
