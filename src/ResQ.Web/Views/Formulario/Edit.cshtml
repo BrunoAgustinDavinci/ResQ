@@ -3,20 +3,22 @@
 
 @{
     ViewData["Title"] = "Editar Situación #" + Model.Id.ToString("D3");
+    ViewData["TituloPropio"] = true;
 }
 
 
 <!-- Content Body -->
-<div class="px-4 pb-4">
+<div class="pg">
+    <h1 class="pg-titulo">Editar situación SIT-@Model.Id.ToString("D3")</h1>
     <form asp-action="Edit" method="post" id="formularioEdicion" data-gate-guardar>
         <input asp-for="Id" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
         <!-- Información Personal -->
         <div class="form-section">
-            <h5 class="section-header">
-                <i class="bi bi-person-fill me-2"></i>Información Personal
-            </h5>
+            <h2 class="section-header">
+                Información Personal
+            </h2>
             <div class="p-4">
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -75,9 +77,9 @@
 
         <!-- Grupos de Evaluación -->
         <div class="form-section">
-            <h5 class="section-header">
-                <i class="bi bi-list-check me-2"></i>Grupos de Evaluación
-            </h5>
+            <h2 class="section-header">
+                Grupos de Evaluación
+            </h2>
             <div class="p-4">
                 <div class="accordion" id="gruposEvaluacion">
                     @foreach (var grupo in Model.Grupos)
@@ -121,9 +123,9 @@
 
         <!-- Información Adicional -->
         <div class="form-section">
-            <h5 class="section-header">
-                <i class="bi bi-chat-text me-2"></i>Información Adicional
-            </h5>
+            <h2 class="section-header">
+                Información Adicional
+            </h2>
             <div class="p-4">
                 <div class="row g-3">
                     <div class="col-12">
@@ -178,9 +180,9 @@
 
         <!-- Datos del Solicitante -->
         <div class="form-section">
-            <h5 class="section-header">
-                <i class="bi bi-person-badge me-2"></i>Datos del Solicitante
-            </h5>
+            <h2 class="section-header">
+                Datos del Solicitante
+            </h2>
             <div class="p-4">
                 <div class="row g-3">
                     <div class="col-md-4">
@@ -205,10 +207,10 @@
         <!-- Botones -->
         <div class="text-center mt-4 mb-4">
             <a asp-action="Index" asp-controller="Home" class="btn btn-secondary me-2">
-                <i class="bi bi-x-circle me-2"></i>Cancelar
+                Cancelar
             </a>
             <button type="submit" class="btn btn-primary btn-lg px-5">
-                <i class="bi bi-floppy me-2"></i>Guardar cambios
+                Guardar cambios
             </button>
         </div>
     </form>
@@ -217,19 +219,9 @@
 @section Styles {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
     <style>
-        .form-section {
-            background: var(--surface);
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            margin-bottom: 1.5rem;
-        }
-        .section-header {
-            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-            color: white;
-            padding: 1rem;
-            border-radius: 8px 8px 0 0;
-            margin: 0;
-        }
+        .form-section { background: var(--surface); border: 1px solid var(--bs-border-color); border-radius: 18px; margin-bottom: 20px; }
+        .section-header { margin: 0; padding: 22px 22px 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+        .form-section > .p-4 { padding: 22px !important; }
     </style>
 }
 

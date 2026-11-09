@@ -336,3 +336,46 @@ h1, h2, h3, h4, h5, .font-manrope {
 [data-bs-theme="dark"] .dt-panel .form-label { color: var(--text-main); }
 [data-bs-theme="dark"] .dt-descripcion, [data-bs-theme="dark"] .dt-hermano { background: var(--surface-muted); }
 [data-bs-theme="dark"] .dt-turno.proximo { background: var(--surface-muted); border-color: var(--border-soft); }
+
+/* Popups de edición con el estilo del panel "Editar usuario" del diseño. */
+.adm-modal .modal-content { border-radius: 18px; border: 1px solid #E6E0D6; box-shadow: 0 20px 50px rgba(29, 42, 42, .18); }
+.adm-modal .modal-header { border-bottom: 0; padding: 22px 22px 0; }
+.adm-modal .modal-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.adm-modal .modal-body { padding: 16px 22px; }
+.adm-modal .modal-footer { border-top: 1px solid #EFEAE2; padding: 16px 22px; }
+.adm-modal .form-label { font-size: 13px; font-weight: 600; color: #2F3B3A; }
+.adm-modal .form-control, .adm-modal .form-select { height: 44px; border: 1px solid #D6CEC2; border-radius: 10px; padding: 0 12px; font-size: 15px; }
+.adm-modal .modal-footer .btn { height: 44px; padding: 0 18px; border-radius: 11px; font-size: 14px; font-weight: 600; }
+.adm-modal .btn-outline-secondary { background: #FFFFFF; border-color: #DDD6CB; color: #1D2A2A; }
+.adm-modal .btn-outline-secondary:hover { background: #F6F3EE; color: #1D2A2A; }
+.ropt { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #E6E0D6; border-radius: 12px; cursor: pointer; margin: 0; }
+.ropt:has(input:checked) { border-color: #1F5C55; background: #F1F8F6; box-shadow: inset 0 0 0 1px #1F5C55; }
+.ropt input { accent-color: #1F5C55; }
+.ropt b { font-size: 14px; display: block; }
+
+
+[data-bs-theme="dark"] .adm-modal .modal-content { background: var(--surface); border-color: var(--border-soft); }
+[data-bs-theme="dark"] .adm-modal .form-label { color: var(--text-main); }
+[data-bs-theme="dark"] .adm-modal .modal-footer { border-color: var(--border-soft); }
+[data-bs-theme="dark"] .adm-modal .btn-outline-secondary { background: var(--surface); border-color: var(--border-soft); color: var(--text-main); }
+
+/* ---------- Páginas con el diseño nuevo (perfil, bandeja, edición del caso, formulario público) ---------- */
+.pg { padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+.pg-titulo { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+.pg .form-label { font-size: 13px; font-weight: 600; color: #2F3B3A; margin-bottom: 6px; }
+.pg .form-control, .pg .form-select { min-height: 44px; border: 1px solid #D6CEC2; border-radius: 10px; padding: 0 12px; font-size: 15px; background-color: #FFFFFF; }
+.pg textarea.form-control { padding: 12px; line-height: 1.5; }
+.pg .form-control:disabled, .pg .form-control[readonly] { background: #F3EFE9; color: #5B6563; border-color: var(--resq-borde); }
+.dt-btn.rojo { background: #8F1D1D; border-color: #8F1D1D; color: #FFFFFF; }
+.dt-btn.rojo:hover { background: #6B1414; color: #FFFFFF; }
+.pg .accordion { --bs-accordion-border-color: var(--resq-borde); --bs-accordion-border-radius: 14px; --bs-accordion-inner-border-radius: 13px;
+                 --bs-accordion-active-bg: #F1F8F6; --bs-accordion-active-color: var(--resq-cuidado-oscuro); --bs-accordion-btn-focus-box-shadow: 0 0 0 .2rem rgba(31, 92, 85, .2); }
+[data-bs-theme="dark"] .pg .form-control, [data-bs-theme="dark"] .pg .form-select { background-color: var(--surface-muted); border-color: var(--border-soft); }
+[data-bs-theme="dark"] .pg .form-label { color: var(--text-main); }
+/* Páginas sueltas (sin menú): formulario público y pedido recibido. */
+.pub { min-height: 100vh; background: var(--resq-papel); font-family: 'Figtree', system-ui, sans-serif; color: var(--resq-tinta); }
+.pub-marca { display: flex; align-items: center; gap: 12px; --trazo: #F6F3EE; }
+.pub-marca .resq-marca-nombre { color: var(--resq-sosten); font-size: 24px; }
+.pub-marca .resq-marca-nombre span { color: var(--resq-abrazo); }
+
+.dt-btn.disabled { opacity: .5; pointer-events: none; }

@@ -1,24 +1,16 @@
 @model RevisionCasoViewModel
 @{
     ViewData["Title"] = "Bandeja de situaciones";
+    ViewData["TituloPropio"] = true;
     var caso = Model.Caso;
 }
 
-<div class="container-fluid p-4" style="max-width: 1100px;">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            <h1 class="h4 mb-1">Bandeja de situaciones</h1>
-            <p class="text-muted small mb-0">
-                Casos que llegaron por la página pública o por la importación. Se revisan de a uno: elige la prioridad
-                y el responsable y aceptá el caso, o devolvelo con un motivo.
-            </p>
-        </div>
+<div class="pg" style="max-width: 1100px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h1 class="pg-titulo">Bandeja de situaciones</h1>
         <div class="d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalImportar">
-                <i class="bi bi-upload"></i> Importar Excel
-            </button>
-            <a asp-controller="CasoExterno" asp-action="Nuevo" target="_blank" rel="noopener"
-               class="btn btn-sm btn-outline-secondary">Ver el formulario público</a>
+            <button type="button" class="dt-btn principal" data-bs-toggle="modal" data-bs-target="#modalImportar">Importar Excel</button>
+            <a asp-controller="CasoExterno" asp-action="Nuevo" target="_blank" rel="noopener" class="dt-btn">Ver el formulario público</a>
         </div>
     </div>
 
@@ -42,16 +34,16 @@
             avisos.Add("Hay otro pedido pendiente con este mismo DNI.");
         }
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div class="d-flex align-items-center gap-2">
                 <a asp-action="Index" asp-route-n="@(Model.Posicion - 1)" asp-route-prioridadId="@Model.PrioridadId" asp-route-responsableId="@Model.ResponsableId"
-                   class="btn btn-sm btn-outline-secondary @(Model.Posicion <= 1 ? "disabled" : "")" aria-label="Caso anterior">&larr;</a>
+                   class="dt-btn chico @(Model.Posicion <= 1 ? "disabled" : "")" aria-label="Caso anterior">&larr;</a>
                 <strong>Caso @Model.Posicion de @Model.Total</strong>
                 <a asp-action="Index" asp-route-n="@(Model.Posicion + 1)" asp-route-prioridadId="@Model.PrioridadId" asp-route-responsableId="@Model.ResponsableId"
-                   class="btn btn-sm btn-outline-secondary @(Model.Posicion >= Model.Total ? "disabled" : "")" aria-label="Caso siguiente">&rarr;</a>
+                   class="dt-btn chico @(Model.Posicion >= Model.Total ? "disabled" : "")" aria-label="Caso siguiente">&rarr;</a>
             </div>
             <div class="small text-muted">
-                <span class="badge bg-secondary-subtle text-secondary-emphasis">@caso.Origen</span>
+                <span class="dt-tipo">@caso.Origen</span>
                 Recibido el @caso.FechaEnvio.ToString("dd/MM/yyyy HH:mm")
             </div>
         </div>
@@ -70,9 +62,9 @@
         }
 
         @* Todo en solo lectura: lo que se completo en el Google Form / la pagina publica no se edita aca. *@
-        <div class="bg-white border rounded-3 p-4 mb-3">
-            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Información del menor</h2>
-            <div class="row g-3 mb-4">
+        <div class="dt-panel">
+            <h2 class="dt-h">Información del menor</h2>
+            <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Nombre del menor</label>
                     <input class="form-control" value="@caso.NombreMenor" readonly />
@@ -99,8 +91,8 @@
                 </div>
             </div>
 
-            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Solicitante</h2>
-            <div class="row g-3 mb-4">
+            <h2 class="dt-h">Solicitante</h2>
+            <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Nombre del solicitante</label>
                     <input class="form-control" value="@caso.NombreSolicitante" readonly />
@@ -119,9 +111,9 @@
                 </div>
             </div>
 
-            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Grupos de evaluación</h2>
+            <h2 class="dt-h">Grupos de evaluación</h2>
             @* Sin data-bs-parent: se pueden tener varios grupos abiertos a la vez. Arrancan abiertos los que tienen criterios tildados. *@
-            <div class="accordion mb-4" id="gruposEvaluacion">
+            <div class="accordion" id="gruposEvaluacion">
                 @foreach (var grupo in Model.Grupos)
                 {
                     var tildados = grupo.Criterios.Count(c => caso.Criterios.Contains(c.Id));
@@ -134,7 +126,7 @@
                                 @grupo.Nombre
                                 @if (tildados > 0)
                                 {
-                                    <span class="badge bg-primary ms-2">@tildados</span>
+                                    <span class="dt-cnt ms-2">@tildados</span>
                                 }
                             </button>
                         </h3>
@@ -154,7 +146,7 @@
                 }
             </div>
 
-            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Información adicional</h2>
+            <h2 class="dt-h">Información adicional</h2>
             <div class="mb-3">
                 <label class="form-label fw-semibold">Comentarios</label>
                 <textarea class="form-control" rows="4" readonly>@caso.Comentarios</textarea>
@@ -165,11 +157,11 @@
             </div>
         </div>
 
-        <form method="post" class="bg-white border rounded-3 p-4" id="formRevision">
+        <form method="post" class="dt-panel" id="formRevision">
             <input type="hidden" name="id" value="@caso.Id" />
             <input type="hidden" name="n" value="@Model.Posicion" />
 
-            <h2 class="h6 text-primary border-bottom pb-2 mb-3">Revisión</h2>
+            <h2 class="dt-h">Revisión</h2>
             <div class="row g-3 mb-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold" for="prioridadId">Prioridad</label>
@@ -199,25 +191,24 @@
             </div>
 
             <div class="d-flex flex-wrap gap-2 justify-content-end">
-                <button type="button" id="btnDevolver" class="btn btn-outline-danger" onclick="mostrarDevolucion()">Devolver</button>
-                <button type="submit" id="btnConfirmarDevolver" class="btn btn-danger" hidden
+                <button type="button" id="btnDevolver" class="dt-btn peligro" onclick="mostrarDevolucion()" style="height: 44px; font-size: 14px">Devolver</button>
+                <button type="submit" id="btnConfirmarDevolver" class="dt-btn rojo" hidden
                         asp-action="Rechazar" formnovalidate>Confirmar devolución</button>
-                <button type="submit" id="btnAceptar" class="btn btn-primary" asp-action="Aceptar">Aceptar caso</button>
+                <button type="submit" id="btnAceptar" class="dt-btn principal" asp-action="Aceptar">Aceptar caso</button>
             </div>
         </form>
     }
 </div>
 
-<div class="modal fade" id="modalImportar" tabindex="-1" aria-labelledby="modalImportarTitulo" aria-hidden="true">
+<div class="modal fade adm-modal" id="modalImportar" tabindex="-1" aria-labelledby="modalImportarTitulo" aria-hidden="true">
     <div class="modal-dialog">
         <form id="formImportacion" class="modal-content" onsubmit="return false;">
             @Html.AntiForgeryToken()
             <div class="modal-header">
-                <h2 class="modal-title h5" id="modalImportarTitulo">Importar casos desde Google Forms</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <h2 class="modal-title" id="modalImportarTitulo">Importar casos desde Google Forms</h2>
             </div>
             <div class="modal-body">
-                <p class="text-muted small">Subir el Excel con las respuestas del Google Form (una fila por caso). Los casos quedan aquí, pendientes de revisar.</p>
+                <p class="dt-pista">Subir el Excel con las respuestas del Google Form (una fila por caso). Los casos quedan aquí, pendientes de revisar.</p>
                 <label class="form-label fw-semibold" for="archivoImportacion">Archivo Excel (.xlsx, hasta 5 MB)</label>
                 <input type="file" id="archivoImportacion" class="form-control" accept=".xlsx" />
                 <div id="resultadoImportacion" class="mt-3" role="status"></div>
@@ -263,7 +254,7 @@
                     if (!data.success) { mostrarResultado('danger', escapar(data.message)); return; }
 
                     const omitidos = data.omitidos.length
-                        ? '<p class="mb-1 mt-2">No se cargaron (corregilas en el Excel y volvé a importarlas):</p><ul class="mb-0">'
+                        ? '<p class="mb-1 mt-2">No se cargaron (corregirlas en el Excel y volver a importarlas):</p><ul class="mb-0">'
                             + data.omitidos.map(o => `<li>${escapar(o)}</li>`).join('') + '</ul>'
                         : '';
                     mostrarResultado(data.omitidos.length ? 'warning' : 'success',
