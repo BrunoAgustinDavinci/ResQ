@@ -175,3 +175,12 @@ h1, h2, h3, h4, h5, .font-manrope {
 .auth-caja p.text-muted { font-size: 15px !important; color: var(--resq-texto-suave) !important; }
 
 [data-bs-theme="dark"] .sidebar { background-color: #0F2421 !important; }
+
+/* Colores de estados y prioridades: el nombre guardado (ColorBootstrap) se traduce a la paleta de la identidad. */
+.pal-primary { --pal: #2C7A8C; }
+.pal-secondary { --pal: #8A8178; }
+.pal-success { --pal: #4F7A5A; }
+.pal-danger { --pal: #8F1D1D; }
+.pal-warning { --pal: #C0532B; }
+.pal-info { --pal: #2C7A8C; }
+.pal-dark { --pal: #17322F; }

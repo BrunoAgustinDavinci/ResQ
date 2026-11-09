@@ -1,61 +1,130 @@
 @model ReportesIndexViewModel
 @{
     ViewData["Title"] = "Reportes";
+
+    // Los filtros activos viajan en la URL de descarga para que el
+    // archivo contenga exactamente lo que se ve en pantalla.
+    var rutaFiltros = new Dictionary<string, string?>
+    {
+        { "CriterioId", Model.Filtro.CriterioId?.ToString() },
+        { "EntidadId", Model.Filtro.EntidadId?.ToString() },
+        { "ResponsableId", Model.Filtro.ResponsableId?.ToString() },
+        { "EstadoId", Model.Filtro.EstadoId?.ToString() },
+        { "PrioridadId", Model.Filtro.PrioridadId?.ToString() },
+        { "EdadMin", Model.Filtro.EdadMin?.ToString() },
+        { "EdadMax", Model.Filtro.EdadMax?.ToString() },
+        { "FechaDesde", Model.Filtro.FechaDesde?.ToString("yyyy-MM-dd") },
+        { "FechaHasta", Model.Filtro.FechaHasta?.ToString("yyyy-MM-dd") },
+        { "CodigoPostal", Model.Filtro.CodigoPostal }
+    };
+    var queryFiltros = string.Join("&", rutaFiltros
+        .Where(p => !string.IsNullOrWhiteSpace(p.Value))
+        .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}"));
+    var sufijo = string.IsNullOrEmpty(queryFiltros) ? "" : "?" + queryFiltros;
+
+    // Cada chip de "Mostrando:" quita sus propios filtros y conserva el resto.
+    string QuitarFiltro(params string[] claves)
+    {
+        var resto = rutaFiltros
+            .Where(p => !claves.Contains(p.Key) && !string.IsNullOrWhiteSpace(p.Value))
+            .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}");
+        var q = string.Join("&", resto);
+        return Url.Action("Index")! + (q.Length > 0 ? "?" + q : "");
+    }
+    string? NombreDe(List<ResQ.Application.DTOs.OpcionDto> opciones, int? id) =>
+        id.HasValue ? opciones.FirstOrDefault(o => o.Id == id.Value)?.Nombre : null;
+
+    var chips = new List<(string Texto, string Quitar)>();
+    void AgregarChip(string etiqueta, string? valor, params string[] claves)
+    {
+        if (!string.IsNullOrWhiteSpace(valor)) chips.Add(($"{etiqueta}: {valor}", QuitarFiltro(claves)));
+    }
+    AgregarChip("Criterio", NombreDe(Model.Opciones.Criterios, Model.Filtro.CriterioId), "CriterioId");
+    AgregarChip("Institución", NombreDe(Model.Opciones.Entidades, Model.Filtro.EntidadId), "EntidadId");
+    AgregarChip("Responsable", NombreDe(Model.Opciones.Responsables, Model.Filtro.ResponsableId), "ResponsableId");
+    AgregarChip("Estado", NombreDe(Model.Opciones.Estados, Model.Filtro.EstadoId), "EstadoId");
+    AgregarChip("Prioridad", NombreDe(Model.Opciones.Prioridades, Model.Filtro.PrioridadId), "PrioridadId");
+    AgregarChip("Zona", Model.Filtro.CodigoPostal, "CodigoPostal");
+    if (Model.Filtro.EdadMin.HasValue || Model.Filtro.EdadMax.HasValue)
+    {
+        AgregarChip("Edad", Model.Filtro.EdadMin.HasValue && Model.Filtro.EdadMax.HasValue
+            ? $"entre {Model.Filtro.EdadMin} y {Model.Filtro.EdadMax} años"
+            : Model.Filtro.EdadMin.HasValue ? $"desde {Model.Filtro.EdadMin} años" : $"hasta {Model.Filtro.EdadMax} años", "EdadMin", "EdadMax");
+    }
+    if (Model.Filtro.FechaDesde.HasValue) { chips.Add(($"Cargado desde {Model.Filtro.FechaDesde:dd/MM/yyyy}", QuitarFiltro("FechaDesde"))); }
+    if (Model.Filtro.FechaHasta.HasValue) { chips.Add(($"Cargado hasta {Model.Filtro.FechaHasta:dd/MM/yyyy}", QuitarFiltro("FechaHasta"))); }
+
+    var mesActual = DateTime.Now.ToString("MMM yyyy", new System.Globalization.CultureInfo("es-AR"));
+    var maxResponsable = Model.PorResponsable.Any() ? Model.PorResponsable.Max(r => r.Cantidad) : 0;
+    var maxMes = Model.PorMes.Any() ? Model.PorMes.Max(m => m.Cantidad) : 0;
+    const int altoMaxColumna = 162;
 }
 
-<div class="container-fluid p-4">
-    <div class="d-flex justify-content-end align-items-start mb-4 flex-wrap gap-2">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            @{
-                // Los filtros activos viajan en la URL de descarga para que el
-                // archivo contenga exactamente lo que se ve en pantalla.
-                var rutaFiltros = new Dictionary<string, string?>
-                {
-                    { "CriterioId", Model.Filtro.CriterioId?.ToString() },
-                    { "EntidadId", Model.Filtro.EntidadId?.ToString() },
-                    { "ResponsableId", Model.Filtro.ResponsableId?.ToString() },
-                    { "EstadoId", Model.Filtro.EstadoId?.ToString() },
-                    { "PrioridadId", Model.Filtro.PrioridadId?.ToString() },
-                    { "EdadMin", Model.Filtro.EdadMin?.ToString() },
-                    { "EdadMax", Model.Filtro.EdadMax?.ToString() },
-                    { "FechaDesde", Model.Filtro.FechaDesde?.ToString("yyyy-MM-dd") },
-                    { "FechaHasta", Model.Filtro.FechaHasta?.ToString("yyyy-MM-dd") },
-                    { "CodigoPostal", Model.Filtro.CodigoPostal }
-                };
-                var queryFiltros = string.Join("&", rutaFiltros
-                    .Where(p => !string.IsNullOrWhiteSpace(p.Value))
-                    .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}"));
-                var sufijo = string.IsNullOrEmpty(queryFiltros) ? "" : "?" + queryFiltros;
-            }
+@section Styles {
+    <style>
+        .rp-panel { background: #FFFFFF; border: 1px solid #E6E0D6; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .rp-h { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+        .rp-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DDD6CB;
+                  color: #1D2A2A; text-decoration: none; font-weight: 600; font-size: 14px; cursor: pointer; }
+        .rp-btn:hover { background: #F6F3EE; color: #1D2A2A; }
+        .rp-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: #E7F2F0; color: #163F3B; font-size: 13px; font-weight: 600; }
+        .rp-chip a { width: 26px; height: 26px; border-radius: 50%; color: #163F3B; display: flex; align-items: center; justify-content: center; }
+        .rp-chip a:hover { background: #CFE4E0; }
+        .rp-kpi { background: #FFFFFF; border: 1px solid #E6E0D6; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .rp-kn { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+        .rp-kl { font-size: 13px; font-weight: 600; color: #5B6563; display: flex; align-items: center; gap: 6px; }
+        .rp-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--pal, #8A8178); }
+        .rp-fila { display: grid; grid-template-columns: 120px minmax(0, 1fr) 64px; gap: 12px; align-items: center; font-size: 14px; }
+        .rp-pista { height: 10px; border-radius: 999px; background: #F1ECE4; overflow: hidden; }
+        .rp-barra { height: 100%; border-radius: 999px; background: var(--pal, #8A8178); }
+        .rp-num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .rp-num span { font-weight: 500; color: #6B635A; font-size: 12px; margin-left: 4px; }
+        .rp-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+        .rp-colb { width: 100%; max-width: 44px; background: #1F5C55; border-radius: 6px 6px 2px 2px; }
+        .rp-colv { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .rp-coll { font-size: 12px; color: #5B6563; font-weight: 600; text-transform: capitalize; }
+        .rp-tabla { border-collapse: collapse; width: 100%; font-size: 14px; }
+        .rp-tabla th { text-align: left; font-size: 12px; font-weight: 700; color: #6B635A; text-transform: uppercase; letter-spacing: .06em; padding: 0 0 10px; }
+        .rp-tabla td { padding: 10px 0; border-top: 1px solid #EFEAE2; }
+        .rp-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1F5C55; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+        .rp-avatar.sin { background: transparent; border: 1.5px dashed #A79E93; color: #6B635A; box-sizing: border-box; }
+        [data-bs-theme="dark"] .rp-panel, [data-bs-theme="dark"] .rp-kpi { background: var(--surface); border-color: var(--border-soft); }
+        [data-bs-theme="dark"] .rp-btn { background: var(--surface); border-color: var(--border-soft); color: var(--text-main); }
+        [data-bs-theme="dark"] .rp-pista { background: var(--surface-muted); }
+        [data-bs-theme="dark"] .rp-kl, [data-bs-theme="dark"] .rp-coll { color: #A9BDB8; }
+    </style>
+}
 
-            <a href="@(Url.Action("ExportarExcel"))@sufijo"
-               class="btn btn-outline-custom d-flex align-items-center gap-2"
-               title="Descargar las estadísticas en Excel">
-                <span class="material-symbols-outlined" style="font-size:1.1rem;">table_view</span>
-                Excel
-            </a>
-            <a href="@(Url.Action("ExportarPdf"))@sufijo"
-               class="btn btn-outline-custom d-flex align-items-center gap-2"
-               title="Descargar las estadísticas en PDF">
-                <span class="material-symbols-outlined" style="font-size:1.1rem;">picture_as_pdf</span>
-                PDF
-            </a>
-            <button class="btn btn-outline-custom d-flex align-items-center gap-2" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#panelFiltros"
+<div style="padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+            <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Reportes</h1>
+            <p style="margin: 0; font-size: 15px; color: #5B6563">Panorama de la gestión. Solo cifras agregadas: nunca datos personales.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <button type="button" class="rp-btn" data-bs-toggle="collapse" data-bs-target="#panelFiltros"
                     aria-expanded="@(Model.Filtro.CantidadActivos > 0 ? "true" : "false")">
-                <span class="material-symbols-outlined" style="font-size:1.1rem;">filter_alt</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"></path></svg>
                 Filtros
                 @if (Model.Filtro.CantidadActivos > 0)
                 {
-                    <span class="badge bg-primary rounded-pill">@Model.Filtro.CantidadActivos</span>
+                    <span style="background: #1F5C55; color: #FFFFFF; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 0 7px; line-height: 20px">@Model.Filtro.CantidadActivos</span>
                 }
             </button>
+            <a href="@(Url.Action("ExportarExcel"))@sufijo" class="rp-btn" title="Descargar las estadísticas en Excel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M4 9h16M4 15h16M10 3v18"></path></svg>
+                Excel
+            </a>
+            <a href="@(Url.Action("ExportarPdf"))@sufijo" class="rp-btn" title="Descargar las estadísticas en PDF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg>
+                PDF
+            </a>
         </div>
-    </div>
+    </header>
 
     <!-- Panel de filtros -->
-    <div class="collapse @(Model.Filtro.CantidadActivos > 0 ? "show" : "") mb-4" id="panelFiltros">
-        <form method="get" asp-action="Index" class="bg-white rounded-4 shadow-sm border p-4">
+    <div class="collapse @(Model.Filtro.CantidadActivos > 0 ? "show" : "")" id="panelFiltros">
+        <form method="get" asp-action="Index" class="rp-panel">
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label fw-semibold small">Criterio de evaluación</label>
@@ -150,9 +219,21 @@
         </form>
     </div>
 
+    @if (chips.Count > 0)
+    {
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+            <span style="font-size: 13px; font-weight: 600; color: #5B6563">Mostrando:</span>
+            @foreach (var chip in chips)
+            {
+                <span class="rp-chip">@chip.Texto<a href="@chip.Quitar" aria-label="Quitar filtro: @chip.Texto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a></span>
+            }
+            <a asp-action="Index" style="font-size: 13px; font-weight: 600; margin-left: 4px">Limpiar filtros</a>
+        </div>
+    }
+
     @if (Model.Filtro.CantidadActivos > 0 && Model.TotalCasos == 0)
     {
-        <div class="alert alert-warning d-flex align-items-center gap-2">
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-0">
             <span class="material-symbols-outlined">search_off</span>
             <div>
                 Ningún caso coincide con los filtros aplicados.
@@ -162,158 +243,130 @@
     }
 
     <!-- Tarjetas de resumen: total, críticos y una por cada estado de la base -->
-    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
-        <div class="col">
-            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
-                <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
-                    <div class="rounded-3 p-2 flex-shrink-0" style="background:#eef2ff;">
-                        <span class="material-symbols-outlined" style="color:#4c8dff;" aria-hidden="true">folder_open</span>
-                    </div>
-                    <div style="min-width:0;">
-                        <div class="fw-bold fs-4">@Model.TotalCasos</div>
-                        <div class="text-muted small">Total de casos</div>
-                    </div>
-                </div>
-            </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px">
+        <div class="rp-kpi" style="background: #17322F; border-color: #17322F; color: #FFFFFF">
+            <span class="rp-kl" style="color: #C4D3CF">Total de casos</span>
+            <span class="rp-kn">@Model.TotalCasos</span>
         </div>
-        <div class="col">
-            <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
-                <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
-                    <div class="rounded-3 p-2 flex-shrink-0" style="background:#fff0f0;">
-                        <span class="material-symbols-outlined" style="color:#ba1a1a;" aria-hidden="true">priority_high</span>
-                    </div>
-                    <div style="min-width:0;">
-                        <div class="fw-bold fs-4">@Model.CasosCriticos</div>
-                        <div class="text-muted small">Casos críticos</div>
-                    </div>
-                </div>
-            </div>
+        <div class="rp-kpi">
+            <span class="rp-kl">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8F1D1D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4"></path></svg>
+                Casos críticos
+            </span>
+            <span class="rp-kn" style="color: #8F1D1D">@Model.CasosCriticos</span>
         </div>
         @foreach (var estado in Model.TarjetasEstado)
         {
-            <div class="col">
-                <div class="bg-white rounded-4 shadow-sm border p-3 h-100">
-                    <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
-                        <div class="rounded-3 p-2 flex-shrink-0 bg-@estado.Color-subtle">
-                            <span class="material-symbols-outlined text-@estado.Color" aria-hidden="true">label</span>
-                        </div>
-                        <div style="min-width:0;">
-                            <div class="fw-bold fs-4">@estado.Cantidad</div>
-                            <div class="text-muted small">@estado.Nombre</div>
-                        </div>
-                    </div>
-                </div>
+            <div class="rp-kpi">
+                <span class="rp-kl"><span class="rp-dot pal-@estado.Color"></span>@estado.Nombre</span>
+                <span class="rp-kn">@estado.Cantidad</span>
             </div>
         }
     </div>
 
-    <div class="row g-3 mb-4">
-        <!-- Por Estado -->
-        <div class="col-md-6">
-            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
-                <h6 class="fw-bold mb-3">Distribución por Estado</h6>
-                @if (!Model.PorEstado.Any())
-                {
-                    <p class="text-muted small mb-0">Sin datos para mostrar.</p>
-                }
-                @foreach (var item in Model.PorEstado)
-                {
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="small fw-semibold">@item.Nombre</span>
-                            <span class="small text-muted">@item.Cantidad (@item.Porcentaje%)</span>
-                        </div>
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-@item.Color" style="width: @item.Porcentaje%"></div>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-
-        <!-- Por Prioridad -->
-        <div class="col-md-6">
-            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
-                <h6 class="fw-bold mb-3">Distribución por Prioridad</h6>
-                @if (!Model.PorPrioridad.Any())
-                {
-                    <p class="text-muted small mb-0">Sin datos para mostrar.</p>
-                }
-                @foreach (var item in Model.PorPrioridad)
-                {
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="small fw-semibold">@item.Nombre</span>
-                            <span class="small text-muted">@item.Cantidad (@item.Porcentaje%)</span>
-                        </div>
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-@item.Color" style="width: @item.Porcentaje%"></div>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-3">
-        <!-- Por Responsable -->
-        <div class="col-md-6">
-            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
-                <h6 class="fw-bold mb-3">Casos por Responsable</h6>
-                <table class="table table-sm table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="small">Responsable</th>
-                            <th class="small text-end">Casos</th>
-                            <th class="small text-end">%</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.PorResponsable)
-                        {
-                            <tr>
-                                <td class="small">@item.Nombre</td>
-                                <td class="small text-end fw-semibold">@item.Cantidad</td>
-                                <td class="small text-end text-muted">@item.Porcentaje%</td>
-                            </tr>
-                        }
-                        @if (!Model.PorResponsable.Any())
-                        {
-                            <tr>
-                                <td colspan="3" class="small text-muted text-center py-3">Sin datos para mostrar.</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px">
         <!-- Por Mes -->
-        <div class="col-md-6">
-            <div class="bg-white rounded-4 shadow-sm border p-4 h-100">
-                <h6 class="fw-bold mb-3">Ingresos por Mes (últimos 6 meses)</h6>
-                @if (Model.PorMes.Any())
-                {
-                    var maxMes = Model.PorMes.Max(m => m.Cantidad);
+        <section class="rp-panel">
+            <h2 class="rp-h">Ingresos por mes</h2>
+            <p style="margin: -8px 0 0; font-size: 13px; color: #5B6563">Últimos 6 meses</p>
+            @if (Model.PorMes.Any())
+            {
+                <div style="height: 210px; display: grid; grid-template-columns: repeat(@Model.PorMes.Count, minmax(0, 1fr)); gap: 14px; align-items: end; border-bottom: 1px solid #E2DBD0; padding: 0 6px">
                     @foreach (var item in Model.PorMes)
                     {
-                        var pct = maxMes > 0 ? (double)item.Cantidad / maxMes * 100 : 0;
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="small fw-semibold">@item.Mes</span>
-                                <span class="small text-muted">@item.Cantidad casos</span>
-                            </div>
-                            <div class="progress" style="height: 8px;">
-                                <div class="progress-bar bg-primary" style="width: @pct.ToString("F0")%"></div>
-                            </div>
+                        var alto = maxMes > 0 ? Math.Max(2, (int)Math.Round((double)item.Cantidad / maxMes * altoMaxColumna)) : 2;
+                        var enCurso = string.Equals(item.Mes, mesActual, StringComparison.OrdinalIgnoreCase);
+                        <div class="rp-col" title="@item.Mes: @item.Cantidad casos">
+                            <span class="rp-colv">@item.Cantidad</span>
+                            <span class="rp-colb" style="height: @(alto)px;@(enCurso ? " background: #B4552E" : "")"></span>
                         </div>
                     }
-                }
-                else
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(@Model.PorMes.Count, minmax(0, 1fr)); gap: 14px; padding: 0 6px; text-align: center">
+                    @foreach (var item in Model.PorMes)
+                    {
+                        <span class="rp-coll">@item.Mes</span>
+                    }
+                </div>
+                @if (Model.PorMes.Any(m => string.Equals(m.Mes, mesActual, StringComparison.OrdinalIgnoreCase)))
                 {
-                    <p class="text-muted small">No hay datos en los últimos 6 meses.</p>
+                    <p style="margin: 0; font-size: 12px; color: #6B635A">El mes marcado está en curso.</p>
+                }
+            }
+            else
+            {
+                <p class="text-muted small mb-0">No hay datos en los últimos 6 meses.</p>
+            }
+        </section>
+
+        <!-- Por Responsable -->
+        <section class="rp-panel">
+            <h2 class="rp-h">Casos por responsable</h2>
+            <table class="rp-tabla">
+                <thead>
+                    <tr><th>Responsable</th><th style="width: 45%"></th><th style="text-align: right">Casos</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.PorResponsable)
+                    {
+                        var sinAsignar = item.Nombre.StartsWith("Sin asign", StringComparison.OrdinalIgnoreCase);
+                        var iniciales = string.Concat(item.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
+                        <tr>
+                            <td>
+                                <span style="display: flex; align-items: center; gap: 10px">
+                                    <span class="rp-avatar @(sinAsignar ? "sin" : "")">@(sinAsignar ? "?" : iniciales)</span>@item.Nombre
+                                </span>
+                            </td>
+                            <td>
+                                <div class="rp-pista"><div class="rp-barra" style="width: @((maxResponsable > 0 ? (double)item.Cantidad / maxResponsable * 100 : 0).ToString("F0", System.Globalization.CultureInfo.InvariantCulture))%; background: @(sinAsignar ? "#A79E93" : "#1F5C55")"></div></div>
+                            </td>
+                            <td class="rp-num">@item.Cantidad<span>@item.Porcentaje%</span></td>
+                        </tr>
+                    }
+                    @if (!Model.PorResponsable.Any())
+                    {
+                        <tr><td colspan="3" class="text-muted text-center py-3">Sin datos para mostrar.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Por Estado -->
+        <section class="rp-panel">
+            <h2 class="rp-h">Distribución por estado</h2>
+            @if (!Model.PorEstado.Any())
+            {
+                <p class="text-muted small mb-0">Sin datos para mostrar.</p>
+            }
+            <div style="display: flex; flex-direction: column; gap: 14px">
+                @foreach (var item in Model.PorEstado)
+                {
+                    <div class="rp-fila">
+                        <span>@item.Nombre</span>
+                        <div class="rp-pista"><div class="rp-barra pal-@item.Color" style="width: @item.Porcentaje.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+                        <span class="rp-num">@item.Cantidad<span>@item.Porcentaje%</span></span>
+                    </div>
                 }
             </div>
-        </div>
+        </section>
+
+        <!-- Por Prioridad -->
+        <section class="rp-panel">
+            <h2 class="rp-h">Distribución por prioridad</h2>
+            @if (!Model.PorPrioridad.Any())
+            {
+                <p class="text-muted small mb-0">Sin datos para mostrar.</p>
+            }
+            <div style="display: flex; flex-direction: column; gap: 14px">
+                @foreach (var item in Model.PorPrioridad)
+                {
+                    <div class="rp-fila">
+                        <span>@item.Nombre</span>
+                        <div class="rp-pista"><div class="rp-barra pal-@item.Color" style="width: @item.Porcentaje.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+                        <span class="rp-num">@item.Cantidad<span>@item.Porcentaje%</span></span>
+                    </div>
+                }
+            </div>
+        </section>
     </div>
 </div>
