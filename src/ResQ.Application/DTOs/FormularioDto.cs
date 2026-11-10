@@ -18,7 +18,7 @@ public class FormularioDto
     public string? Calle { get; set; }
     public string Altura { get; set; } = string.Empty;
     public string CodigoPostal { get; set; } = string.Empty;
-    public string? MesaArticulacion { get; set; }
+    public bool MesaArticulacion { get; set; }
     public string? Comentarios { get; set; }
     public DateTime FechaCarga { get; set; }
 

@@ -383,3 +383,15 @@ h1, h2, h3, h4, h5, .font-manrope {
 .pub-marca .resq-marca-nombre span { color: var(--resq-abrazo); }
 
 .dt-btn.disabled { opacity: .5; pointer-events: none; }
+
+/* Selector de color de estados y prioridades: se elige la muestra, no el nombre. */
+.sw-grupo { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 2px; }
+.sw { position: relative; margin: 0; cursor: pointer; }
+.sw input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.sw span { display: block; width: 36px; height: 36px; border-radius: 50%; background: var(--pal, #8A8178); box-shadow: inset 0 0 0 2px #FFFFFF; transition: transform .1s; }
+.sw:hover span { transform: scale(1.08); }
+.sw input:checked + span { outline: 3px solid var(--resq-tinta); outline-offset: 2px; }
+.sw input:focus-visible + span { outline: 3px solid var(--resq-cuidado-suave); outline-offset: 2px; }
+.sw-chip { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--pal, #8A8178); vertical-align: middle; }
+[data-bs-theme="dark"] .sw span { box-shadow: inset 0 0 0 2px var(--surface); }
+[data-bs-theme="dark"] .sw input:checked + span { outline-color: var(--text-main); }

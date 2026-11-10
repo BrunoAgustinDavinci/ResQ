@@ -46,7 +46,7 @@ public class FilaImportadaDto
     public string TelefonoSolicitante { get; set; } = string.Empty;
 
     public string? Comentarios { get; set; }
-    public string? MesaArticulacion { get; set; }
+    public bool MesaArticulacion { get; set; }
 
     public int EntidadId { get; set; }
     public string? NombreEntidad { get; set; }

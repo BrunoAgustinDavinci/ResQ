@@ -93,8 +93,7 @@ public class FormularioController : Controller
             MailSolicitante = formulario.MailSolicitante,
             TelefonoSolicitante = formulario.TelefonoSolicitante,
             Comentarios = formulario.Comentarios,
-            MesaArticulacion = formulario.MesaArticulacion,
-            RequiereMesaArticulacion = formulario.MesaArticulacion != null,
+            RequiereMesaArticulacion = formulario.MesaArticulacion,
             EntidadId = formulario.EntidadId,
             PrioridadId = formulario.IdPrioridad,
             CriteriosSeleccionados = criteriosActuales
@@ -134,7 +133,7 @@ public class FormularioController : Controller
                 Localidad = model.Localidad,
                 IdDepartamentoGeoref = model.IdDepartamentoGeoref,
                 Comentarios = model.Comentarios,
-                MesaArticulacion = model.RequiereMesaArticulacion ? model.MesaArticulacion : null,
+                MesaArticulacion = model.RequiereMesaArticulacion,
                 EntidadId = model.EntidadId,
                 IdPrioridad = model.PrioridadId
             };

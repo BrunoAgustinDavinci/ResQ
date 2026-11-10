@@ -134,23 +134,11 @@
                         <div class="form-text">Datos que se crean relevantes conocer y ampliar. Ej: situación habitacional, grupo familiar, contexto social.</div>
                         <span asp-validation-for="Comentarios" class="text-danger small"></span>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">¿Requiere mesa de articulación?</label>
-                        <div class="mt-2">
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" asp-for="RequiereMesaArticulacion" value="true" id="mesaSi">
-                                <label class="form-check-label" for="mesaSi">Sí</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" asp-for="RequiereMesaArticulacion" value="false" id="mesaNo">
-                                <label class="form-check-label" for="mesaNo">No</label>
-                            </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input asp-for="RequiereMesaArticulacion" class="form-check-input" />
+                            <label asp-for="RequiereMesaArticulacion" class="form-check-label"></label>
                         </div>
-                    </div>
-                    <div class="col-md-6" id="mesaArticulacionContainer" style="display:@(Model.RequiereMesaArticulacion ? "block" : "none");">
-                        <label asp-for="MesaArticulacion" class="form-label fw-semibold"></label>
-                        <input asp-for="MesaArticulacion" class="form-control" />
-                        <span asp-validation-for="MesaArticulacion" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
                         <label asp-for="EntidadId" class="form-label fw-semibold"></label>
@@ -242,13 +230,6 @@
             const mes = hoy.getMonth() - fechaNac.getMonth();
             if (mes < 0 || (mes === 0 && hoy.getDate() < fechaNac.getDate())) edad--;
             document.getElementById('edad').value = edad >= 0 ? edad : '';
-        });
-
-        document.querySelectorAll('input[name="RequiereMesaArticulacion"]').forEach(radio => {
-            radio.addEventListener('change', function() {
-                document.getElementById('mesaArticulacionContainer').style.display =
-                    this.value === 'true' ? 'block' : 'none';
-            });
         });
     </script>
     @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }

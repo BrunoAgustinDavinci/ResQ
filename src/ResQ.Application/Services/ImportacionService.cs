@@ -141,7 +141,7 @@ public class ImportacionService : IImportacionService
                 if (comentarios.Length > 0) partes.Add(comentarios);
                 caso.Comentarios = partes.Count > 0 ? string.Join("\n\n", partes) : null;
 
-                if (EsAfirmativo(Texto(fila, cMesa))) caso.MesaArticulacion = "A definir";
+                caso.MesaArticulacion = EsAfirmativo(Texto(fila, cMesa));
 
                 resultado.Filas.Add(caso);
             }

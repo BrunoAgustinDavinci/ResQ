@@ -18,7 +18,7 @@ public class FormularioExternoDto
     public string Altura { get; set; } = string.Empty;
     public string CodigoPostal { get; set; } = string.Empty;
 
-    public string? MesaArticulacion { get; set; }
+    public bool MesaArticulacion { get; set; }
     public string? Comentarios { get; set; }
 
     public int EntidadId { get; set; }

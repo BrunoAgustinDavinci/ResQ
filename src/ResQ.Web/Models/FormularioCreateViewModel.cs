@@ -74,10 +74,6 @@ public class FormularioCreateViewModel
     [Display(Name = "¿Requiere mesa de articulación?")]
     public bool RequiereMesaArticulacion { get; set; }
 
-    [StringLength(100, ErrorMessage = "Máximo 100 caracteres")]
-    [Display(Name = "Mesa de articulación")]
-    public string? MesaArticulacion { get; set; }
-
     // IDs de relaciones
     [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una entidad")]
     [Display(Name = "Entidad")]

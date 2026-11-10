@@ -229,7 +229,7 @@ public class FormularioService : IFormularioService
         var localidad = LimpiarLocalidad(formularioDto.Localidad);
         Registrar("Localidad", _enc.Decrypt(formulario.Localidad), localidad);
         Registrar("Comentarios", _enc.Decrypt(formulario.Comentarios), formularioDto.Comentarios);
-        Registrar("MesaArticulacion", formulario.MesaArticulacion, formularioDto.MesaArticulacion);
+        Registrar("MesaArticulacion", formulario.MesaArticulacion ? "Sí" : "No", formularioDto.MesaArticulacion ? "Sí" : "No");
         Registrar("EntidadId", formulario.EntidadId.ToString(), formularioDto.EntidadId.ToString());
         Registrar("IdPrioridad", formulario.IdPrioridad.ToString(), formularioDto.IdPrioridad.ToString());
 

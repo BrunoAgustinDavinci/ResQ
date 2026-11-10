@@ -21,7 +21,7 @@ public class Formulario : BaseEntity
     public string CodigoPostal { get; set; } = string.Empty;
 
     // Información adicional
-    public string? MesaArticulacion { get; set; }
+    public bool MesaArticulacion { get; set; }
     public string? Comentarios { get; set; }
     public DateTime FechaCarga { get; set; }
 

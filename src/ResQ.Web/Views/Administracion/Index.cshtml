@@ -201,7 +201,7 @@
                                     <span class="d-inline-block rounded-circle me-2" style="width:10px;height:10px;background:@e.ColorHex;"></span>
                                     @e.Nombre
                                 </td>
-                                <td><span class="badge bg-@(e.ColorBootstrap)-subtle text-@(e.ColorBootstrap)-emphasis">@nombreColor.GetValueOrDefault(e.ColorBootstrap, e.ColorBootstrap)</span></td>
+                                <td><span class="sw-chip pal-@e.ColorBootstrap" title="@nombreColor.GetValueOrDefault(e.ColorBootstrap, e.ColorBootstrap)"></span></td>
                                 <td class="small text-muted">
                                     @(e.EsInicial ? "inicial" : "")@(e.EsInicial && e.EsFinal ? " · " : "")@(e.EsFinal ? "final" : "")
                                 </td>
@@ -240,7 +240,7 @@
                                 <td class="ps-4">@p.Orden</td>
                                 <td class="fw-semibold">@p.Nombre</td>
                                 <td class="text-muted">@p.Descripcion</td>
-                                <td><span class="badge bg-@(p.ColorBootstrap)-subtle text-@(p.ColorBootstrap)-emphasis">@nombreColor.GetValueOrDefault(p.ColorBootstrap, p.ColorBootstrap)</span></td>
+                                <td><span class="sw-chip pal-@p.ColorBootstrap" title="@nombreColor.GetValueOrDefault(p.ColorBootstrap, p.ColorBootstrap)"></span></td>
                                 <td>@(p.EsCritica ? "Sí" : "No")</td>
                                 <td>@p.CasosAsociados</td>
                                 <td class="text-end pe-4">
@@ -472,12 +472,15 @@
                     </div>
                     <div class="col-6">
                         <label class="form-label fw-semibold small">Color</label>
-                        <select name="ColorBootstrap" class="form-select">
+                        <div class="sw-grupo" role="radiogroup" aria-label="Color">
                             @foreach (var (valor, nombre) in coloresBootstrap)
                             {
-                                <option value="@valor">@nombre</option>
+                                <label class="sw" title="@nombre">
+                                    <input type="radio" name="ColorBootstrap" value="@valor" aria-label="@nombre" />
+                                    <span class="pal-@valor"></span>
+                                </label>
                             }
-                        </select>
+                        </div>
                     </div>
                 </div>
                 <div class="form-check mt-3">
@@ -535,12 +538,15 @@
                     </div>
                     <div class="col-6">
                         <label class="form-label fw-semibold small">Color de la etiqueta</label>
-                        <select name="ColorBootstrap" class="form-select">
+                        <div class="sw-grupo" role="radiogroup" aria-label="Color">
                             @foreach (var (valor, nombre) in coloresBootstrap)
                             {
-                                <option value="@valor">@nombre</option>
+                                <label class="sw" title="@nombre">
+                                    <input type="radio" name="ColorBootstrap" value="@valor" aria-label="@nombre" />
+                                    <span class="pal-@valor"></span>
+                                </label>
                             }
-                        </select>
+                        </div>
                     </div>
                 </div>
                 <div class="form-check mt-3">

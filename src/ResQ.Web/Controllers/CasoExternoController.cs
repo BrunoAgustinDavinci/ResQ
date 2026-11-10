@@ -68,7 +68,7 @@ public class CasoExternoController : Controller
             Altura = model.Altura.Trim(),
             CodigoPostal = model.CodigoPostal.Trim().ToUpperInvariant(),
             Comentarios = model.Comentarios?.Trim(),
-            MesaArticulacion = model.RequiereMesaArticulacion ? "A definir" : null,
+            MesaArticulacion = model.RequiereMesaArticulacion,
             EntidadId = model.EntidadId,
             Criterios = model.CriteriosSeleccionados
         });

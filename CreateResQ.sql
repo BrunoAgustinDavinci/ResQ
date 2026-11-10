@@ -217,7 +217,7 @@ BEGIN
         [Calle] [nvarchar](max) NULL,
         [Altura] [nvarchar](max) NOT NULL,
         [CodigoPostal] [nvarchar](max) NOT NULL,
-        [MesaArticulacion] [nvarchar](100) NULL,
+        [MesaArticulacion] [bit] NOT NULL DEFAULT 0,
         [Comentarios] [nvarchar](max) NULL,
         [FechaCarga] [datetime] NOT NULL DEFAULT GETDATE(),
         -- SEC-02: identificador no adivinable para la URL del detalle.
@@ -270,7 +270,7 @@ BEGIN
         [Calle] [nvarchar](max) NULL,
         [Altura] [nvarchar](max) NOT NULL,
         [CodigoPostal] [nvarchar](max) NOT NULL,
-        [MesaArticulacion] [nvarchar](100) NULL,
+        [MesaArticulacion] [bit] NOT NULL DEFAULT 0,
         [Comentarios] [nvarchar](max) NULL,
         [EntidadId] [int] NOT NULL,
         -- De donde vino: 'Formulario externo' o 'Importación' (Excel del Google Form).
