@@ -124,9 +124,10 @@
             <textarea asp-for="Comentarios" class="form-control" rows="4"></textarea>
             <span asp-validation-for="Comentarios" class="text-danger small"></span>
         </div>
-        <div class="form-check mb-4">
-            <input asp-for="RequiereMesaArticulacion" class="form-check-input" />
-            <label asp-for="RequiereMesaArticulacion" class="form-check-label"></label>
+        <div class="mb-4">
+            <label class="form-label fw-semibold d-block">Requiere mesa de articulación</label>
+            <div class="form-check form-check-inline"><input type="radio" asp-for="RequiereMesaArticulacion" value="true" id="mesaSi" class="form-check-input" /><label class="form-check-label" for="mesaSi">Sí</label></div>
+            <div class="form-check form-check-inline"><input type="radio" asp-for="RequiereMesaArticulacion" value="false" id="mesaNo" class="form-check-input" /><label class="form-check-label" for="mesaNo">No</label></div>
         </div>
 
         <button type="submit" class="dt-btn principal align-self-start">Enviar pedido</button>

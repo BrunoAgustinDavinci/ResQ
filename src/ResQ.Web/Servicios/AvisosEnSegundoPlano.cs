@@ -102,9 +102,9 @@ public class AvisosEnSegundoPlano : BackgroundService
                 if (formulario == null) continue;
 
                 // Sin un usuario "sistema" en la base, el actor que queda en el
-                // historial es el responsable del caso (o un administrador si no
+                // historial es el responsable del caso (o un supervisor si no
                 // tiene); el comentario aclara que fue automatico.
-                var actor = formulario.IdUsuarioResponsable ?? await IdAdministradorAsync(scope);
+                var actor = formulario.IdUsuarioResponsable ?? await IdSupervisorAsync(scope);
                 if (actor is null) continue;
                 await formularios.CambiarEstadoAsync(formularioId, destino, actor.Value,
                     $"Transición automática: sin actividad por {dias} día(s)");
@@ -112,9 +112,9 @@ public class AvisosEnSegundoPlano : BackgroundService
         }
     }
 
-    private static async Task<int?> IdAdministradorAsync(IServiceScope scope) =>
+    private static async Task<int?> IdSupervisorAsync(IServiceScope scope) =>
         (await scope.ServiceProvider.GetRequiredService<IUsuarioService>().GetAllAsync())
-            .FirstOrDefault(u => u.NombreRol == ResQ.Domain.Common.RolesSistema.Administrador)?.Id;
+            .FirstOrDefault(u => u.NombreRol == ResQ.Domain.Common.RolesSistema.Supervisor)?.Id;
 
     private async Task EnviarMailsPendientesAsync()
     {

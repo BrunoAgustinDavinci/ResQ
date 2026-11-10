@@ -71,7 +71,7 @@ public class FormularioCreateViewModel
     [Display(Name = "Comentarios")]
     public string? Comentarios { get; set; }
 
-    [Display(Name = "¿Requiere mesa de articulación?")]
+    [Display(Name = "Requiere mesa de articulación")]
     public bool RequiereMesaArticulacion { get; set; }
 
     // IDs de relaciones

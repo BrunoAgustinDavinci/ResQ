@@ -8,7 +8,7 @@ using System.Globalization;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize(Roles = RolesSistema.Administrador + "," + RolesSistema.Supervisor)]
+[Authorize(Roles = RolesSistema.Supervisor)]
 public class ReportesController : Controller
 {
     private readonly IReporteService _reporteService;

@@ -106,12 +106,12 @@
                     <tbody>
                         @foreach (var u in Model.Usuarias)
                         {
-                            var claseRol = u.NombreRol == RolesSistema.Administrador ? "admin" : u.NombreRol == RolesSistema.Supervisor ? "sup" : "";
+                            var claseRol = u.NombreRol == RolesSistema.Supervisor ? "sup" : "";
                             var iniciales = string.Concat(u.NombreCompleto.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
                             <tr>
                                 <td class="ps-4">
                                     <span class="d-flex align-items-center gap-2 fw-semibold">
-                                        <span class="adm-av @(!u.EmailVerificado ? "pend" : claseRol == "admin" ? "admin" : "")" aria-hidden="true">@iniciales</span>@u.NombreCompleto
+                                        <span class="adm-av @(!u.EmailVerificado ? "pend" : "")" aria-hidden="true">@iniciales</span>@u.NombreCompleto
                                     </span>
                                 </td>
                                 <td class="text-muted">@u.Mail</td>

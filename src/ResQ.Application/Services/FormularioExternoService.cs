@@ -114,14 +114,14 @@ public class FormularioExternoService : IFormularioExternoService
     }
 
     /// <summary>
-    /// Quien revisa casos nuevos es supervision y administracion; el aviso por
+    /// Quien revisa casos nuevos es supervision; el aviso por
     /// mail sale por la cola de notificaciones (con reintento y segun las
     /// preferencias de cada uno).
     /// </summary>
     private async Task AvisarARevisoresAsync(string texto, int? actorId)
     {
         var revisores = await _context.Usuario
-            .Where(u => u.Activo && (u.Rol!.Nombre == RolesSistema.Administrador || u.Rol!.Nombre == RolesSistema.Supervisor))
+            .Where(u => u.Activo && (u.Rol!.Nombre == RolesSistema.Supervisor))
             .Select(u => u.Id)
             .ToListAsync();
 

@@ -7,7 +7,7 @@ using ResQ.Web.Models;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize(Roles = RolesSistema.Administrador)]
+[Authorize(Roles = RolesSistema.Supervisor)]
 public class ConfiguracionesController : Controller
 {
     private readonly IEntidadService _entidadService;

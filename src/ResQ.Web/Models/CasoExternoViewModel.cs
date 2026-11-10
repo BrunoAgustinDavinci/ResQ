@@ -61,7 +61,7 @@ public class CasoExternoViewModel
     [Display(Name = "Comentarios (situación habitacional, grupo familiar, contexto social)")]
     public string? Comentarios { get; set; }
 
-    [Display(Name = "¿Requiere mesa de articulación?")]
+    [Display(Name = "Requiere mesa de articulación")]
     public bool RequiereMesaArticulacion { get; set; }
 
     public List<int> CriteriosSeleccionados { get; set; } = new();

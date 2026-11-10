@@ -8,9 +8,8 @@ GO
 -- Roles del sistema
 SET IDENTITY_INSERT Rol ON;
 INSERT INTO Rol (Id, Nombre) VALUES 
-(1, 'Administrador'),
-(2, 'Supervisor'),
-(3, 'Operador');
+(1, 'Supervisor'),
+(2, 'Operador');
 SET IDENTITY_INSERT Rol OFF;
 
 -- Estados de las situaciones
@@ -67,8 +66,8 @@ SET IDENTITY_INSERT Usuario ON;
 -- retroactivamente con una verificacion que no existia cuando se cargaron.
 INSERT INTO Usuario (Id, Nombre, Apellido, Mail, Contraseña, FechaDeIngreso, IdRol, EmailVerificado) VALUES
 (1, 'Admin', 'ResQ', 'vkrdiaphony@gmail.com', '123', '2025-01-15 08:00:00', 1, 1),
-(2, 'María', 'González', 'supervisorresq@gmail.com', '123', '2025-02-01 08:00:00', 2, 1),
-(3, 'Operador', 'ResQ', 'resq.sanmiguel@gmail.com', '123', '2025-02-15 08:00:00', 3, 1);
+(2, 'María', 'González', 'supervisorresq@gmail.com', '123', '2025-02-01 08:00:00', 1, 1),
+(3, 'Operador', 'ResQ', 'resq.sanmiguel@gmail.com', '123', '2025-02-15 08:00:00', 2, 1);
 SET IDENTITY_INSERT Usuario OFF;
 
 -- Criterios de evaluación por grupo (textos exactos provistos por el DDA)

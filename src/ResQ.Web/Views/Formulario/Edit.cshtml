@@ -134,11 +134,10 @@
                         <div class="form-text">Datos que se crean relevantes conocer y ampliar. Ej: situación habitacional, grupo familiar, contexto social.</div>
                         <span asp-validation-for="Comentarios" class="text-danger small"></span>
                     </div>
-                    <div class="col-md-6 d-flex align-items-end">
-                        <div class="form-check mb-2">
-                            <input asp-for="RequiereMesaArticulacion" class="form-check-input" />
-                            <label asp-for="RequiereMesaArticulacion" class="form-check-label"></label>
-                        </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block">Requiere mesa de articulación</label>
+                        <div class="form-check form-check-inline"><input type="radio" asp-for="RequiereMesaArticulacion" value="true" id="mesaSi" class="form-check-input" /><label class="form-check-label" for="mesaSi">Sí</label></div>
+                        <div class="form-check form-check-inline"><input type="radio" asp-for="RequiereMesaArticulacion" value="false" id="mesaNo" class="form-check-input" /><label class="form-check-label" for="mesaNo">No</label></div>
                     </div>
                     <div class="col-md-6">
                         <label asp-for="EntidadId" class="form-label fw-semibold"></label>

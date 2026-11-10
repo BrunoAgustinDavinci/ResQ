@@ -395,3 +395,7 @@ h1, h2, h3, h4, h5, .font-manrope {
 .sw-chip { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--pal, #8A8178); vertical-align: middle; }
 [data-bs-theme="dark"] .sw span { box-shadow: inset 0 0 0 2px var(--surface); }
 [data-bs-theme="dark"] .sw input:checked + span { outline-color: var(--text-main); }
+
+/* Selector de archivo: el boton "Examinar" ocupa todo el alto del campo. */
+.form-control[type="file"] { padding: 0 12px 0 0; line-height: 42px; }
+.form-control[type="file"]::file-selector-button { margin: 0 12px 0 0; padding: 0 16px; line-height: 42px; border: 0; border-right: 1px solid #D6CEC2; border-radius: 0; }

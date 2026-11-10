@@ -119,7 +119,7 @@
                     }
                 </select>
             </label>
-            @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor))
+            @if (User.IsInRole(RolesSistema.Supervisor))
             {
                 <label class="tb-sel" for="filtroResponsable">Asignado a
                     <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select">

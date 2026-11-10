@@ -48,7 +48,7 @@ public class PerfilController : Controller
     /// El email es la identidad con la que se inicia sesion; una operadora no
     /// puede cambiarselo sola. Solo administracion y supervision pueden.
     /// </summary>
-    private bool PuedeEditarMail => User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor);
+    private bool PuedeEditarMail => User.IsInRole(RolesSistema.Supervisor);
 
     public async Task<IActionResult> Index()
     {

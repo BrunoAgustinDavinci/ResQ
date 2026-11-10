@@ -12,7 +12,7 @@ namespace ResQ.Web.Controllers;
 /// lo que llego por la pagina publica o por la importacion del Excel. Un
 /// operador no decide que casos entran.
 /// </summary>
-[Authorize(Roles = RolesSistema.Administrador + "," + RolesSistema.Supervisor)]
+[Authorize(Roles = RolesSistema.Supervisor)]
 public class CasosExternosController : Controller
 {
     private readonly IFormularioExternoService _service;

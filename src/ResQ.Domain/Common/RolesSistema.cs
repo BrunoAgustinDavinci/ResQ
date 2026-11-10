@@ -10,7 +10,6 @@ namespace ResQ.Domain.Common;
 /// </summary>
 public static class RolesSistema
 {
-    public const string Administrador = "Administrador";
     public const string Supervisor = "Supervisor";
     public const string Operador = "Operador";
 }

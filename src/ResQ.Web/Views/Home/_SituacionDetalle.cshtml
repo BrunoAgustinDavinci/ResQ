@@ -273,7 +273,7 @@
                         <div>
                             <label class="form-label" for="selectResponsable">Responsable</label>
                             <select id="selectResponsable" name="IdUsuarioResponsable" form="situationForm" class="form-select"
-                                    aria-label="Responsable del caso" disabled="@(!(User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor)))">
+                                    aria-label="Responsable del caso" disabled="@(!(User.IsInRole(RolesSistema.Supervisor)))">
                                 <option value="0" selected="@(Model.IdUsuarioResponsable == null)">Sin asignación</option>
                                 @foreach (var u in usuarios)
                                 {

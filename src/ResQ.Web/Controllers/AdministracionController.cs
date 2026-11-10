@@ -14,7 +14,7 @@ namespace ResQ.Web.Controllers;
 /// listan y se linkea a esas, para no tener dos formularios que validen
 /// distinto sobre la misma tabla.
 /// </summary>
-[Authorize(Roles = RolesSistema.Administrador)]
+[Authorize(Roles = RolesSistema.Supervisor)]
 public class AdministracionController : Controller
 {
     private readonly IAdministracionService _administracionService;

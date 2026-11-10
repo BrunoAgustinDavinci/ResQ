@@ -14,6 +14,8 @@
         </div>
     </div>
 
+    <div id="avisoImportacion" role="status"></div>
+
     @if (caso is null)
     {
         <div class="text-center text-muted py-5" role="status">
@@ -151,10 +153,9 @@
                 <label class="form-label fw-semibold">Comentarios</label>
                 <textarea class="form-control" rows="4" readonly>@caso.Comentarios</textarea>
             </div>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" disabled id="mesaArt" checked="@caso.MesaArticulacion" />
-                <label class="form-check-label" for="mesaArt">Requiere mesa de articulación</label>
-            </div>
+            <label class="form-label fw-semibold d-block">Requiere mesa de articulación</label>
+            <div class="form-check form-check-inline"><input class="form-check-input" type="radio" disabled checked="@caso.MesaArticulacion" id="mesaSi" /><label class="form-check-label" for="mesaSi">Sí</label></div>
+            <div class="form-check form-check-inline"><input class="form-check-input" type="radio" disabled checked="@(!caso.MesaArticulacion)" id="mesaNo" /><label class="form-check-label" for="mesaNo">No</label></div>
         </div>
 
         <form method="post" class="dt-panel" id="formRevision">
@@ -208,7 +209,6 @@
                 <h2 class="modal-title" id="modalImportarTitulo">Importar casos desde Google Forms</h2>
             </div>
             <div class="modal-body">
-                <p class="dt-pista">Subir el Excel con las respuestas del Google Form (una fila por caso). Los casos quedan aquí, pendientes de revisar.</p>
                 <label class="form-label fw-semibold" for="archivoImportacion">Archivo Excel (.xlsx, hasta 5 MB)</label>
                 <input type="file" id="archivoImportacion" class="form-control" accept=".xlsx" />
                 <div id="resultadoImportacion" class="mt-3" role="status"></div>
@@ -229,11 +229,23 @@
             return nodo.innerHTML;
         };
 
+        const caja = () => document.getElementById('resultadoImportacion');
         function mostrarResultado(clase, html) {
-            const caja = document.getElementById('resultadoImportacion');
-            caja.className = `mt-3 alert alert-${clase}`;
-            caja.innerHTML = html;
+            caja().className = `mt-3 alert alert-${clase}`;
+            caja().innerHTML = html;
         }
+
+        // Resultado de la ultima importacion: se muestra una vez, arriba de la bandeja.
+        try {
+            const guardado = sessionStorage.getItem('resultadoImportacion');
+            if (guardado) {
+                sessionStorage.removeItem('resultadoImportacion');
+                const { clase, html } = JSON.parse(guardado);
+                const aviso = document.getElementById('avisoImportacion');
+                aviso.className = `alert alert-${clase} alert-dismissible`;
+                aviso.innerHTML = html + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>';
+            }
+        } catch { }
 
         function subirArchivo() {
             const archivo = document.getElementById('archivoImportacion').files[0];
@@ -259,9 +271,9 @@
                         : '';
                     mostrarResultado(data.omitidos.length ? 'warning' : 'success',
                         `Se cargaron <strong>${data.cargados}</strong> caso(s) para revisar.` + omitidos);
-                    // Al cerrar el modal se recarga la bandeja para ver los casos nuevos.
-                    if (data.cargados > 0)
-                        document.getElementById('modalImportar').addEventListener('hidden.bs.modal', () => location.reload(), { once: true });
+                    // Se cierra el popup y se recarga la bandeja mostrando el resultado arriba.
+                    try { sessionStorage.setItem('resultadoImportacion', JSON.stringify({ clase: data.omitidos.length ? 'warning' : 'success', html: caja().innerHTML })); } catch { }
+                    location.reload();
                 })
                 .catch(() => mostrarResultado('danger', 'No se pudo procesar el archivo.'))
                 .finally(() => { boton.disabled = false; });

@@ -9,7 +9,7 @@ using System.Security.Claims;
 
 namespace ResQ.Web.Controllers;
 
-[Authorize(Roles = RolesSistema.Administrador)]
+[Authorize(Roles = RolesSistema.Supervisor)]
 public class UsuarioController : Controller
 {
     private readonly IUsuarioService _usuarioService;

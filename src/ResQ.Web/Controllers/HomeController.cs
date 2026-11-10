@@ -58,7 +58,7 @@ public class HomeController : Controller
     // Administrador y Supervisor ven todo.
     // ---------------------------------------------------------------
     private bool VeTodosLosCasos =>
-        User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Supervisor);
+        User.IsInRole(RolesSistema.Supervisor);
 
     private bool PuedeOperarSobre(int? idUsuarioResponsable) =>
         VeTodosLosCasos || idUsuarioResponsable == UsuarioActualId;
