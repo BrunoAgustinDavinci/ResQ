@@ -43,18 +43,37 @@ public class FormularioExternoService : IFormularioExternoService
 
     public async Task<ResultadoOperacionDto> ImportarAsync(List<FormularioExternoDto> casos, int usuarioId)
     {
-        foreach (var caso in casos)
+        // Un DNI que ya es un caso, que ya espera en la bandeja o que se repite dentro del
+        // mismo archivo no se vuelve a cargar: importar dos veces el mismo Excel no duplica nada.
+        // El DNI está cifrado (IV al azar), así que se compara descifrado.
+        var vistos = new HashSet<string>();
+        foreach (var f in await _formularios.GetAllAsync())
+            if (SoloDigitos(f.DNI) is { Length: > 0 } d) vistos.Add(d);
+        foreach (var f in await _context.FormularioExterno.Where(f => f.Estado == FormularioExterno.EstadoPendiente).ToListAsync())
+            if (SoloDigitos(_enc.Decrypt(f.DNI)) is { Length: > 0 } d) vistos.Add(d);
+
+        var resultado = ResultadoOperacionDto.Ok();
+        var cargados = 0;
+        for (var i = 0; i < casos.Count; i++)
         {
-            var error = await GuardarAsync(caso, FormularioExterno.OrigenImportacion);
+            var dni = SoloDigitos(casos[i].DNI);
+            if (dni.Length > 0 && !vistos.Add(dni))
+            {
+                resultado.IndicesOmitidos.Add(i);
+                continue;
+            }
+
+            var error = await GuardarAsync(casos[i], FormularioExterno.OrigenImportacion);
             if (error is not null) return error;
+            cargados++;
         }
 
-        if (casos.Count > 0)
+        if (cargados > 0)
             await AvisarARevisoresAsync(
-                casos.Count == 1 ? "Se cargó 1 caso importado para revisar" : $"Se cargaron {casos.Count} casos importados para revisar",
+                cargados == 1 ? "Se cargó 1 caso importado para revisar" : $"Se cargaron {cargados} casos importados para revisar",
                 actorId: usuarioId);
 
-        return ResultadoOperacionDto.Ok();
+        return resultado;
     }
 
     /// <summary>Cifra y guarda un pedido pendiente. Devuelve el error, o null si se guardo.</summary>

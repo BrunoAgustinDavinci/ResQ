@@ -172,13 +172,19 @@ public class FormularioController : Controller
             .Select(f => $"Fila {f.Fila}: {string.Join(" ", f.Errores)}")
             .ToList();
 
+        var cargados = validas.Count;
         if (validas.Count > 0)
         {
             var guardado = await _formularioExternoService.ImportarAsync(validas.Select(AExterno).ToList(), UsuarioActualId);
             if (!guardado.Exito) return Json(new { success = false, message = guardado.Motivo });
+
+            // Los que ya existían (o se repetían en el archivo) se saltean y se informan.
+            omitidos.AddRange(guardado.IndicesOmitidos.Select(i =>
+                $"Fila {validas[i].Fila}: ya existe un caso o un pedido pendiente con ese DNI."));
+            cargados -= guardado.IndicesOmitidos.Count;
         }
 
-        return Json(new { success = true, cargados = validas.Count, omitidos });
+        return Json(new { success = true, cargados, omitidos });
     }
 
     private static FormularioExternoDto AExterno(FilaImportadaDto fila) => new()

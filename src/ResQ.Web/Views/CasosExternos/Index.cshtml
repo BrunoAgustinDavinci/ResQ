@@ -254,7 +254,7 @@
                     if (!data.success) { mostrarResultado('danger', escapar(data.message)); return; }
 
                     const omitidos = data.omitidos.length
-                        ? '<p class="mb-1 mt-2">No se cargaron (corregirlas en el Excel y volver a importarlas):</p><ul class="mb-0">'
+                        ? '<p class="mb-1 mt-2">No se cargaron:</p><ul class="mb-0">'
                             + data.omitidos.map(o => `<li>${escapar(o)}</li>`).join('') + '</ul>'
                         : '';
                     mostrarResultado(data.omitidos.length ? 'warning' : 'success',

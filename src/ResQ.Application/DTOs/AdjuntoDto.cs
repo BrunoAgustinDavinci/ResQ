@@ -19,6 +19,9 @@ public class ResultadoOperacionDto
     public int IdFormulario { get; set; }
     public string? Descripcion { get; set; }
 
+    /// <summary>Importación: posiciones (en la lista enviada) de los casos que se saltearon por DNI repetido.</summary>
+    public List<int> IndicesOmitidos { get; set; } = new();
+
     public static ResultadoOperacionDto Ok() => new() { Exito = true };
     public static ResultadoOperacionDto Error(string motivo) => new() { Exito = false, Motivo = motivo };
 }
