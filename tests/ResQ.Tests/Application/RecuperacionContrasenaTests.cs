@@ -23,7 +23,7 @@ public class RecuperacionContrasenaTests
     public async Task El_codigo_de_recuperacion_sirve_una_sola_vez()
     {
         using var context = TestDbContextFactory.Create();
-        var sut = new TokenAutenticacionService(context);
+        var sut = new TokenAutenticacionService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
         var id = await SembrarUsuario(context);
 
         var codigo = await sut.GenerarCodigoRecuperacionAsync(id);
@@ -38,7 +38,7 @@ public class RecuperacionContrasenaTests
         // Si el codigo de MFA sirviera para cambiar la contraseña, cualquier
         // codigo interceptado alcanzaria para tomar la cuenta.
         using var context = TestDbContextFactory.Create();
-        var sut = new TokenAutenticacionService(context);
+        var sut = new TokenAutenticacionService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
         var id = await SembrarUsuario(context);
 
         var codigoMfa = await sut.GenerarCodigoMfaAsync(id);
@@ -50,7 +50,7 @@ public class RecuperacionContrasenaTests
     public async Task Un_codigo_vencido_no_sirve()
     {
         using var context = TestDbContextFactory.Create();
-        var sut = new TokenAutenticacionService(context);
+        var sut = new TokenAutenticacionService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b"));
         var id = await SembrarUsuario(context);
         var codigo = await sut.GenerarCodigoRecuperacionAsync(id);
 

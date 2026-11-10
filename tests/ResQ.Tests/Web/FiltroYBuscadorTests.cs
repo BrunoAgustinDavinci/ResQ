@@ -113,7 +113,7 @@ public class FiltroYBuscadorTests
     public async Task Filtrar_por_grupo_deja_los_casos_con_algun_criterio_de_ese_grupo()
     {
         var m = await Sembrar();
-        var controller = CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+        var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
         var educacion = IdsMostrados(await controller.Index(null, null, null, null, grupoId: m.Educacion.Id));
         var salud = IdsMostrados(await controller.Index(null, null, null, null, grupoId: m.Salud.Id));
@@ -128,7 +128,7 @@ public class FiltroYBuscadorTests
     public async Task La_pantalla_ofrece_los_grupos_y_recuerda_el_elegido()
     {
         var m = await Sembrar();
-        var controller = CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+        var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
         var vm = (HomeIndexViewModel)((ViewResult)await controller.Index(null, null, null, null, m.Salud.Id)).Model!;
 
@@ -153,7 +153,7 @@ public class FiltroYBuscadorTests
     public async Task El_autocompletado_busca_por_nombre_y_por_numero_de_situacion()
     {
         var m = await Sembrar();
-        var controller = CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+        var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
         var porNombre = Resultados(await controller.BuscarSituaciones("sofía")).Single();
         var porNumero = Resultados(await controller.BuscarSituaciones($"SIT-{m.CasoDeBeto.Id:D3}")).Single();
@@ -172,7 +172,7 @@ public class FiltroYBuscadorTests
     public async Task La_busqueda_ignora_tildes_y_mayusculas_en_el_autocompletado_y_en_la_pantalla(string texto)
     {
         var m = await Sembrar();
-        var controller = CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+        var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
         Assert.Single(Resultados(await controller.BuscarSituaciones(texto)));
         Assert.Equal(new[] { m.CasoDeAna.Id }, IdsMostrados(await controller.Index(texto, null, null, null)));
@@ -195,7 +195,7 @@ public class FiltroYBuscadorTests
     public async Task Con_menos_de_dos_letras_no_busca_nada(string? texto)
     {
         var m = await Sembrar();
-        var controller = CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+        var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
         Assert.Empty(Resultados(await controller.BuscarSituaciones(texto)));
     }
@@ -213,7 +213,7 @@ public class FiltroYBuscadorTests
                 EntidadId = m.CasoDeAna.EntidadId, IdUsuarioResponsable = m.Ana.Id
             });
         await m.Context.SaveChangesAsync();
-        var controller = CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+        var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
         Assert.Equal(8, Resultados(await controller.BuscarSituaciones("Repetido")).Count());
     }

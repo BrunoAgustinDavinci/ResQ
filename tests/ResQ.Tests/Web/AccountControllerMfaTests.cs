@@ -73,7 +73,7 @@ public class AccountControllerMfaTests
         var controllerContext = new ControllerContext { HttpContext = httpContext };
         var controller = new AccountController(
             new UsuarioService(context),
-            new TokenAutenticacionService(context),
+            new TokenAutenticacionService(context, new EncryptionService("clave-de-prueba-para-los-tests-32b")),
             new AuditoriaService(context),
             new EmailService(new SmtpSettings()),
             NullLogger<AccountController>.Instance,

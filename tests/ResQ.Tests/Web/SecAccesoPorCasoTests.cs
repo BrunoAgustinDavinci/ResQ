@@ -128,7 +128,7 @@ public class SecAccesoPorCasoTests
     public async Task Un_codigo_que_no_corresponde_a_ningun_caso_da_NotFound()
     {
         var (_, responsable, _, context) = await Sembrar();
-        var controller = CrearController(context, responsable, RolesSistema.Administrador);
+        var controller = CrearController(context, responsable, RolesSistema.Supervisor);
 
         var resultado = await controller.GetSituacionDetalle(Guid.NewGuid());
 
@@ -265,7 +265,7 @@ public class SecAccesoPorCasoTests
     public async Task Un_administrador_puede_operar_cualquier_caso()
     {
         var (caso, _, otro, context) = await Sembrar();
-        var controller = CrearController(context, otro, RolesSistema.Administrador);
+        var controller = CrearController(context, otro, RolesSistema.Supervisor);
 
         var resultado = await controller.AsignarResponsable(new AsignarResponsableRequest { FormularioId = caso.Id, UsuarioId = otro.Id });
 

@@ -27,6 +27,7 @@ public class CasoExternoControllerTests
         }
 
         public Task<List<FormularioExternoDto>> GetPendientesAsync() => throw new NotImplementedException();
+        public Task<int> ContarPendientesAsync() => throw new NotImplementedException();
         public Task<ResultadoOperacionDto> AceptarAsync(int id, int usuarioId, int prioridadId, int responsableId) => throw new NotImplementedException();
         public Task<ResultadoOperacionDto> ImportarAsync(List<FormularioExternoDto> casos, int usuarioId) => throw new NotImplementedException();
         public Task<ResultadoOperacionDto> RechazarAsync(int id, int usuarioId, string motivo) => throw new NotImplementedException();
@@ -70,7 +71,7 @@ public class CasoExternoControllerTests
         Assert.Equal(nameof(CasoExternoController.Recibido), Assert.IsType<RedirectToActionResult>(resultado).ActionName);
         var enviado = Assert.Single(servicio.Enviados);
         Assert.Equal(6, enviado.Edad);   // se calcula en el servidor
-        Assert.Equal("A definir", enviado.MesaArticulacion);
+        Assert.True(enviado.MesaArticulacion);
         Assert.Equal(new[] { 1, 2 }, enviado.Criterios);
     }
 

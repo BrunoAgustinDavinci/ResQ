@@ -25,6 +25,7 @@ public class CasosExternosControllerTests
         public Task<ResultadoOperacionDto> EnviarAsync(FormularioExternoDto dto) => throw new NotImplementedException();
         public Task<ResultadoOperacionDto> ImportarAsync(List<FormularioExternoDto> casos, int usuarioId) => throw new NotImplementedException();
         public Task<List<FormularioExternoDto>> GetPendientesAsync() => Task.FromResult(Pendientes);
+        public Task<int> ContarPendientesAsync() => Task.FromResult(Pendientes.Count);
 
         public Task<ResultadoOperacionDto> AceptarAsync(int id, int usuarioId, int prioridadId, int responsableId)
         {
@@ -73,7 +74,7 @@ public class CasosExternosControllerTests
             as AuthorizeAttribute;
 
         var roles = autorizacion!.Roles!.Split(',');
-        Assert.Equal(new[] { "Administrador", "Supervisor" }.Order(), roles.Order());
+        Assert.Equal(new[] { "Supervisor" }, roles);
         Assert.DoesNotContain("Operador", roles);
     }
 

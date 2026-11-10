@@ -250,6 +250,8 @@
             document.getElementById('mapaSituaciones').style.display = esMapa ? '' : 'none';
             document.getElementById('btnVistaTablero').setAttribute('aria-pressed', String(!esMapa));
             document.getElementById('btnVistaMapa').setAttribute('aria-pressed', String(esMapa));
+            // Filtrar recarga la pagina: se recuerda la vista para no volver al tablero.
+            try { sessionStorage.setItem('resqVistaSituaciones', vista); } catch (e) { }
 
             if (esMapa) {
                 if (!mapaSituaciones) resqInicializarMapa();
@@ -257,6 +259,10 @@
                 setTimeout(() => mapaSituaciones.invalidateSize(), 0);
             }
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try { if (sessionStorage.getItem('resqVistaSituaciones') === 'mapa') resqCambiarVista('mapa'); } catch (e) { }
+        });
 
         function resqInicializarMapa() {
             mapaSituaciones = L.map('mapaSituaciones').setView([-34.5497, -58.7115], 13); // San Miguel, Bs. As.

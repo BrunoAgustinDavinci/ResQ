@@ -259,7 +259,7 @@ public class ComboDeDireccionTests
     public async Task Guardar_el_detalle_conserva_el_partido_y_el_punto_elegidos()
     {
         var m = await FiltroYBuscadorTests.Sembrar();
-        var controller = FiltroYBuscadorTests.CrearController(m.Context, m.Ana, RolesSistema.Administrador);
+        var controller = FiltroYBuscadorTests.CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
         var resultado = await controller.GuardarDetalle(new DetalleSituacionRequest
         {
@@ -290,7 +290,7 @@ public class ComboDeDireccionTests
     public async Task El_administrador_puede_dejar_el_caso_sin_asignar()
     {
         var m = await FiltroYBuscadorTests.Sembrar();
-        var controller = FiltroYBuscadorTests.CrearController(m.Context, m.Beto, RolesSistema.Administrador);
+        var controller = FiltroYBuscadorTests.CrearController(m.Context, m.Beto, RolesSistema.Supervisor);
 
         var resultado = await controller.GuardarDetalle(DetalleCon(m, 0));
 

@@ -189,11 +189,11 @@ public class UsuarioServiceTests
         await context.SaveChangesAsync();
         var sut = new UsuarioService(context);
 
-        var (exito, motivo) = await sut.DeleteAsync(usuario.Id);
+        var (exito, motivo) = await sut.DeleteAsync(usuario.Id, usuario.Id);
 
         Assert.True(exito);
         Assert.Null(motivo);
-        Assert.Empty(context.Usuario);
+        Assert.False(context.Usuario.Single().Activo);   // baja logica
     }
 
     [Fact]
@@ -218,16 +218,16 @@ public class UsuarioServiceTests
         await context.SaveChangesAsync();
         var sut = new UsuarioService(context);
 
-        var (exito, motivo) = await sut.DeleteAsync(usuario.Id);
+        var (exito, motivo) = await sut.DeleteAsync(usuario.Id, usuario.Id);
 
         Assert.True(exito);
         Assert.Null(motivo);
-        Assert.Empty(context.Usuario);
+        Assert.False(context.Usuario.Single().Activo);
         Assert.Empty(context.TokenAutenticacion);
     }
 
     [Fact]
-    public async Task DeleteAsync_con_formulario_asignado_no_elimina()
+    public async Task DeleteAsync_con_formulario_asignado_lo_deja_sin_asignar()
     {
         using var context = TestDbContextFactory.Create();
         var usuario = new Usuario
@@ -245,9 +245,10 @@ public class UsuarioServiceTests
         await context.SaveChangesAsync();
         var sut = new UsuarioService(context);
 
-        var (exito, motivo) = await sut.DeleteAsync(usuario.Id);
+        var (exito, motivo) = await sut.DeleteAsync(usuario.Id, usuario.Id);
 
-        Assert.False(exito);
-        Assert.Single(context.Usuario);
+        Assert.True(exito);
+        Assert.False(context.Usuario.Single().Activo);
+        Assert.Null(context.Formulario.Single().IdUsuarioResponsable);
     }
 }

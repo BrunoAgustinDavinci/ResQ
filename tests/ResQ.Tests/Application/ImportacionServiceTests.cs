@@ -106,7 +106,7 @@ public class ImportacionServiceTests
         Assert.Equal("Alberto Martinez", caso.NombreSolicitante);
         Assert.Equal("1130221838", caso.TelefonoSolicitante);
         Assert.Equal(new DateTime(2026, 10, 5, 19, 43, 28), caso.FechaCarga);
-        Assert.Equal("A definir", caso.MesaArticulacion);
+        Assert.True(caso.MesaArticulacion);
         Assert.Empty(caso.Errores);
     }
 

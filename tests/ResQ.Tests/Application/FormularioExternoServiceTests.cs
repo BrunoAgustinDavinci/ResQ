@@ -20,7 +20,7 @@ public class FormularioExternoServiceTests
     {
         var context = TestDbContextFactory.Create();
         context.Rol.AddRange(
-            new Rol { Id = 1, Nombre = "Administrador" },
+            new Rol { Id = 1, Nombre = "Supervisor" },
             new Rol { Id = 2, Nombre = "Supervisor" },
             new Rol { Id = 3, Nombre = "Operador" });
 
@@ -59,7 +59,7 @@ public class FormularioExternoServiceTests
         NombreSolicitante = "Alberto Martinez", MailSolicitante = "a@b.com", TelefonoSolicitante = "1130221838",
         NombreMenor = "Mario Gutierrez", DNI = "80569754", FechaNacimiento = new DateTime(2020, 7, 20), Edad = 6,
         Calle = "Dr Angel Gallardo", Altura = "842", CodigoPostal = "1663",
-        Comentarios = "Llega con lesiones.", MesaArticulacion = "A definir",
+        Comentarios = "Llega con lesiones.", MesaArticulacion = true,
         EntidadId = m.Entidad.Id, Criterios = new() { m.Criterio.Id }
     };
 
@@ -81,7 +81,7 @@ public class FormularioExternoServiceTests
     }
 
     [Fact]
-    public async Task Enviar_avisa_a_supervisores_y_administradores_pero_no_a_operadores()
+    public async Task Enviar_avisa_a_supervisores_pero_no_a_operadores()
     {
         var m = await Armar();
 
@@ -282,21 +282,21 @@ public class FormularioExternoServiceTests
         });
         await m.Context.SaveChangesAsync();
 
-        await m.Sut.ImportarAsync(new()
-        {
-            PedidoImportado(m, "80569754", "Entidad genérica"),   // ya existe como caso
-            PedidoImportado(m, "11111112"),
-            PedidoImportado(m, "11111112")                       // repetido en la bandeja
-        }, m.Admin.Id);
+        // La importacion no carga DNI repetidos, asi que los repetidos llegan por el formulario publico.
+        await m.Sut.ImportarAsync(new() { PedidoImportado(m, "11111112", "Entidad genérica") }, m.Admin.Id);
+        var repetido = Pedido(m); repetido.DNI = "11111112";
+        await m.Sut.EnviarAsync(repetido);
+        var existente = Pedido(m); existente.DNI = "80569754";
+        await m.Sut.EnviarAsync(existente);
 
         var pendientes = await m.Sut.GetPendientesAsync();
 
         Assert.Equal(FormularioExterno.OrigenImportacion, pendientes[0].Origen);
         Assert.Equal(new[] { "Entidad genérica" }, pendientes[0].Avisos);
-        Assert.NotNull(pendientes[0].DniExistente);
-        Assert.Null(pendientes[1].DniExistente);
+        Assert.Null(pendientes[0].DniExistente);
+        Assert.True(pendientes[0].DniRepetidoEnBandeja);
         Assert.True(pendientes[1].DniRepetidoEnBandeja);
-        Assert.True(pendientes[2].DniRepetidoEnBandeja);
-        Assert.False(pendientes[0].DniRepetidoEnBandeja);
+        Assert.NotNull(pendientes[2].DniExistente);
+        Assert.False(pendientes[2].DniRepetidoEnBandeja);
     }
 }
