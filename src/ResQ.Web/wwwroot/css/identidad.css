@@ -27,6 +27,8 @@
     --bs-body-color: #1D2A2A;
     --bs-body-color-rgb: 29, 42, 42;
     --bs-border-color: #E6E0D6;
+    --bs-secondary-color: #5B6563;
+    --bs-secondary-color-rgb: 91, 99, 101;
     --bs-body-bg: #F6F3EE;
     --bs-body-bg-rgb: 246, 243, 238;
 }
@@ -41,6 +43,8 @@
     --bs-body-color: #E6EDEB;
     --bs-body-color-rgb: 230, 237, 235;
     --bs-border-color: #264A45;
+    --bs-secondary-color: #A9BDB8;
+    --bs-secondary-color-rgb: 169, 189, 184;
 }
 
 body { font-family: 'Figtree', system-ui, sans-serif; }

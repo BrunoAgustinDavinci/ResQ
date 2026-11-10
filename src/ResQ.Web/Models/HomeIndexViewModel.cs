@@ -28,7 +28,7 @@ public class KanbanColumnaViewModel
 {
     public int EstadoId { get; set; }
     public string Titulo { get; set; } = string.Empty;
-    public string Color { get; set; } = "#cbd5e1";
+    public string Color { get; set; } = "#8A8178";
     public string Badge { get; set; } = "secondary";
     public bool EsEstadoFinal { get; set; } = false;
     public List<SituacionCardViewModel> Situaciones { get; set; } = new();

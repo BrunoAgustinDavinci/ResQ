@@ -3,9 +3,9 @@
    recuerda por donde iba y la pagina nueva la completa: asi se ve aunque el servidor responda rapido.
    Va en todos los layouts y en las pantallas que no usan layout. *@
 <style>
-    #barraProgreso { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 3000; overflow: hidden; display: none; background: rgba(76, 141, 255, .2); }
+    #barraProgreso { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 3000; overflow: hidden; display: none; background: rgba(31, 92, 85, .2); }
     #barraProgreso.activa { display: block; }
-    #barraProgreso > div { height: 100%; width: 0; background: #4c8dff; box-shadow: 0 0 8px rgba(76, 141, 255, .8); }
+    #barraProgreso > div { height: 100%; width: 0; background: #1F5C55; box-shadow: 0 0 8px rgba(31, 92, 85, .6); }
     @@media (prefers-reduced-motion: reduce) { #barraProgreso > div { transition: none !important; } }
 </style>
 <div id="barraProgreso" role="progressbar" aria-label="Cargando" aria-busy="true"><div></div></div>

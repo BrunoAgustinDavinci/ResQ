@@ -41,7 +41,7 @@ BEGIN
         -- Orden de las columnas del tablero y colores de presentacion. Antes estaban
         -- hardcodeados por nombre en los controllers: renombrar un estado rompia los colores.
         [Orden] [int] NOT NULL DEFAULT 0,
-        [ColorHex] [nvarchar](7) NOT NULL DEFAULT '#cbd5e1',
+        [ColorHex] [nvarchar](7) NOT NULL DEFAULT '#8A8178',
         [ColorBootstrap] [nvarchar](20) NOT NULL DEFAULT 'secondary',
         -- Semantica: con que estado nace un caso y cual lo da por cerrado.
         [EsInicial] [bit] NOT NULL DEFAULT 0,

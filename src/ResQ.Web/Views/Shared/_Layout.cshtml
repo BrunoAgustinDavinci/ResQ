@@ -104,18 +104,6 @@
             gap: 0.75rem;
         }
 
-        .brand-logo {
-            width: 40px;
-            height: 40px;
-            background: linear-gradient(135deg, #4c8dff, #091426);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: 800;
-        }
-
         .nav-link-custom {
             display: flex;
             align-items: center;
@@ -217,55 +205,6 @@
             border-radius: 10px;
         }
 
-        .avatar-group {
-            display: flex;
-            align-items: center;
-        }
-
-            .avatar-group img, .avatar-group .avatar-more {
-                width: 32px;
-                height: 32px;
-                border-radius: 50%;
-                border: 2px solid white;
-                margin-left: -8px;
-            }
-
-                .avatar-group img:first-child {
-                    margin-left: 0;
-                }
-
-        .avatar-more {
-            background: #e6e8ea;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 10px;
-            font-weight: 700;
-            color: #45474c;
-        }
-
-        .btn-primary-custom {
-            background: linear-gradient(to right, var(--slate-primary), #1e293b);
-            border: none;
-            padding: 0.6rem 1.25rem;
-            border-radius: 12px;
-            font-weight: 700;
-            font-size: 0.875rem;
-            box-shadow: 0 4px 12px rgba(9, 20, 38, 0.2);
-        }
-
-        .btn-outline-custom {
-            border: 1px solid var(--border-soft);
-            background: var(--surface);
-            color: var(--text-main);
-            padding: 0.5rem 1rem;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 0.875rem;
-        }
-
-
-
         .sidebar, .main-content { transition: width .2s, margin-left .2s; }
 
         @@media (max-width: 992px) {
@@ -293,10 +232,10 @@
                       opacity: 0; transform: translateX(1rem); transition: opacity .2s, transform .2s; }
         .resq-aviso.visible { opacity: 1; transform: none; }
         .resq-aviso .material-symbols-outlined { font-size: 1.1rem; color: var(--aviso-color); }
-        .resq-aviso-success { --aviso-color: #198754; }
-        .resq-aviso-danger { --aviso-color: #dc3545; }
-        .resq-aviso-warning { --aviso-color: #f59f00; }
-        .resq-aviso-info { --aviso-color: #0d6efd; }
+        .resq-aviso-success { --aviso-color: #4F7A5A; }
+        .resq-aviso-danger { --aviso-color: #8F1D1D; }
+        .resq-aviso-warning { --aviso-color: #C0532B; }
+        .resq-aviso-info { --aviso-color: #2C7A8C; }
     </style>
     <link href="~/css/identidad.css" rel="stylesheet" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)

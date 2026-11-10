@@ -9,8 +9,8 @@ public class Estado : BaseEntity
     /// <summary>Posición de la columna en el tablero, de izquierda a derecha.</summary>
     public int Orden { get; set; }
 
-    /// <summary>Color de acento de la columna y las tarjetas (ej. "#4c8dff").</summary>
-    public string ColorHex { get; set; } = "#cbd5e1";
+    /// <summary>Color de acento de la columna y las tarjetas (ej. "#2C7A8C").</summary>
+    public string ColorHex { get; set; } = "#8A8178";
 
     /// <summary>Variante de Bootstrap para badges y barras (ej. "primary", "danger").</summary>
     public string ColorBootstrap { get; set; } = "secondary";

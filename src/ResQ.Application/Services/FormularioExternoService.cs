@@ -252,7 +252,7 @@ public class FormularioExternoService : IFormularioExternoService
         {
             var cuerpo = $@"
             <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
-                <h2 style='color:#091426;'>ResQ — DDA San Miguel</h2>
+                <h2 style='color:#17322F;'>ResQ — DDA San Miguel</h2>
                 <p>{mensajeHtml}</p>
             </div>";
 

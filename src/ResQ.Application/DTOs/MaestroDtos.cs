@@ -6,7 +6,7 @@ public class EstadoMaestroDto
     public int Id { get; set; }
     public string Nombre { get; set; } = string.Empty;
     public int Orden { get; set; }
-    public string ColorHex { get; set; } = "#cbd5e1";
+    public string ColorHex { get; set; } = "#8A8178";
     public string ColorBootstrap { get; set; } = "secondary";
     public bool EsInicial { get; set; }
     public bool EsFinal { get; set; }
