@@ -1,0 +1,16 @@
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Servicio no disponible";
+}
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+    <h2 class="auth-titulo">Servicio no disponible</h2>
+    <p class="auth-subtitulo">No se pudo conectar con la base de datos. No se perdió información: los datos guardados siguen intactos.</p>
+</div>
+
+<p class="mb-0">Esperar unos minutos y volver a intentar. Si el problema sigue, avisar a quien administra el sistema.</p>
+
+<a href="javascript:location.reload()" class="btn btn-login w-100">Reintentar</a>
+<div class="text-center">
+    <a href="/" class="small text-decoration-none">Ir al inicio</a>
+</div>

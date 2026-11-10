@@ -1,0 +1,17 @@
+@model ErrorViewModel
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Ocurrió un error";
+}
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+    <h2 class="auth-titulo">Ocurrió un error</h2>
+    <p class="auth-subtitulo">No se pudo completar la acción. Volver a intentar en unos minutos.</p>
+</div>
+
+@if (Model.ShowRequestId)
+{
+    <p class="mb-0 small text-muted">Código para informar el problema: <code>@Model.RequestId</code></p>
+}
+
+<a href="/" class="btn btn-login w-100">Volver al inicio</a>

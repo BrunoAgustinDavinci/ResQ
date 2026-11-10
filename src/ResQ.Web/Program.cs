@@ -115,8 +115,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Events.OnValidatePrincipal = async ctx =>
         {
             var usuarios = ctx.HttpContext.RequestServices.GetRequiredService<ResQ.Application.Interfaces.IUsuarioService>();
-            var vigente = int.TryParse(ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
-                ? await usuarios.GetByIdAsync(id) : null;
+            ResQ.Application.DTOs.UsuarioDto? vigente;
+            try
+            {
+                vigente = int.TryParse(ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
+                    ? await usuarios.GetByIdAsync(id) : null;
+            }
+            catch
+            {
+                // Sin base no se puede revalidar: la sesion sigue y la pagina de "servicio no disponible" puede mostrarse.
+                return;
+            }
             if (vigente == null
                 || !string.Equals(vigente.Mail, ctx.Principal!.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, StringComparison.OrdinalIgnoreCase)
                 || vigente.NombreRol != ctx.Principal.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)

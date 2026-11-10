@@ -579,9 +579,22 @@ public class HomeController : Controller
 
     public IActionResult Privacy() => View();
 
+    /// <summary>Pagina de error: si la causa es la base de datos se muestra "servicio no disponible" (503).</summary>
+    [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error() =>
-        View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    public IActionResult Error()
+    {
+        for (var ex = HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error; ex != null; ex = ex.InnerException)
+        {
+            if (ex is Microsoft.Data.SqlClient.SqlException)
+            {
+                Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                return View("NoDisponible");
+            }
+        }
+
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
 
     /// <summary>
     /// Clases de Bootstrap para el badge de prioridad de una tarjeta, a partir del
