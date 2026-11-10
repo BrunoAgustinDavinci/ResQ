@@ -28,6 +28,7 @@ public class NotificacionController : Controller
             items = items.Select(n => new
             {
                 n.Id,
+                n.Tipo,
                 n.Texto,
                 n.Link,
                 n.Leida,

@@ -440,10 +440,22 @@
             });
         }
 
+        // Si llega una asignacion nueva y se esta viendo el tablero, se recarga para mostrarla.
+        // Con un caso abierto no se toca nada: se reintenta en la proxima consulta.
+        let resqAsignacionVista = null;
+        function resqRefrescarTablero(datos) {
+            const ultima = Math.max(0, ...datos.items.filter(i => i.tipo === 'Asignacion').map(i => i.id));
+            if (resqAsignacionVista === null) { resqAsignacionVista = ultima; return; }
+            if (ultima <= resqAsignacionVista || !document.getElementById('tableroSituaciones')) return;
+            if (document.querySelector('.modal.show')) return;
+            resqAsignacionVista = ultima;
+            location.reload();
+        }
+
         function resqCargarNotificaciones() {
             fetch('/Notificacion/Resumen')
                 .then(r => r.ok ? r.json() : Promise.reject())
-                .then(resqPintarNotificaciones)
+                .then(datos => { resqPintarNotificaciones(datos); resqRefrescarTablero(datos); })
                 .catch(() => { });
         }
 
@@ -462,7 +474,7 @@
 
         if (document.getElementById('contadorNotificacionesMenu')) {
             resqCargarNotificaciones();
-            setInterval(resqCargarNotificaciones, 60000);
+            setInterval(resqCargarNotificaciones, 20000);
         }
 
         // CRI-01: "SIN PROBLEMAS DE..." es excluyente con los demas criterios del
