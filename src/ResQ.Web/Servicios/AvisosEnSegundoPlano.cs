@@ -15,7 +15,7 @@ namespace ResQ.Web.Servicios;
 /// </summary>
 public class AvisosEnSegundoPlano : BackgroundService
 {
-    private static readonly TimeSpan Intervalo = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(30);
 
     /// <summary>Con cuánta anticipación se avisa un turno.</summary>
     private static readonly TimeSpan Anticipacion = TimeSpan.FromHours(48);
