@@ -160,6 +160,16 @@ public class AccountController : Controller
         await _usuarioService.ReiniciarIntentosAsync(usuario.Mail);
         await _usuarioService.MarcarEmailVerificadoAsync(usuario.Id);
 
+        // Cuenta nueva: el codigo del mail ya probo la identidad, asi que sigue
+        // directo la contraseña propia y se entra (sin pedir otro codigo en el login).
+        if (usuario.DebeCambiarContrasena)
+        {
+            HttpContext.Session.SetString("PWD_UserId", usuario.Id.ToString());
+            HttpContext.Session.SetString("PWD_RecordarMe", false.ToString());
+            HttpContext.Session.SetString("PWD_ReturnUrl", "");
+            return RedirectToAction(nameof(CambiarContrasenaObligatoria));
+        }
+
         TempData["SuccessMessage"] = "Cuenta verificada. Ya se puede iniciar sesión.";
         return RedirectToAction(nameof(Login));
     }
@@ -340,7 +350,7 @@ public class AccountController : Controller
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, authProps);
 
         await _auditoriaService.RegistrarAsync(
-            usuario.Id, "Login", "Usuario", "Inicio de sesión exitoso (MFA verificado).");
+            usuario.Id, "Login", "Usuario", "Inicio de sesión exitoso.");
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);

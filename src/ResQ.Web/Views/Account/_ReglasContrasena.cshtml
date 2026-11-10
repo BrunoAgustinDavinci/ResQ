@@ -1,0 +1,50 @@
+@* Requisitos de la contraseña que se tildan solos. El modelo es el id del campo de la contraseña;
+   el campo de repetir se llama "Repetir". Las mismas reglas las valida el servidor (PoliticaContrasena). *@
+@model string
+
+<ul class="reglas" id="reglasContrasena" aria-live="polite">
+    <li data-regla="largo"><span class="material-symbols-outlined" aria-hidden="true">radio_button_unchecked</span>Al menos 8 caracteres</li>
+    <li data-regla="iguales"><span class="material-symbols-outlined" aria-hidden="true">radio_button_unchecked</span>Sin 3 o más caracteres iguales seguidos (aaa, 1111)</li>
+    <li data-regla="consecutivos"><span class="material-symbols-outlined" aria-hidden="true">radio_button_unchecked</span>Sin 4 o más caracteres consecutivos (1234, abcd)</li>
+    <li data-regla="coinciden"><span class="material-symbols-outlined" aria-hidden="true">radio_button_unchecked</span>Las dos contraseñas coinciden</li>
+</ul>
+
+<script>
+    (function () {
+        const clave = document.getElementById('@Model'), repetir = document.getElementById('Repetir');
+        const boton = clave.form.querySelector('button[type="submit"]');
+        const tramo = (texto, largo, paso) => {
+            const t = texto.toLowerCase();
+            for (let i = 0; i + largo <= t.length; i++) {
+                let sigue = true;
+                for (let j = 1; j < largo && sigue; j++) {
+                    const a = t[i + j - 1], b = t[i + j];
+                    sigue = b.charCodeAt(0) - a.charCodeAt(0) === paso
+                        && (paso === 0 || (/\d/.test(a) && /\d/.test(b)) || (/\p{L}/u.test(a) && /\p{L}/u.test(b)));
+                }
+                if (sigue) return true;
+            }
+            return false;
+        };
+        const estados = (v, w) => ({
+            largo: [v.length > 0, v.length >= 8],
+            iguales: [v.length > 0, !tramo(v, 3, 0)],
+            consecutivos: [v.length > 0, !tramo(v, 4, 1) && !tramo(v, 4, -1)],
+            coinciden: [w.length > 0, w === clave.value && clave.value.length > 0]
+        });
+        const pintar = () => {
+            const e = estados(clave.value.trim(), repetir.value);
+            let todas = true;
+            document.querySelectorAll('#reglasContrasena li').forEach(li => {
+                const [escribio, cumple] = e[li.dataset.regla];
+                li.className = !escribio ? '' : cumple ? 'ok' : 'mal';
+                li.firstChild.textContent = !escribio ? 'radio_button_unchecked' : cumple ? 'check_circle' : 'cancel';
+                todas = todas && escribio && cumple;
+            });
+            if (boton) boton.disabled = !todas;
+        };
+        clave.addEventListener('input', pintar);
+        repetir.addEventListener('input', pintar);
+        pintar();
+    })();
+</script>

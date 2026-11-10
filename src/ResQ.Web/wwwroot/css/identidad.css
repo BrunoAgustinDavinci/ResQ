@@ -399,3 +399,11 @@ h1, h2, h3, h4, h5, .font-manrope {
 /* Selector de archivo: el boton "Examinar" ocupa todo el alto del campo. */
 .form-control[type="file"] { padding: 0 12px 0 0; line-height: 42px; }
 .form-control[type="file"]::file-selector-button { margin: 0 12px 0 0; padding: 0 16px; line-height: 42px; border: 0; border-right: 1px solid #D6CEC2; border-radius: 0; }
+
+/* Requisitos de la contraseña: se tildan a medida que se cumplen. */
+.reglas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--resq-texto-suave); }
+.reglas li { display: flex; align-items: center; gap: 8px; }
+.reglas .material-symbols-outlined { font-size: 18px; }
+.reglas li.ok { color: #4F7A5A; }
+.reglas li.mal { color: #8F1D1D; }
+.reglas li.ok .material-symbols-outlined { font-variation-settings: 'FILL' 1; }

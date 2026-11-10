@@ -46,11 +46,13 @@
         <span asp-validation-for="Contrasena" class="text-danger small"></span>
     </div>
 
-    <div class="mb-4">
+    <div class="mb-3">
         <label asp-for="Repetir" class="form-label fw-semibold small"></label>
         <input asp-for="Repetir" type="password" class="form-control" placeholder="••••••••" autocomplete="new-password" />
         <span asp-validation-for="Repetir" class="text-danger small"></span>
     </div>
+
+    <div class="mb-4">@await Html.PartialAsync("_ReglasContrasena", "Contrasena")</div>
 
     <button type="submit" class="btn btn-login w-100">Guardar contraseña</button>
 
