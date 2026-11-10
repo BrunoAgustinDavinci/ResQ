@@ -23,7 +23,7 @@ public class EmailService
         _settings = settings;
     }
 
-    private static readonly byte[] Isotipo = LeerIsotipo();
+    internal static readonly byte[] Isotipo = LeerIsotipo();
 
     private static byte[] LeerIsotipo()
     {

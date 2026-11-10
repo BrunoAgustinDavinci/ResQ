@@ -13,7 +13,9 @@ public class ExportacionService : IExportacionService
 {
     private static readonly CultureInfo Cultura = new("es-AR");
     private const string TituloReporte = "ResQ — Reporte de situaciones";
-    private const string Subtitulo = "Dirección de Derechos de la Adolescencia — Municipio de San Miguel";
+    private const string Subtitulo = "Dirección de Articulación de San Miguel — Municipio de San Miguel";
+    private const string Verde = "#17322F";
+    private const string Terracota = "#B4552E";
     private const string NotaPrivacidad =
         "Este reporte contiene únicamente datos agregados. No incluye información personal de los menores.";
 
@@ -107,8 +109,7 @@ public class ExportacionService : IExportacionService
         hoja.Cell(1, 1).Value = encabezado;
         hoja.Cell(1, 2).Value = "Casos";
         hoja.Cell(1, 3).Value = "Porcentaje";
-        hoja.Range(1, 1, 1, 3).Style.Font.SetBold();
-        hoja.Range(1, 1, 1, 3).Style.Fill.SetBackgroundColor(XLColor.LightGray);
+        EstiloEncabezado(hoja.Range(1, 1, 1, 3));
 
         var fila = 2;
         foreach (var conteo in conteos)
@@ -122,10 +123,19 @@ public class ExportacionService : IExportacionService
 
         if (conteos.Count == 0)
             hoja.Cell(fila, 1).Value = "Sin datos para los filtros aplicados.";
+        else
+            hoja.Range(1, 1, fila - 1, 3).SetAutoFilter();
 
+        hoja.SheetView.FreezeRows(1);
         hoja.Column(1).Width = 38;
         hoja.Column(2).Width = 12;
         hoja.Column(3).Width = 14;
+    }
+
+    private static void EstiloEncabezado(IXLRange rango)
+    {
+        rango.Style.Font.SetBold().Font.SetFontColor(XLColor.White);
+        rango.Style.Fill.SetBackgroundColor(XLColor.FromHtml(Verde));
     }
 
     private static void ArmarHojaMeses(XLWorkbook workbook, ReporteResultadoDto resultado)
@@ -134,8 +144,8 @@ public class ExportacionService : IExportacionService
 
         hoja.Cell(1, 1).Value = "Mes";
         hoja.Cell(1, 2).Value = "Casos ingresados";
-        hoja.Range(1, 1, 1, 2).Style.Font.SetBold();
-        hoja.Range(1, 1, 1, 2).Style.Fill.SetBackgroundColor(XLColor.LightGray);
+        EstiloEncabezado(hoja.Range(1, 1, 1, 2));
+        hoja.SheetView.FreezeRows(1);
 
         var fila = 2;
         foreach (var mes in resultado.PorMes)
@@ -152,47 +162,61 @@ public class ExportacionService : IExportacionService
         hoja.Column(2).Width = 18;
     }
 
+    private static readonly Dictionary<string, string> ColoresVariante = new()
+    {
+        ["primary"] = "#1F5C55", ["secondary"] = "#8A8178", ["success"] = "#4F7A5A", ["danger"] = "#8F1D1D",
+        ["warning"] = "#C0532B", ["info"] = "#2C7A8C", ["dark"] = "#17322F"
+    };
+    private static readonly string[] Paleta = { "#1F5C55", "#B4552E", "#2C7A8C", "#E9BE9C", "#874A3B", "#4F7A5A", "#8A8178", "#624037" };
+
+    private static string ColorDe(ConteoDto c, int i) =>
+        c.Color is not null && ColoresVariante.TryGetValue(c.Color, out var hex) ? hex : Paleta[i % Paleta.Length];
+
+    private static string Porcentaje(int cantidad, int total) =>
+        (total > 0 ? Math.Round((double)cantidad / total * 100, 1) : 0).ToString(Cultura) + "%";
+
     public byte[] GenerarPdf(ReporteResultadoDto resultado, List<FiltroAplicadoDto> filtrosAplicados)
     {
         var documento = Document.Create(contenedor =>
         {
+            contenedor.Page(pagina => Portada(pagina, filtrosAplicados));
+
             contenedor.Page(pagina =>
             {
                 pagina.Size(PageSizes.A4);
                 pagina.Margin(1.5f, Unit.Centimetre);
                 pagina.DefaultTextStyle(x => x.FontSize(10));
 
-                pagina.Header().Column(col =>
+                pagina.Header().PaddingBottom(8).BorderBottom(1).BorderColor(Colors.Grey.Lighten2).Row(fila =>
                 {
-                    col.Item().Text(TituloReporte).FontSize(17).Bold();
-                    col.Item().Text(Subtitulo).FontSize(9).FontColor(Colors.Grey.Darken1);
-                    col.Item().PaddingTop(4).Text($"Generado el {DateTime.Now.ToString("dd/MM/yyyy HH:mm", Cultura)}")
-                        .FontSize(9).FontColor(Colors.Grey.Darken1);
+                    fila.RelativeItem().Text(t =>
+                    {
+                        t.Span("Res").Bold().FontSize(14).FontColor(Verde);
+                        t.Span("Q").Bold().FontSize(14).FontColor(Terracota);
+                    });
+                    fila.RelativeItem().AlignRight().AlignMiddle().Text("Reporte de situaciones").FontSize(9).FontColor(Colors.Grey.Darken1);
                 });
 
                 pagina.Content().PaddingVertical(14).Column(col =>
                 {
-                    col.Spacing(14);
+                    col.Spacing(18);
 
                     col.Item().Element(c => SeccionFiltros(c, filtrosAplicados));
                     col.Item().Element(c => SeccionTotales(c, resultado));
-
-                    col.Item().Element(c => TablaConteos(c, "Distribución por estado", "Estado",
-                        resultado.PorEstado, resultado.TotalCasos));
-                    col.Item().Element(c => TablaConteos(c, "Distribución por prioridad", "Prioridad",
-                        resultado.PorPrioridad, resultado.TotalCasos));
-                    col.Item().Element(c => TablaConteos(c, "Casos por responsable", "Responsable",
-                        resultado.PorResponsable, resultado.TotalCasos));
-                    col.Item().Element(c => TablaMeses(c, resultado));
+                    col.Item().ShowEntire().Element(c => GraficoDona(c, "Distribución por estado", resultado.PorEstado, resultado.TotalCasos));
+                    col.Item().ShowEntire().Element(c => GraficoBarras(c, "Distribución por prioridad", resultado.PorPrioridad, resultado.TotalCasos));
+                    col.Item().ShowEntire().Element(c => GraficoBarras(c, "Casos por responsable", resultado.PorResponsable, resultado.TotalCasos));
+                    col.Item().ShowEntire().Element(c => GraficoMeses(c, resultado));
                 });
 
-                pagina.Footer().Column(col =>
+                pagina.Footer().BorderTop(1).BorderColor(Colors.Grey.Lighten2).PaddingTop(5).Row(fila =>
                 {
-                    col.Item().Text(NotaPrivacidad).FontSize(8).Italic().FontColor(Colors.Grey.Darken1);
-                    col.Item().PaddingTop(3).AlignRight().Text(x =>
+                    fila.RelativeItem().Text(NotaPrivacidad).FontSize(8).Italic().FontColor(Colors.Grey.Darken1);
+                    fila.ConstantItem(90).AlignRight().Text(x =>
                     {
+                        x.Span("Página ").FontSize(8);
                         x.CurrentPageNumber().FontSize(8);
-                        x.Span(" / ").FontSize(8);
+                        x.Span(" de ").FontSize(8);
                         x.TotalPages().FontSize(8);
                     });
                 });
@@ -202,17 +226,43 @@ public class ExportacionService : IExportacionService
         return documento.GeneratePdf();
     }
 
+    private static void Portada(PageDescriptor pagina, List<FiltroAplicadoDto> filtros)
+    {
+        pagina.Size(PageSizes.A4);
+        pagina.Margin(0);
+        pagina.PageColor(Verde);
+        pagina.Content().Padding(2.5f, Unit.Centimetre).Column(col =>
+        {
+            col.Item().Text(t =>
+            {
+                t.Span("Res").Bold().FontSize(28).FontColor(Colors.White);
+                t.Span("Q").Bold().FontSize(28).FontColor("#E7A784");
+            });
+            col.Item().PaddingTop(2).Text("Municipio de San Miguel").FontSize(11).FontColor("#AFC0BC");
+
+            col.Item().PaddingTop(190).Width(110).Background("#F6F3EE").Padding(14).Image(EmailService.Isotipo);
+            col.Item().PaddingTop(26).Text("REPORTE").FontSize(11).Bold().FontColor("#E7A784").LetterSpacing(0.15f);
+            col.Item().PaddingTop(6).Text("Reporte de situaciones").FontSize(38).Bold().FontColor(Colors.White);
+            col.Item().PaddingTop(8).Text(Subtitulo).FontSize(12).FontColor("#AFC0BC");
+
+            col.Item().PaddingTop(110).Text($"Generado el {DateTime.Now.ToString("dd/MM/yyyy HH:mm", Cultura)}").FontSize(11).FontColor(Colors.White);
+            col.Item().PaddingTop(4).Text(filtros.Count == 0
+                    ? "Sin filtros: abarca todos los casos registrados."
+                    : "Filtros: " + string.Join(" · ", filtros.Select(f => $"{f.Campo} {f.Valor}")))
+                .FontSize(10).FontColor("#AFC0BC");
+            col.Item().PaddingTop(30).Text(NotaPrivacidad).FontSize(9).Italic().FontColor("#AFC0BC");
+        });
+    }
+
     private static void SeccionFiltros(IContainer contenedor, List<FiltroAplicadoDto> filtros)
     {
-        contenedor.Background(Colors.Grey.Lighten4).Padding(10).Column(col =>
+        contenedor.Background("#F6F3EE").Padding(10).Column(col =>
         {
             col.Item().Text("Filtros aplicados").Bold();
 
             if (filtros.Count == 0)
             {
-                col.Item().PaddingTop(3)
-                    .Text("Ninguno — el reporte abarca todos los casos registrados.")
-                    .FontSize(9);
+                col.Item().PaddingTop(3).Text("Ninguno — el reporte abarca todos los casos registrados.").FontSize(9);
                 return;
             }
 
@@ -231,103 +281,117 @@ public class ExportacionService : IExportacionService
     {
         contenedor.Row(fila =>
         {
+            fila.Spacing(6);
             foreach (var (etiqueta, valor) in TotalesParaMostrar(resultado))
             {
-                fila.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten2)
+                fila.RelativeItem().BorderTop(3).BorderColor(Verde).Background("#F6F3EE")
                     .Padding(8).Column(col =>
                     {
-                        col.Item().Text(valor.ToString()).FontSize(18).Bold();
+                        col.Item().Text(valor.ToString()).FontSize(20).Bold().FontColor(Verde);
                         col.Item().Text(etiqueta).FontSize(8).FontColor(Colors.Grey.Darken1);
                     });
             }
         });
     }
 
-    private static void TablaConteos(
-        IContainer contenedor, string titulo, string encabezado, List<ConteoDto> conteos, int total)
+    private static void Titulo(ColumnDescriptor col, string titulo) =>
+        col.Item().PaddingBottom(8).Text(titulo).Bold().FontSize(12).FontColor(Verde);
+
+    private static void SinDatos(ColumnDescriptor col) =>
+        col.Item().Text("Sin datos para los filtros aplicados.").FontSize(9).FontColor(Colors.Grey.Darken1);
+
+    /// <summary>Dona dibujada como SVG (sin dependencias nuevas) con su leyenda.</summary>
+    private static void GraficoDona(IContainer contenedor, string titulo, List<ConteoDto> datos, int total)
     {
         contenedor.Column(col =>
         {
-            col.Item().PaddingBottom(4).Text(titulo).Bold();
+            Titulo(col, titulo);
+            if (datos.Sum(d => d.Cantidad) == 0) { SinDatos(col); return; }
 
-            if (conteos.Count == 0)
+            const double radio = 52, circunferencia = 2 * Math.PI * radio;
+            var inv = CultureInfo.InvariantCulture;
+            var svg = new System.Text.StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'>");
+            svg.Append($"<circle cx='70' cy='70' r='{radio}' fill='none' stroke='#EFEAE2' stroke-width='22'/>");
+            double acumulado = 0;
+            for (var i = 0; i < datos.Count; i++)
             {
-                col.Item().Text("Sin datos para los filtros aplicados.")
-                    .FontSize(9).FontColor(Colors.Grey.Darken1);
-                return;
+                if (datos[i].Cantidad == 0) continue;
+                var largo = circunferencia * datos[i].Cantidad / total;
+                svg.Append(string.Create(inv, $"<circle cx='70' cy='70' r='{radio}' fill='none' stroke='{ColorDe(datos[i], i)}' stroke-width='22' stroke-dasharray='{largo} {circunferencia - largo}' stroke-dashoffset='{-acumulado}' transform='rotate(-90 70 70)'/>"));
+                acumulado += largo;
             }
+            svg.Append("</svg>");
 
-            col.Item().Table(tabla =>
+            col.Item().Row(fila =>
             {
-                tabla.ColumnsDefinition(columnas =>
+                fila.ConstantItem(140).Height(140).Svg(svg.ToString());
+                fila.RelativeItem().PaddingLeft(20).AlignMiddle().Column(leyenda =>
                 {
-                    columnas.RelativeColumn(4);
-                    columnas.RelativeColumn(1);
-                    columnas.RelativeColumn(1);
+                    leyenda.Spacing(6);
+                    for (var i = 0; i < datos.Count; i++)
+                    {
+                        var d = datos[i];
+                        leyenda.Item().Row(r =>
+                        {
+                            r.ConstantItem(10).Height(10).AlignMiddle().Background(ColorDe(d, i));
+                            r.RelativeItem().PaddingLeft(8).Text(d.Nombre).FontSize(10);
+                            r.AutoItem().Text($"{d.Cantidad} · {Porcentaje(d.Cantidad, total)}").FontSize(10).SemiBold();
+                        });
+                    }
                 });
-
-                tabla.Header(encabezados =>
-                {
-                    encabezados.Cell().Element(CeldaEncabezado).Text(encabezado);
-                    encabezados.Cell().Element(CeldaEncabezado).AlignRight().Text("Casos");
-                    encabezados.Cell().Element(CeldaEncabezado).AlignRight().Text("%");
-                });
-
-                foreach (var conteo in conteos)
-                {
-                    var porcentaje = total > 0 ? Math.Round((double)conteo.Cantidad / total * 100, 1) : 0;
-                    tabla.Cell().Element(Celda).Text(conteo.Nombre);
-                    tabla.Cell().Element(Celda).AlignRight().Text(conteo.Cantidad.ToString());
-                    tabla.Cell().Element(Celda).AlignRight().Text($"{porcentaje.ToString(Cultura)}%");
-                }
             });
         });
     }
 
-    private static void TablaMeses(IContainer contenedor, ReporteResultadoDto resultado)
+    private static void GraficoBarras(IContainer contenedor, string titulo, List<ConteoDto> datos, int total)
     {
         contenedor.Column(col =>
         {
-            col.Item().PaddingBottom(4).Text("Ingresos por mes (últimos 6 meses)").Bold();
+            Titulo(col, titulo);
+            if (datos.Count == 0) { SinDatos(col); return; }
 
-            if (resultado.PorMes.Count == 0)
+            var maximo = Math.Max(1, datos.Max(d => d.Cantidad));
+            for (var i = 0; i < datos.Count; i++)
             {
-                col.Item().Text("Sin datos para los filtros aplicados.")
-                    .FontSize(9).FontColor(Colors.Grey.Darken1);
-                return;
+                var d = datos[i];
+                var largo = (float)d.Cantidad / maximo;
+                col.Item().PaddingBottom(5).Row(fila =>
+                {
+                    fila.ConstantItem(120).AlignMiddle().Text(d.Nombre).FontSize(9);
+                    fila.RelativeItem().AlignMiddle().Row(barra =>
+                    {
+                        if (d.Cantidad > 0) barra.RelativeItem(largo).Height(12).Background(ColorDe(d, i));
+                        if (largo < 1) barra.RelativeItem(1 - largo);
+                    });
+                    fila.ConstantItem(80).AlignRight().AlignMiddle().Text($"{d.Cantidad} · {Porcentaje(d.Cantidad, total)}").FontSize(9);
+                });
             }
+        });
+    }
 
-            col.Item().Table(tabla =>
+    private static void GraficoMeses(IContainer contenedor, ReporteResultadoDto resultado)
+    {
+        contenedor.Column(col =>
+        {
+            Titulo(col, "Ingresos por mes (últimos 6 meses)");
+            if (resultado.PorMes.Count == 0) { SinDatos(col); return; }
+
+            var maximo = Math.Max(1, resultado.PorMes.Max(m => m.Cantidad));
+            col.Item().Row(fila =>
             {
-                tabla.ColumnsDefinition(columnas =>
-                {
-                    columnas.RelativeColumn(4);
-                    columnas.RelativeColumn(2);
-                });
-
-                tabla.Header(encabezados =>
-                {
-                    encabezados.Cell().Element(CeldaEncabezado).Text("Mes");
-                    encabezados.Cell().Element(CeldaEncabezado).AlignRight().Text("Casos ingresados");
-                });
-
                 foreach (var mes in resultado.PorMes)
                 {
-                    tabla.Cell().Element(Celda).Text(NombreMes(mes));
-                    tabla.Cell().Element(Celda).AlignRight().Text(mes.Cantidad.ToString());
+                    var alto = Math.Max(0.5f, 80f * mes.Cantidad / maximo);
+                    fila.RelativeItem().Column(c =>
+                    {
+                        c.Item().Height(100 - alto).AlignBottom().AlignCenter().Text(mes.Cantidad.ToString()).FontSize(9).SemiBold();
+                        c.Item().PaddingHorizontal(14).Height(alto).Background(Verde);
+                        c.Item().PaddingTop(4).AlignCenter().Text(new DateTime(mes.Anio, mes.Mes, 1).ToString("MMM yy", Cultura)).FontSize(8);
+                    });
                 }
             });
         });
     }
-
-    private static IContainer CeldaEncabezado(IContainer contenedor) =>
-        contenedor.Background(Colors.Grey.Lighten3).PaddingVertical(4).PaddingHorizontal(6)
-            .DefaultTextStyle(x => x.SemiBold().FontSize(9));
-
-    private static IContainer Celda(IContainer contenedor) =>
-        contenedor.BorderBottom(1).BorderColor(Colors.Grey.Lighten3)
-            .PaddingVertical(4).PaddingHorizontal(6)
-            .DefaultTextStyle(x => x.FontSize(9));
 
     /// <summary>
     /// Totales del encabezado: total, criticos y la cantidad en cada estado tal
