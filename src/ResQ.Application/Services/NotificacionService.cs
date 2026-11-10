@@ -50,7 +50,7 @@ public class NotificacionService : INotificacionService
 
     public async Task<List<NotificacionDto>> GetUltimasAsync(int usuarioId, int cantidad = 10) =>
         await _context.Notificacion
-            .Where(n => n.IdUsuario == usuarioId && n.MostrarEnApp)
+            .Where(n => n.IdUsuario == usuarioId && n.MostrarEnApp && !n.Leida)
             .OrderByDescending(n => n.Fecha).ThenByDescending(n => n.Id)
             .Take(cantidad)
             .Select(n => new NotificacionDto
