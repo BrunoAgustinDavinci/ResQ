@@ -233,7 +233,7 @@ public class FormularioExternoService : IFormularioExternoService
         await _context.SaveChangesAsync();
 
         await AvisarAlSolicitanteAsync(fila, "El caso fue tomado por la Dirección de Articulación de San Miguel",
-            "El caso fue tomado por la Dirección de Articulación de San Miguel.");
+            "El caso fue tomado por la Dirección de Articulación de San Miguel.", devuelto: false);
 
         return new ResultadoOperacionDto { Exito = true, IdFormulario = creado.Id };
     }
@@ -256,7 +256,7 @@ public class FormularioExternoService : IFormularioExternoService
         await _context.SaveChangesAsync();
 
         await AvisarAlSolicitanteAsync(fila, "El caso fue devuelto — Dirección de Articulación de San Miguel",
-            $"Motivo: {WebUtility.HtmlEncode(motivo)}");
+            $"Motivo: {WebUtility.HtmlEncode(motivo)}", devuelto: true);
 
         return ResultadoOperacionDto.Ok();
     }
@@ -265,17 +265,11 @@ public class FormularioExternoService : IFormularioExternoService
     /// Si el mail falla se loguea y listo: la decision ya esta tomada y no se
     /// revierte. El mail no nombra al menor ni repite datos del caso.
     /// </summary>
-    private async Task AvisarAlSolicitanteAsync(FormularioExterno fila, string asunto, string mensajeHtml)
+    private async Task AvisarAlSolicitanteAsync(FormularioExterno fila, string asunto, string mensajeHtml, bool devuelto)
     {
         try
         {
-            var cuerpo = $@"
-            <div style='font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;'>
-                <h2 style='color:#17322F;'>ResQ — DDA San Miguel</h2>
-                <p>{mensajeHtml}</p>
-            </div>";
-
-            await _email.EnviarAsync(_enc.Decrypt(fila.MailSolicitante), asunto, cuerpo);
+            await _email.EnviarCasoAsync(_enc.Decrypt(fila.MailSolicitante), asunto, mensajeHtml, devuelto);
         }
         catch (Exception ex)
         {
