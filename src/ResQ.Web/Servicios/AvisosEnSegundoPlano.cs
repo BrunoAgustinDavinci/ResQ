@@ -72,7 +72,7 @@ public class AvisosEnSegundoPlano : BackgroundService
             await notificaciones.NotificarAsync(turno.IdUsuarioResponsable, null, NotificacionService.TipoTurno,
                 $"Turno {turno.Tipo.ToLower()} el {turno.FechaHora:dd/MM} a las {turno.FechaHora:HH:mm}" +
                 $" — caso #SIT-{turno.IdFormulario:D3}",
-                $"/?searchTerm={turno.IdFormulario}");
+                $"/Home/AbrirCaso/{turno.IdFormulario}");
 
             await turnos.MarcarRecordatorioEnviadoAsync(turno.Id);
         }

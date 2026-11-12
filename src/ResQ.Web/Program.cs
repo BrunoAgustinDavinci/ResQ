@@ -72,9 +72,13 @@ builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
 // Va en App_Data y NO en wwwroot: todo lo de wwwroot se sirve sin pedir sesion,
 // y los adjuntos de un caso no pueden quedar abiertos a quien tenga el link.
 // Se entregan por HomeController.DescargarAdjunto, que exige estar logueado.
+// En Azure se pisa con la variable Adjuntos__Ruta (ej. /home/data): la carpeta de
+// la app se reemplaza en cada deploy y los adjuntos se perderian.
+var rutaAdjuntos = builder.Configuration["Adjuntos:Ruta"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 builder.Services.AddScoped<IAdjuntoService>(sp => new AdjuntoService(
     sp.GetRequiredService<ResQDbContext>(),
-    Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "App_Data"),
+    rutaAdjuntos,
     sp.GetRequiredService<EncryptionService>()));
 
 // Servicio de encriptación AES-256.
@@ -112,8 +116,16 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         // Si el admin le cambió el mail o el rol, o lo eliminó, la sesión abierta deja de valer.
+        // Tambien si el mismo usuario inicio sesion en otro lado (gana el ultimo login).
         options.Events.OnValidatePrincipal = async ctx =>
         {
+            if (!ResQ.Web.Servicios.IdentidadUsuario.EsSesionVigente(ctx.Principal!))
+            {
+                ctx.RejectPrincipal();
+                await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions.SignOutAsync(ctx.HttpContext, CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
             var usuarios = ctx.HttpContext.RequestServices.GetRequiredService<ResQ.Application.Interfaces.IUsuarioService>();
             ResQ.Application.DTOs.UsuarioDto? vigente;
             try
@@ -158,7 +170,7 @@ using (var scope = app.Services.CreateScope())
         await new MantenimientoService(
             scope.ServiceProvider.GetRequiredService<ResQDbContext>(),
             scope.ServiceProvider.GetRequiredService<EncryptionService>(),
-            Path.Combine(app.Environment.ContentRootPath, "App_Data")).CifrarDatosEnClaroAsync();
+            rutaAdjuntos).CifrarDatosEnClaroAsync();
         await MantenimientoService.RecalcularEdadesAsync(scope.ServiceProvider.GetRequiredService<ResQDbContext>());
     }
     catch (Exception ex)

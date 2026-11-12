@@ -81,7 +81,18 @@ public class HomeController : Controller
     /// el responsable es quien hizo la accion.
     /// </summary>
     private Task AvisarAlResponsableAsync(int? responsableId, int formularioId, string tipo, string texto) =>
-        responsableId is null ? Task.CompletedTask : _notificacionService.NotificarAsync(responsableId.Value, UsuarioActualId, tipo, texto, $"/?searchTerm={formularioId}");
+        responsableId is null ? Task.CompletedTask : _notificacionService.NotificarAsync(responsableId.Value, UsuarioActualId, tipo, texto, $"/Home/AbrirCaso/{formularioId}");
+
+    /// <summary>
+    /// Destino de los links de las notificaciones: abre el detalle del caso. Buscar
+    /// por numero no sirve (el 1 tambien trae el 11, el 101...).
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> AbrirCaso(int id)
+    {
+        var formulario = await ObtenerCasoAccesibleAsync(id);
+        return formulario == null ? RedirectToAction(nameof(Index)) : Redirect($"/?abrir={formulario.Codigo}");
+    }
 
     private static string Caso(int id) => $"#SIT-{id:D3}";
 

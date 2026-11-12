@@ -101,12 +101,15 @@ public class TurnoService : ITurnoService
 
     public async Task<List<TurnoDto>> GetPendientesDeRecordatorioAsync(DateTime hasta)
     {
+        // La hora se toma aca y viaja como parametro: dentro del Where, EF la
+        // traduce a GETDATE(), que en Azure SQL esta en UTC y no en hora argentina.
+        var ahora = DateTime.Now;
         var turnos = await _context.Turno
             .Include(t => t.Usuario)
             .Include(t => t.Formulario)
             .Where(t => t.RecordatorioEnviado == null
                         && t.Estado == "Pendiente"
-                        && t.FechaHora >= DateTime.Now
+                        && t.FechaHora >= ahora
                         && t.FechaHora <= hasta)
             .OrderBy(t => t.FechaHora)
             .ToListAsync();

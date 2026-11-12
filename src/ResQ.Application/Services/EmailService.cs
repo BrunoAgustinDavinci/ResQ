@@ -1,5 +1,7 @@
 using System.Net;
-using System.Net.Mail;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
 
 namespace ResQ.Application.Services;
 
@@ -35,25 +37,24 @@ public class EmailService
 
     public async Task EnviarAsync(string destinatario, string asunto, string cuerpoHtml)
     {
-        using var client = new SmtpClient(_settings.Host, _settings.Port)
-        {
-            EnableSsl = _settings.UseSsl,
-            Credentials = new NetworkCredential(_settings.UserName, _settings.Password)
-        };
-
-        var mensaje = new MailMessage
-        {
-            From = new MailAddress(_settings.FromEmail, _settings.FromName),
-            Subject = asunto
-        };
-        mensaje.To.Add(destinatario);
+        // MailKit y no System.Net.Mail: el SmtpClient de .NET ya no se entiende con
+        // Gmail (corta la conexion antes de autenticar) y Microsoft lo da por obsoleto.
+        var mensaje = new MimeMessage();
+        mensaje.From.Add(new MailboxAddress(_settings.FromName, _settings.FromEmail));
+        mensaje.To.Add(MailboxAddress.Parse(destinatario));
+        mensaje.Subject = asunto;
 
         // El isotipo viaja dentro del mail (cid:isotipo): Gmail no muestra SVG ni imagenes de otro sitio sin permiso.
-        var vista = AlternateView.CreateAlternateViewFromString(cuerpoHtml, null, "text/html");
-        vista.LinkedResources.Add(new LinkedResource(new MemoryStream(Isotipo), "image/png") { ContentId = "isotipo" });
-        mensaje.AlternateViews.Add(vista);
+        var cuerpo = new BodyBuilder { HtmlBody = cuerpoHtml };
+        cuerpo.LinkedResources.Add("isotipo.png", Isotipo, new ContentType("image", "png")).ContentId = "isotipo";
+        mensaje.Body = cuerpo.ToMessageBody();
 
-        await client.SendMailAsync(mensaje);
+        using var client = new SmtpClient();
+        await client.ConnectAsync(_settings.Host, _settings.Port,
+            _settings.UseSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None);
+        await client.AuthenticateAsync(_settings.UserName, _settings.Password);
+        await client.SendAsync(mensaje);
+        await client.DisconnectAsync(true);
     }
 
     // Banners de los mails: (fondo, color de la etiqueta, color del titulo, borde inferior).

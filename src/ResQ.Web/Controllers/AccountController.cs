@@ -251,10 +251,8 @@ public class AccountController : Controller
         if (HttpContext.Session.GetString("MFA_UserId") == null)
             return RedirectToAction(nameof(Login));
 
-        // TempData se consume al leerse: sin esto, un codigo mal ingresado hace
-        // desaparecer tanto el aviso de error como el codigo de desarrollo.
-        TempData.Keep("MfaAviso");
-        TempData.Keep("MfaInfo");
+        // Los avisos se ven una sola vez (al volver o recargar desaparecen). Solo
+        // el codigo de desarrollo se conserva, para que no se pierda tras un error.
         TempData.Keep("MfaCodigoDev");
 
         return View();
@@ -272,7 +270,6 @@ public class AccountController : Controller
         if (!await _tokenService.ConsumirCodigoMfaAsync(userId, codigo))
         {
             ViewBag.Error = "Código incorrecto o expirado.";
-            TempData.Keep("MfaAviso");
             TempData.Keep("MfaCodigoDev");
             return View();
         }
@@ -339,7 +336,7 @@ public class AccountController : Controller
 
     private async Task<IActionResult> CompletarLoginAsync(ResQ.Application.DTOs.UsuarioDto usuario, bool recordarMe, string? returnUrl)
     {
-        var principal = IdentidadUsuario.Crear(usuario);
+        var principal = IdentidadUsuario.Crear(usuario, sesionNueva: true);
 
         var authProps = new AuthenticationProperties
         {

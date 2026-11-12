@@ -72,8 +72,10 @@ public class TokenAutenticacionService : ITokenAutenticacionService
     {
         // El código se guarda cifrado (no se puede buscar por igualdad): se traen
         // los vigentes del usuario, que son pocos, y se comparan descifrados.
+        // Hora calculada aca: dentro del Where seria GETDATE(), en UTC en Azure SQL.
+        var ahora = DateTime.Now;
         var vigentes = await _context.TokenAutenticacion
-            .Where(t => t.IdUsuario == usuarioId && t.TipoToken == tipo && t.EsValido && t.FechaExpiracion > DateTime.Now)
+            .Where(t => t.IdUsuario == usuarioId && t.TipoToken == tipo && t.EsValido && t.FechaExpiracion > ahora)
             .ToListAsync();
         var token = vigentes.FirstOrDefault(t => _cifrado.Decrypt(t.Token) == codigo);
 

@@ -65,8 +65,9 @@ SET IDENTITY_INSERT Usuario ON;
 -- EmailVerificado=1: son cuentas preexistentes, no tiene sentido bloquearlas
 -- retroactivamente con una verificacion que no existia cuando se cargaron.
 INSERT INTO Usuario (Id, Nombre, Apellido, Mail, Contraseña, FechaDeIngreso, IdRol, EmailVerificado) VALUES
-(1, 'Supervisor', 'ResQ', 'vkrdiaphony@gmail.com', '123', '2025-01-15 08:00:00', 1, 1),
-(2, 'Operador', 'ResQ', 'resq.sanmiguel@gmail.com', '123', '2025-02-15 08:00:00', 2, 1);
+(1, 'Supervisor', 'ResQ', 'resq.sanmiguel@gmail.com', '123', '2025-01-15 08:00:00', 1, 1),
+(2, 'Lourdes', 'Nunes', 'lourdesresq@gmail.com', '123', '2025-02-15 08:00:00', 2, 1),
+(3, 'Agustín', 'Bruno', 'agustinresq@gmail.com', '123', '2025-02-15 08:00:00', 2, 1);
 SET IDENTITY_INSERT Usuario OFF;
 
 -- Criterios de evaluación por grupo (textos exactos provistos por el DDA)
