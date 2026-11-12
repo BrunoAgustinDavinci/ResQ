@@ -20,12 +20,19 @@ public class CasoExternoController : Controller
     private readonly IFormularioExternoService _service;
     private readonly ICatalogoService _catalogo;
     private readonly IMemoryCache _cache;
+    private readonly IHttpClientFactory _http;
+    private readonly IConfiguration _config;
+    private readonly ILogger<CasoExternoController> _logger;
 
-    public CasoExternoController(IFormularioExternoService service, ICatalogoService catalogo, IMemoryCache cache)
+    public CasoExternoController(IFormularioExternoService service, ICatalogoService catalogo, IMemoryCache cache,
+        IHttpClientFactory http, IConfiguration config, ILogger<CasoExternoController> logger)
     {
         _service = service;
         _catalogo = catalogo;
         _cache = cache;
+        _http = http;
+        _config = config;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -43,6 +50,9 @@ public class CasoExternoController : Controller
         // Honeypot: un bot lo completa. Se responde "recibido" como si nada para
         // no darle pistas de que fue detectado.
         if (!string.IsNullOrWhiteSpace(model.Sitio)) return RedirectToAction(nameof(Recibido));
+
+        if (ModelState.IsValid && !await PasaCaptchaAsync())
+            ModelState.AddModelError(string.Empty, "No se pudo verificar que el envío lo hace una persona. Volver a intentar.");
 
         if (!ModelState.IsValid)
         {
@@ -105,6 +115,35 @@ public class CasoExternoController : Controller
 
         foreach (var contador in contadores) Interlocked.Increment(ref contador[0]);
         return true;
+    }
+
+    /// <summary>
+    /// Cloudflare Turnstile: el widget del formulario deja un token y aca se le
+    /// pregunta a Cloudflare si es valido. Frena los envios automatizados que
+    /// el honeypot y el limite por IP/mail no alcanzan (bots que rotan IP y mail).
+    /// </summary>
+    private async Task<bool> PasaCaptchaAsync()
+    {
+        try
+        {
+            var respuesta = await _http.CreateClient().PostAsync(
+                "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["secret"] = _config["Turnstile:SecretKey"] ?? "",
+                    ["response"] = Request.Form["cf-turnstile-response"].ToString(),
+                    ["remoteip"] = HttpContext.Connection.RemoteIpAddress?.ToString() ?? ""
+                }));
+            using var json = System.Text.Json.JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+            return json.RootElement.GetProperty("success").GetBoolean();
+        }
+        catch (Exception ex)
+        {
+            // Si Cloudflare no responde, el pedido pasa igual: es un aviso sobre un
+            // menor y no puede perderse. Siguen el honeypot y el limite por hora.
+            _logger.LogWarning(ex, "No se pudo validar el captcha con Cloudflare");
+            return true;
+        }
     }
 
     private static int EdadA(DateTime nacimiento)

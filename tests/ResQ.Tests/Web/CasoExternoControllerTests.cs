@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
 using ResQ.Application.Services;
@@ -44,7 +45,13 @@ public class CasoExternoControllerTests
         httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.9");
 
         var controllerContext = new ControllerContext { HttpContext = httpContext };
-        var controller = new CasoExternoController(servicio, new CatalogoService(context), new MemoryCache(new MemoryCacheOptions()))
+        // Sin formulario en el request, la validacion del captcha falla antes de llamar a
+        // Cloudflare y deja pasar el pedido (mismo camino que si Cloudflare no responde).
+        var http = new ServiceCollection().AddHttpClient()
+            .BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
+        var controller = new CasoExternoController(servicio, new CatalogoService(context), new MemoryCache(new MemoryCacheOptions()),
+            http, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CasoExternoController>.Instance)
         {
             ControllerContext = controllerContext,
             TempData = new TempDataDictionary(httpContext, new NoopTempDataProvider()),

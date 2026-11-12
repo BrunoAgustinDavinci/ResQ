@@ -1,4 +1,5 @@
 @model CasoExternoViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     Layout = null;
     var hoy = DateTime.Today;
@@ -130,11 +131,15 @@
             <div class="form-check form-check-inline"><input type="radio" asp-for="RequiereMesaArticulacion" value="false" id="mesaNo" class="form-check-input" /><label class="form-check-label" for="mesaNo">No</label></div>
         </div>
 
+        @* Captcha de Cloudflare Turnstile: casi siempre se resuelve solo, sin que la persona haga nada. *@
+        <div class="cf-turnstile mb-3" data-sitekey="@Config["Turnstile:SiteKey"]" data-language="es"></div>
+
         <button type="submit" class="dt-btn principal align-self-start">Enviar pedido</button>
     </form>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script>
     // DNI: se formatea solo mientras se escribe (XX.XXX.XXX), igual que en el resto del sistema.
     document.addEventListener('input', e => {
