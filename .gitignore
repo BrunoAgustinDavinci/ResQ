@@ -95,3 +95,10 @@ appsettings.Local.json
 
 # Adjuntos de los casos: datos sensibles, nunca al repositorio
 src/ResQ.Web/App_Data/
+
+# Documentos locales y archivos de Visual Studio
+docs/diagramas/
+docs/arquitectura/
+src/ResQ.Web/Properties/PublishProfiles/
+src/ResQ.Web/Properties/ServiceDependencies/
+mobile/android/.idea/
