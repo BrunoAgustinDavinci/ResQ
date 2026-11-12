@@ -394,3 +394,32 @@ h1, h2, h3, h4, h5, .font-manrope {
     .sidebar-usuario .datos { display: flex; }
     .sidebar-usuario { justify-content: flex-start; padding: 12px; }
 }
+
+/* Celular: el detalle del caso ocupa toda la pantalla y Guardar queda fijo abajo. */
+@media (max-width: 767.98px) {
+    .modal-detalle .modal-dialog { margin: 0; max-width: none !important; min-height: 100%; }
+    .modal-detalle .modal-content { min-height: 100vh; border-radius: 0; }
+    .modal-detalle .modal-body { padding: 16px 14px 96px; }
+    .dt-nombre { font-size: 26px; }
+    .dt-tabs { gap: 18px; overflow-x: auto; }
+    .dt-panel { padding: 16px; }
+    .dt-criterios { grid-template-columns: minmax(0, 1fr); }
+    .dt-cambios { grid-template-columns: minmax(0, 1fr); }
+    .dt-cambios [aria-hidden="true"] { display: none; }
+    .dt-acciones { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1060; padding: 12px 14px; background: var(--resq-papel);
+                   box-shadow: 0 -6px 16px rgba(23, 50, 47, .12); }
+    .dt-acciones .dt-btn { flex: 1; }
+    .dt-acciones a.dt-btn { display: none; }
+}
+
+/* Celular: el ingreso muestra una franja de marca corta y el formulario enseguida. */
+@media (max-width: 767.98px) {
+    .auth-marca { flex-basis: auto; min-height: 0; padding: 24px 20px; gap: 12px; }
+    .auth-marca h1 { font-size: 28px; }
+    .auth-marca-texto, .auth-marca-pie { display: none; }
+    .auth-marca-centro { gap: 14px; }
+    .auth-marca-centro svg, .auth-marca-centro img { display: none; }
+    .auth-formulario { flex-basis: auto; padding: 28px 20px 40px; align-items: flex-start; }
+    .auth-titulo { font-size: 26px; }
+    .auth-caja .code-input { font-size: 1.5rem; letter-spacing: .25rem; }
+}
