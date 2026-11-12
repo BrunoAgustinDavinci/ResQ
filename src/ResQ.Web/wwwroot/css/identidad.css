@@ -33,19 +33,6 @@
     --bs-body-bg-rgb: 246, 243, 238;
 }
 
-[data-bs-theme="dark"] {
-    --bs-body-bg: #0F2421;
-    --bs-body-bg-rgb: 15, 36, 33;
-    --bs-link-color: #7FC0B6;
-    --bs-link-color-rgb: 127, 192, 182;
-    --bs-link-hover-color: #A8CFC9;
-    --bs-link-hover-color-rgb: 168, 207, 201;
-    --bs-body-color: #E6EDEB;
-    --bs-body-color-rgb: 230, 237, 235;
-    --bs-border-color: #264A45;
-    --bs-secondary-color: #A9BDB8;
-    --bs-secondary-color-rgb: 169, 189, 184;
-}
 
 body { font-family: 'Figtree', system-ui, sans-serif; }
 
@@ -183,14 +170,13 @@ h1, h2, h3, h4, h5, .font-manrope {
 .auth-caja h5 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px !important; }
 .auth-caja p.text-muted { font-size: 15px !important; color: var(--resq-texto-suave) !important; }
 
-[data-bs-theme="dark"] .sidebar { background-color: #0F2421 !important; }
 
 /* ---------- Colores de estados y prioridades ----------
    Los colores que se eligen en Administración se guardan con el nombre de Bootstrap;
    acá cada uno se redefine con la paleta de la identidad (y de ahí lo toman las
    etiquetas bg-X-subtle / text-X-emphasis de toda la app). Los hex de AdministracionService
    (color del tablero) tienen que coincidir con estos. */
-:root, [data-bs-theme="light"] {
+:root {
     --bs-primary: #1F5C55;   --bs-primary-rgb: 31, 92, 85;    --bs-primary-bg-subtle: #E7F2F0;   --bs-primary-border-subtle: #A8CFC9;   --bs-primary-text-emphasis: #163F3B;
     --bs-secondary: #8A8178; --bs-secondary-rgb: 138, 129, 120; --bs-secondary-bg-subtle: #EAE5DD; --bs-secondary-border-subtle: #CFC8BD; --bs-secondary-text-emphasis: #524B43;
     --bs-success: #4F7A5A;   --bs-success-rgb: 79, 122, 90;    --bs-success-bg-subtle: #E1ECE3;   --bs-success-border-subtle: #B5CDBB;   --bs-success-text-emphasis: #2F4D37;
@@ -198,15 +184,6 @@ h1, h2, h3, h4, h5, .font-manrope {
     --bs-warning: #C0532B;   --bs-warning-rgb: 192, 83, 43;    --bs-warning-bg-subtle: #FBE3D0;   --bs-warning-border-subtle: #EDB898;   --bs-warning-text-emphasis: #7D330C;
     --bs-info: #2C7A8C;      --bs-info-rgb: 44, 122, 140;      --bs-info-bg-subtle: #DCEBEE;      --bs-info-border-subtle: #A7CDD5;      --bs-info-text-emphasis: #1C4E59;
     --bs-dark: #17322F;      --bs-dark-rgb: 23, 50, 47;        --bs-dark-bg-subtle: #DDE5E3;      --bs-dark-border-subtle: #AFC0BC;      --bs-dark-text-emphasis: #17322F;
-}
-[data-bs-theme="dark"] {
-    --bs-primary-bg-subtle: #16403B;   --bs-primary-border-subtle: #1F5C55;   --bs-primary-text-emphasis: #A8CFC9;
-    --bs-secondary-bg-subtle: #34312E; --bs-secondary-border-subtle: #524B43; --bs-secondary-text-emphasis: #CFC8BD;
-    --bs-success-bg-subtle: #22342A;   --bs-success-border-subtle: #36573F;   --bs-success-text-emphasis: #B5CDBB;
-    --bs-danger-bg-subtle: #3E1A1A;    --bs-danger-border-subtle: #6B1414;    --bs-danger-text-emphasis: #E8A6A6;
-    --bs-warning-bg-subtle: #45261A;   --bs-warning-border-subtle: #7D330C;   --bs-warning-text-emphasis: #EDB898;
-    --bs-info-bg-subtle: #1B3A42;      --bs-info-border-subtle: #1C4E59;      --bs-info-text-emphasis: #A7CDD5;
-    --bs-dark-bg-subtle: #1E3B37;      --bs-dark-border-subtle: #264A45;      --bs-dark-text-emphasis: #C4D3CF;
 }
 .pal-primary { --pal: var(--bs-primary); }
 .pal-secondary { --pal: var(--bs-secondary); }
@@ -231,14 +208,12 @@ h1, h2, h3, h4, h5, .font-manrope {
 .campana-cuenta { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 999px; background: var(--resq-abrazo); color: #fff;
                   font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; border: 2px solid var(--resq-papel); }
 .campana-cuenta[hidden] { display: none; }
-[data-bs-theme="dark"] .campana { background: var(--surface); border-color: var(--border-soft); color: var(--text-main); }
 
 .sidebar .nav-icono { flex: none; }
 
 /* ---------- Detalle de situación (popup del tablero) ---------- */
 .modal-detalle .modal-content { background: var(--resq-papel); border: 0; border-radius: 22px; }
 .modal-detalle .modal-body { padding: 28px 36px 36px; }
-[data-bs-theme="dark"] .modal-detalle .modal-content { background: var(--body-bg); }
 
 .dt { display: flex; flex-direction: column; gap: 20px; color: var(--resq-tinta); }
 .dt-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0;
@@ -335,11 +310,6 @@ h1, h2, h3, h4, h5, .font-manrope {
 .dt-aviso-historial h2 { margin: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-weight: 700; line-height: 1.2; }
 .dt-aviso-historial p { margin: 0; font-size: 14px; line-height: 1.55; color: #C4D3CF; }
 
-[data-bs-theme="dark"] .dt-panel, [data-bs-theme="dark"] .dt-box { background: var(--surface); border-color: var(--border-soft); }
-[data-bs-theme="dark"] .dt-panel .form-control, [data-bs-theme="dark"] .dt-panel .form-select, [data-bs-theme="dark"] .dt-btn, [data-bs-theme="dark"] .dt-est { background-color: var(--surface-muted); border-color: var(--border-soft); color: var(--text-main); }
-[data-bs-theme="dark"] .dt-panel .form-label { color: var(--text-main); }
-[data-bs-theme="dark"] .dt-descripcion, [data-bs-theme="dark"] .dt-hermano { background: var(--surface-muted); }
-[data-bs-theme="dark"] .dt-turno.proximo { background: var(--surface-muted); border-color: var(--border-soft); }
 
 /* Popups de edición con el estilo del panel "Editar usuario" del diseño. */
 .adm-modal .modal-content { border-radius: 18px; border: 1px solid #E6E0D6; box-shadow: 0 20px 50px rgba(29, 42, 42, .18); }
@@ -358,10 +328,6 @@ h1, h2, h3, h4, h5, .font-manrope {
 .ropt b { font-size: 14px; display: block; }
 
 
-[data-bs-theme="dark"] .adm-modal .modal-content { background: var(--surface); border-color: var(--border-soft); }
-[data-bs-theme="dark"] .adm-modal .form-label { color: var(--text-main); }
-[data-bs-theme="dark"] .adm-modal .modal-footer { border-color: var(--border-soft); }
-[data-bs-theme="dark"] .adm-modal .btn-outline-secondary { background: var(--surface); border-color: var(--border-soft); color: var(--text-main); }
 
 /* ---------- Páginas con el diseño nuevo (perfil, bandeja, edición del caso, formulario público) ---------- */
 .pg { padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
@@ -374,8 +340,6 @@ h1, h2, h3, h4, h5, .font-manrope {
 .dt-btn.rojo:hover { background: #6B1414; color: #FFFFFF; }
 .pg .accordion { --bs-accordion-border-color: var(--resq-borde); --bs-accordion-border-radius: 14px; --bs-accordion-inner-border-radius: 13px;
                  --bs-accordion-active-bg: #F1F8F6; --bs-accordion-active-color: var(--resq-cuidado-oscuro); --bs-accordion-btn-focus-box-shadow: 0 0 0 .2rem rgba(31, 92, 85, .2); }
-[data-bs-theme="dark"] .pg .form-control, [data-bs-theme="dark"] .pg .form-select { background-color: var(--surface-muted); border-color: var(--border-soft); }
-[data-bs-theme="dark"] .pg .form-label { color: var(--text-main); }
 /* Páginas sueltas (sin menú): formulario público y pedido recibido. */
 .pub { min-height: 100vh; background: var(--resq-papel); font-family: 'Figtree', system-ui, sans-serif; color: var(--resq-tinta); }
 .pub-marca { display: flex; align-items: center; gap: 12px; --trazo: #F6F3EE; }
@@ -393,8 +357,6 @@ h1, h2, h3, h4, h5, .font-manrope {
 .sw input:checked + span { outline: 3px solid var(--resq-tinta); outline-offset: 2px; }
 .sw input:focus-visible + span { outline: 3px solid var(--resq-cuidado-suave); outline-offset: 2px; }
 .sw-chip { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--pal, #8A8178); vertical-align: middle; }
-[data-bs-theme="dark"] .sw span { box-shadow: inset 0 0 0 2px var(--surface); }
-[data-bs-theme="dark"] .sw input:checked + span { outline-color: var(--text-main); }
 
 /* Selector de archivo: el boton "Examinar" ocupa todo el alto del campo. */
 .form-control[type="file"] { padding: 0 12px 0 0; line-height: 42px; }
@@ -407,3 +369,28 @@ h1, h2, h3, h4, h5, .font-manrope {
 .reglas li.ok { color: #4F7A5A; }
 .reglas li.mal { color: #8F1D1D; }
 .reglas li.ok .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+
+/* ---------- Celular (APK): barra superior + menu en cajon ---------- */
+.topbar-movil, .menu-fondo { display: none; }
+@media (max-width: 767.98px) {
+    .topbar-movil { display: flex; position: sticky; top: 0; z-index: 900; align-items: center; gap: 12px; height: 56px; padding: 0 12px;
+                    background: var(--resq-sosten); color: #fff; }
+    .topbar-menu { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 10px;
+                   background: transparent; color: #fff; }
+    .topbar-movil .resq-marca-nombre { font-size: 20px; }
+    .main-content { margin-left: 0 !important; }
+    .solo-escritorio { display: none !important; }
+
+    .sidebar { width: 260px !important; transform: translateX(-100%); transition: transform .2s; z-index: 1100; }
+    body.menu-abierto .sidebar { transform: none; }
+    .menu-fondo { position: fixed; inset: 0; z-index: 1050; background: rgba(0, 0, 0, .45); }
+    body.menu-abierto .menu-fondo { display: block; }
+    body.menu-abierto { overflow: hidden; }
+
+    /* En el cajon se muestran los textos que en pantallas medianas quedan ocultos. */
+    .sidebar .marca-textos { display: flex !important; }
+    .sidebar .nav-link-custom span:not(.material-symbols-outlined):not([hidden]):not(.badge-bandeja) { display: inline !important; }
+    .sidebar .nav-link-custom .badge-bandeja:not([hidden]) { display: inline-block !important; }
+    .sidebar-usuario .datos { display: flex; }
+    .sidebar-usuario { justify-content: flex-start; padding: 12px; }
+}
