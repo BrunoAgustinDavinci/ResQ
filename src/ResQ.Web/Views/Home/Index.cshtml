@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "Gestión de Situaciones";
     ViewData["TituloPropio"] = true;
+    ViewData["CampanaPropia"] = true;   // en celular la campana se mueve a la barra superior (ver script)
     var usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idActual) ? idActual : 0;
     var hayFiltros = Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
                      || Model.GrupoId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm);
@@ -18,6 +19,16 @@
         var meses = dias / 30;
         return meses == 1 ? "Hace 1 mes" : $"Hace {meses} meses";
     }
+    // Celular: nombre abreviado ("Camila O.") y tiempo corto ("Hoy", "Ayer", "9 días").
+    string Abrev(string nombre)
+    {
+        var p = nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return p.Length < 2 ? nombre : $"{p[0]} {char.ToUpper(p[1][0])}.";
+    }
+    int DiasSin(DateTime fecha) => Math.Max(0, (DateTime.Now.Date - fecha.Date).Days);
+    string Corto(int dias) => dias == 0 ? "Hoy" : dias == 1 ? "Ayer" : $"{dias} días";
+    var filtrosActivos = new[] { Model.EstadoId.HasValue, Model.PrioridadId.HasValue, Model.GrupoId.HasValue, Model.ResponsableId.HasValue }.Count(x => x);
+    var columnaInicial = Model.Columnas.FirstOrDefault(c => !c.EsEstadoFinal && c.Situaciones.Count > 0) ?? Model.Columnas.FirstOrDefault();
     string Iniciales(string nombre) =>
         string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
 }
@@ -65,19 +76,55 @@
 
         /* Celular: una columna, filtros plegados y sin mapa (el mapa queda solo en escritorio). */
         .tb-filtros-btn { display: none; }
+        .ml { display: none; }
         @@media (max-width: 767.98px) {
-            .pagina-situaciones { padding: 16px 16px 32px !important; gap: 14px !important; }
-            .pagina-situaciones h1 { font-size: 24px !important; }
-            .tb-acciones { width: 100%; flex-wrap: nowrap !important; gap: 10px !important; }
-            .tb-busca { flex: 1; width: auto; min-width: 0; }
-            .tb-filtros-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border-radius: 12px;
-                              border: 1px solid #DDD6CB; background: #FFFFFF; color: var(--text-main); font-weight: 600; font-size: 14px; }
+            .pagina-situaciones { padding: 14px 16px 24px !important; gap: 12px !important; }
+            .pagina-situaciones > header > div:first-child { display: none; }   /* sin titulo: el buscador va primero */
+            .pagina-situaciones > header { gap: 0 !important; }
+            .tb-acciones { width: 100%; flex-wrap: nowrap !important; gap: 8px !important; }
+            .tb-busca { flex: 1; width: auto; min-width: 0; height: 46px; border-radius: 14px; }
+            .tb-filtros-btn { display: flex; position: relative; align-items: center; justify-content: center; flex: none; width: 46px; height: 46px; border-radius: 14px;
+                              border: 1px solid #DDD6CB; background: #FFFFFF; color: var(--text-main); padding: 0; }
+            .tb-filtros-n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 999px; background: #1F5C55; color: #FFFFFF;
+                            font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+            #campanaIndex { display: none; }
             .tb-filtros { display: none !important; }
             .tb-filtros.abierto { display: flex !important; }
             .tb-sel { flex: 1 1 100%; }
             .tb-sel select { width: 100%; min-width: 0; }
-            .tb-vista, #mapaSituaciones { display: none !important; }
-            #tableroSituaciones { display: grid !important; grid-template-columns: minmax(0, 1fr); }
+            .tb-vista, #mapaSituaciones, #tableroSituaciones { display: none !important; }
+
+            .ml { display: flex; flex-direction: column; gap: 12px; }
+            .ml-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+            .ml-chip { flex: none; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #DDD6CB; background: #FFFFFF; font: inherit;
+                       font-size: 13px; font-weight: 600; color: #45504E; white-space: nowrap; }
+            .ml-chip[aria-pressed="true"] { background: #E7F2F0; border-color: #1F5C55; color: #163F3B; }
+            .ml-tabs { display: flex; margin: 0 -16px; padding: 0 8px; overflow-x: auto; border-bottom: 1px solid #E2DBD0; }
+            .ml-tab { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 78px; padding: 8px 6px 10px; border: 0; background: transparent;
+                      font: inherit; color: #5B6563; border-bottom: 2.5px solid transparent; }
+            .ml-tab b { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-weight: 700; color: #1D2A2A; line-height: 1; }
+            .ml-tab span { font-size: 12px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+            .ml-tab[aria-selected="true"] { border-bottom-color: #1F5C55; color: #163F3B; }
+            .ml-punto { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+            .ml-lista { background: #FFFFFF; border: 1px solid #E6E0D6; border-radius: 16px; overflow: hidden; }
+            .ml-fila { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 72px; box-sizing: border-box; border-top: 1px solid #EFEAE2; cursor: pointer; }
+            .ml-fila:first-child { border-top: 0; }
+            .ml-ini { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+                      flex: none; background: #F1ECE4; color: #45504E; }
+            .ml-ini.crit { background: #8F1D1D; color: #FFFFFF; }
+            .ml-medio { display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0; }
+            .ml-l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+            .ml-nombre { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .ml-chip-p { flex: none; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px;
+                         background: #8F1D1D; color: #FFFFFF; }
+            .ml-l2 { font-size: 12.5px; color: #5B6563; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .ml-fin { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+            .ml-tiempo { font-size: 12px; font-weight: 600; color: #6B635A; white-space: nowrap; }
+            .ml-tiempo.warn { color: #A3401C; }
+            .ml-av { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 700;
+                     background: #1F5C55; color: #FFFFFF; box-sizing: border-box; }
+            .ml-av.sin { background: transparent; border: 1.5px dashed #A79E93; color: #6B635A; }
+            .ml-vacio { margin: 0; padding: 24px 16px; text-align: center; font-size: 14px; color: #6B635A; }
         }
     </style>
 }
@@ -94,14 +141,15 @@
             <input form="filtrosSituaciones" name="searchTerm" placeholder="Buscar por N° o nombre…" aria-label="Buscar por número de situación o nombre del menor"
                    type="search" value="@Model.SearchTerm" oninput="resqBuscarConDebounce(this.form)" />
         </label>
-        @await Html.PartialAsync("_Campana")
+        <button type="button" class="tb-filtros-btn" aria-label="Filtros@(filtrosActivos > 0 ? $" ({filtrosActivos} activos)" : "")"
+                onclick="document.getElementById('barraFiltros').classList.toggle('abierto')">
+            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+            @if (filtrosActivos > 0) { <span class="tb-filtros-n">@filtrosActivos</span> }
+        </button>
+        <div id="campanaIndex">@await Html.PartialAsync("_Campana")</div>
         </div>
     </header>
 
-    @* Celular: los filtros quedan plegados detras de este boton (se ven siempre en escritorio). *@
-    <button type="button" class="tb-filtros-btn" onclick="document.getElementById('barraFiltros').classList.toggle('abierto')">
-        <span class="material-symbols-outlined fs-6" aria-hidden="true">tune</span> Filtros@(hayFiltros ? " (activos)" : "")
-    </button>
     <div id="barraFiltros" class="tb-filtros@(hayFiltros ? " abierto" : "")" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
         <form id="filtrosSituaciones" method="get" asp-action="Index" style="display: contents">
             <label class="tb-sel">Estado
@@ -222,6 +270,49 @@
             </section>
         }
     </div>
+
+    @* Celular: lista compacta (la grilla del tablero queda solo en escritorio). Filtra en el cliente. *@
+    <div class="ml" id="listaMovil">
+        <div class="ml-chips">
+            <button type="button" class="ml-chip" data-chip="mia" aria-pressed="false">Mis casos</button>
+            <button type="button" class="ml-chip" data-chip="critica" aria-pressed="false">Críticos</button>
+            <button type="button" class="ml-chip" data-chip="atrasado" aria-pressed="false">+7 días sin movimiento</button>
+        </div>
+        <div class="ml-tabs" role="tablist" aria-label="Estado">
+            @foreach (var columna in Model.Columnas)
+            {
+                <button type="button" role="tab" class="ml-tab" data-estado="@columna.EstadoId" aria-selected="false">
+                    <b data-cuenta>@columna.Situaciones.Count</b>
+                    <span><i class="ml-punto" style="background:@columna.Color"></i>@columna.Titulo</span>
+                </button>
+            }
+        </div>
+        <div class="ml-lista">
+            @foreach (var columna in Model.Columnas)
+            {
+                foreach (var situacion in columna.Situaciones)
+                {
+                    var dias = DiasSin(situacion.UltimaModificacion);
+                    <div class="ml-fila" role="button" tabindex="0" onclick="openSituationDetail('@situacion.Codigo')"
+                         data-estado="@columna.EstadoId" data-mia="@(situacion.IdResponsable == usuarioActualId ? "1" : "0")"
+                         data-critica="@(situacion.EsCritica ? "1" : "0")" data-dias="@dias"
+                         onkeydown="if (event.key === 'Enter') { openSituationDetail('@situacion.Codigo'); }">
+                        <span class="ml-ini @(situacion.EsCritica ? "crit" : "")">@Iniciales(situacion.NombreMenor)</span>
+                        <span class="ml-medio">
+                            <span class="ml-l1"><span class="ml-nombre">@Abrev(situacion.NombreMenor)</span>@if (situacion.EsCritica) { <span class="ml-chip-p">@situacion.NombrePrioridad</span> }</span>
+                            <span class="ml-l2">SIT-@situacion.IdFormateado@(situacion.Edad.HasValue ? $" · {situacion.Edad} años" : "")@(string.IsNullOrWhiteSpace(situacion.NombreEntidad) ? "" : $" · {situacion.NombreEntidad}")</span>
+                        </span>
+                        <span class="ml-fin">
+                            <span class="ml-tiempo @(dias >= 7 ? "warn" : "")">@Corto(dias)</span>
+                            @if (!string.IsNullOrEmpty(situacion.NombreResponsable)) { <span class="ml-av" title="@situacion.NombreResponsable">@Iniciales(situacion.NombreResponsable)</span> }
+                            else { <span class="ml-av sin" title="Sin asignar">?</span> }
+                        </span>
+                    </div>
+                }
+            }
+            <p class="ml-vacio" hidden>No hay casos en este estado con estos filtros.</p>
+        </div>
+    </div>
     }
     else
     {
@@ -275,6 +366,51 @@
         document.addEventListener('DOMContentLoaded', () => {
             try { if (sessionStorage.getItem('resqVistaSituaciones') === 'mapa') resqCambiarVista('mapa'); } catch (e) { }
         });
+
+        // Celular: la campana vive en la barra superior (en escritorio queda junto al buscador).
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!matchMedia('(max-width: 767.98px)').matches) return;
+            const campana = document.querySelector('#campanaIndex > *'), destino = document.getElementById('campanaMovil');
+            if (campana && destino) destino.appendChild(campana);
+        });
+
+        // Celular: lista compacta. Tabs por estado y chips se resuelven en el cliente con los datos ya cargados.
+        (function () {
+            const lista = document.getElementById('listaMovil');
+            if (!lista) return;
+            const filas = [...lista.querySelectorAll('.ml-fila')], tabs = [...lista.querySelectorAll('.ml-tab')];
+            const chips = [...lista.querySelectorAll('.ml-chip')], vacio = lista.querySelector('.ml-vacio');
+            let estado = null;
+            try { estado = sessionStorage.getItem('resqMlEstado'); } catch (e) { }
+            if (!tabs.some(t => t.dataset.estado === estado)) estado = '@(columnaInicial?.EstadoId)';
+
+            const pasa = (f) => chips.every(c => c.getAttribute('aria-pressed') !== 'true' || (
+                c.dataset.chip === 'mia' ? f.dataset.mia === '1' :
+                c.dataset.chip === 'critica' ? f.dataset.critica === '1' : Number(f.dataset.dias) >= 7));
+            function pintar() {
+                let visibles = 0;
+                filas.forEach(f => {
+                    const ok = pasa(f), enTab = f.dataset.estado === estado;
+                    f.style.display = ok && enTab ? '' : 'none';
+                    if (ok && enTab) visibles++;
+                });
+                tabs.forEach(t => {
+                    t.setAttribute('aria-selected', String(t.dataset.estado === estado));
+                    t.querySelector('[data-cuenta]').textContent = filas.filter(f => f.dataset.estado === t.dataset.estado && pasa(f)).length;
+                });
+                vacio.hidden = visibles > 0;
+            }
+            tabs.forEach(t => t.addEventListener('click', () => {
+                estado = t.dataset.estado;
+                try { sessionStorage.setItem('resqMlEstado', estado); } catch (e) { }
+                pintar();
+            }));
+            chips.forEach(c => c.addEventListener('click', () => {
+                c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'));
+                pintar();
+            }));
+            pintar();
+        })();
 
         function resqInicializarMapa() {
             mapaSituaciones = L.map('mapaSituaciones').setView([-34.5497, -58.7115], 13); // San Miguel, Bs. As.

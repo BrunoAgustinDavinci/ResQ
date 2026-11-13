@@ -121,6 +121,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         {
             if (!ResQ.Web.Servicios.IdentidadUsuario.EsSesionVigente(ctx.Principal!))
             {
+                // Aviso para la pantalla de ingreso: la sesion se cerro porque entraron con este usuario en otro lado.
+                ctx.HttpContext.Response.Cookies.Append("resq_sesion_desplazada", "1", new CookieOptions
+                {
+                    MaxAge = TimeSpan.FromMinutes(5), HttpOnly = true, Secure = true, SameSite = SameSiteMode.Lax
+                });
                 ctx.RejectPrincipal();
                 await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions.SignOutAsync(ctx.HttpContext, CookieAuthenticationDefaults.AuthenticationScheme);
                 return;

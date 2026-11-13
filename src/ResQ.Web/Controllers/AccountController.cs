@@ -41,6 +41,11 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
 
         ViewData["ReturnUrl"] = returnUrl;
+        if (Request.Cookies.ContainsKey("resq_sesion_desplazada"))
+        {
+            ViewData["SesionDesplazada"] = true;
+            Response.Cookies.Delete("resq_sesion_desplazada");
+        }
         return View();
     }
 

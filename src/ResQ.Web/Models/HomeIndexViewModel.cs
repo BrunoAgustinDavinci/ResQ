@@ -49,6 +49,10 @@ public class SituacionCardViewModel
     public string NombrePrioridad { get; set; } = string.Empty;
     public string ClasePrioridad { get; set; } = string.Empty;
     public string TipoGrupo { get; set; } = string.Empty;
+    public int? Edad { get; set; }
+    public string? NombreEntidad { get; set; }
+    public int? IdResponsable { get; set; }
+    public bool EsCritica { get; set; }
 }
 
 public class EstadoViewModel

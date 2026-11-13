@@ -153,6 +153,7 @@ public class HomeController : Controller
             var usuarios = await _catalogoService.GetUsuariosAsync();
 
             var colorPorPrioridad = prioridades.ToDictionary(p => p.Id, p => p.ColorBootstrap);
+            var criticas = prioridades.Where(p => p.EsCritica).Select(p => p.Id).ToHashSet();
 
             // Se conserva el IdEstado junto a cada card para agruparlas por columna.
             var cards = formularios.Select(f => (
@@ -169,7 +170,11 @@ public class HomeController : Controller
                     NombreResponsable = f.NombreResponsable,
                     NombrePrioridad = f.NombrePrioridad ?? "Sin prioridad",
                     ClasePrioridad = ClaseBadge(colorPorPrioridad.GetValueOrDefault(f.IdPrioridad)),
-                    TipoGrupo = f.TipoGrupo
+                    TipoGrupo = f.TipoGrupo,
+                    Edad = f.Edad,
+                    NombreEntidad = f.NombreEntidad,
+                    IdResponsable = f.IdUsuarioResponsable,
+                    EsCritica = criticas.Contains(f.IdPrioridad)
                 },
                 EstadoId: f.IdEstado
             )).ToList();
