@@ -427,3 +427,10 @@ h1, h2, h3, h4, h5, .font-manrope {
     .auth-titulo { font-size: 26px; }
     .auth-caja .code-input { font-size: 1.5rem; letter-spacing: .25rem; }
 }
+
+/* Celular: paginas simples (Ajustes de mi cuenta, etc.). */
+@media (max-width: 767.98px) {
+    .pg { padding: 16px 16px 24px; gap: 14px; }
+    .pg-titulo { font-size: 28px; }
+    .pg .dt-btn { flex: 1; }
+}
