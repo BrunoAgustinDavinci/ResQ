@@ -102,3 +102,6 @@ docs/arquitectura/
 src/ResQ.Web/Properties/PublishProfiles/
 src/ResQ.Web/Properties/ServiceDependencies/
 mobile/android/.idea/
+
+# Script local para correr las fechas de los casos de ejemplo
+ACTUALIZAR_FECHAS.sql
