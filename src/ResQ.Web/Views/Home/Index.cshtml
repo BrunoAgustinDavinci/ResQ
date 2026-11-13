@@ -27,7 +27,7 @@
     }
     int DiasSin(DateTime fecha) => Math.Max(0, (DateTime.Now.Date - fecha.Date).Days);
     string Corto(int dias) => dias == 0 ? "Hoy" : dias == 1 ? "Ayer" : $"{dias} días";
-    var filtrosActivos = new[] { Model.EstadoId.HasValue, Model.PrioridadId.HasValue, Model.GrupoId.HasValue, Model.ResponsableId.HasValue }.Count(x => x);
+    var filtrosActivos = new[] { Model.PrioridadId.HasValue, Model.GrupoId.HasValue, Model.ResponsableId.HasValue }.Count(x => x);
     var columnaInicial = Model.Columnas.FirstOrDefault(c => !c.EsEstadoFinal && c.Situaciones.Count > 0) ?? Model.Columnas.FirstOrDefault();
     string Iniciales(string nombre) =>
         string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
@@ -76,7 +76,7 @@
 
         /* Celular: una columna, filtros plegados y sin mapa (el mapa queda solo en escritorio). */
         .tb-filtros-btn { display: none; }
-        .ml { display: none; }
+        .ml, .hoja { display: none; }
         @@media (max-width: 767.98px) {
             .pagina-situaciones { padding: 14px 16px 24px !important; gap: 12px !important; }
             .pagina-situaciones > header > div:first-child { display: none; }   /* sin titulo: el buscador va primero */
@@ -89,10 +89,27 @@
                             font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
             #campanaIndex { display: none; }
             .tb-filtros { display: none !important; }
-            .tb-filtros.abierto { display: flex !important; }
-            .tb-sel { flex: 1 1 100%; }
-            .tb-sel select { width: 100%; min-width: 0; }
             .tb-vista, #mapaSituaciones, #tableroSituaciones { display: none !important; }
+
+            .hoja { position: fixed; inset: 0; z-index: 1070; background: rgba(23, 50, 47, .4); align-items: flex-end; }
+            .hoja.abierta { display: flex; }
+            .hoja-caja { width: 100%; max-height: calc(100vh - 96px); background: #FFFFFF; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; }
+            .hoja-asa { width: 40px; height: 4px; border-radius: 999px; background: #D6CEC2; align-self: center; margin-top: 10px; }
+            .hoja-cab { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 20px; }
+            .hoja-cab h2 { margin: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 21px; font-weight: 700; }
+            .hoja-cab button { width: 44px; height: 44px; border: 0; background: transparent; color: #45504E; display: flex; align-items: center; justify-content: center; }
+            .hoja-cuerpo { flex-grow: 1; overflow-y: auto; padding: 8px 20px; display: flex; flex-direction: column; gap: 22px; }
+            .hoja-cuerpo fieldset { border: 0; margin: 0; padding: 0; }
+            .hoja-cuerpo legend { float: none; width: auto; padding: 0; margin: 0 0 10px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #45504E; }
+            .hoja-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+            .ch { position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #DDD6CB;
+                  background: #FFFFFF; font-size: 14px; font-weight: 600; color: #45504E; margin: 0; }
+            .ch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+            .ch:has(input:checked) { background: #E7F2F0; border-color: #1F5C55; color: #163F3B; }
+            .hoja-pie { display: flex; gap: 10px; padding: 14px 16px 22px; border-top: 1px solid #EFEAE2; }
+            .hoja-limpiar { height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid #DDD6CB; background: #FFFFFF; font-size: 15px; font-weight: 600;
+                            color: #1D2A2A; display: flex; align-items: center; text-decoration: none; }
+            .hoja-aplicar { flex-grow: 1; height: 52px; border-radius: 14px; border: 0; background: #1F5C55; color: #FFFFFF; font-size: 16px; font-weight: 700; }
 
             .ml { display: flex; flex-direction: column; gap: 12px; }
             .ml-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
@@ -142,7 +159,7 @@
                    type="search" value="@Model.SearchTerm" oninput="resqBuscarConDebounce(this.form)" />
         </label>
         <button type="button" class="tb-filtros-btn" aria-label="Filtros@(filtrosActivos > 0 ? $" ({filtrosActivos} activos)" : "")"
-                onclick="document.getElementById('barraFiltros').classList.toggle('abierto')">
+                onclick="document.getElementById('hojaFiltros').classList.add('abierta')">
             <span class="material-symbols-outlined" aria-hidden="true">tune</span>
             @if (filtrosActivos > 0) { <span class="tb-filtros-n">@filtrosActivos</span> }
         </button>
@@ -281,7 +298,7 @@
         <div class="ml-tabs" role="tablist" aria-label="Estado">
             @foreach (var columna in Model.Columnas)
             {
-                <button type="button" role="tab" class="ml-tab" data-estado="@columna.EstadoId" aria-selected="false">
+                <button type="button" role="tab" class="ml-tab" data-est="@columna.EstadoId" aria-selected="false">
                     <b data-cuenta>@columna.Situaciones.Count</b>
                     <span><i class="ml-punto" style="background:@columna.Color"></i>@columna.Titulo</span>
                 </button>
@@ -294,7 +311,7 @@
                 {
                     var dias = DiasSin(situacion.UltimaModificacion);
                     <div class="ml-fila" role="button" tabindex="0" onclick="openSituationDetail('@situacion.Codigo')"
-                         data-estado="@columna.EstadoId" data-mia="@(situacion.IdResponsable == usuarioActualId ? "1" : "0")"
+                         data-est="@columna.EstadoId" data-mia="@(situacion.IdResponsable == usuarioActualId ? "1" : "0")"
                          data-critica="@(situacion.EsCritica ? "1" : "0")" data-dias="@dias"
                          onkeydown="if (event.key === 'Enter') { openSituationDetail('@situacion.Codigo'); }">
                         <span class="ml-ini @(situacion.EsCritica ? "crit" : "")">@Iniciales(situacion.NombreMenor)</span>
@@ -328,6 +345,61 @@
             }
         </div>
     }
+</div>
+
+@* Celular: hoja "Filtros" (diseno "Movil - Filtros y orden"). Usa los mismos filtros del servidor, de a uno por grupo. *@
+<div id="hojaFiltros" class="hoja" role="dialog" aria-modal="true" aria-label="Filtros" onclick="if (event.target === this) this.classList.remove('abierta')">
+    <form method="get" asp-action="Index" class="hoja-caja">
+        <span class="hoja-asa" aria-hidden="true"></span>
+        <div class="hoja-cab">
+            <h2>Filtros</h2>
+            <button type="button" aria-label="Cerrar" onclick="document.getElementById('hojaFiltros').classList.remove('abierta')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
+        </div>
+        <div class="hoja-cuerpo">
+            <input type="hidden" name="searchTerm" value="@Model.SearchTerm" />
+            <fieldset>
+                <legend>Prioridad</legend>
+                <div class="hoja-chips">
+                    <label class="ch"><input type="radio" name="prioridadId" value="" checked="@(!Model.PrioridadId.HasValue)" />Todas</label>
+                    @foreach (var prioridad in Model.Prioridades)
+                    {
+                        <label class="ch"><input type="radio" name="prioridadId" value="@prioridad.Id" checked="@(prioridad.Id == Model.PrioridadId)" />@prioridad.Nombre</label>
+                    }
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Grupo de evaluación</legend>
+                <div class="hoja-chips">
+                    <label class="ch"><input type="radio" name="grupoId" value="" checked="@(!Model.GrupoId.HasValue)" />Todos</label>
+                    @foreach (var grupo in Model.Grupos)
+                    {
+                        <label class="ch"><input type="radio" name="grupoId" value="@grupo.Id" checked="@(grupo.Id == Model.GrupoId)" />@grupo.Nombre</label>
+                    }
+                </div>
+            </fieldset>
+            @if (User.IsInRole(RolesSistema.Supervisor))
+            {
+                <fieldset>
+                    <legend>Asignado a</legend>
+                    <div class="hoja-chips">
+                        <label class="ch"><input type="radio" name="responsableId" value="@usuarioActualId" checked="@(Model.ResponsableId == usuarioActualId)" />Yo</label>
+                        <label class="ch"><input type="radio" name="responsableId" value="0" checked="@(Model.ResponsableId == 0)" />Sin asignar</label>
+                        @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
+                        {
+                            <label class="ch"><input type="radio" name="responsableId" value="@usuario.Id" checked="@(usuario.Id == Model.ResponsableId)" />@usuario.NombreCompleto</label>
+                        }
+                        <label class="ch"><input type="radio" name="responsableId" value="" checked="@(!Model.ResponsableId.HasValue)" />Todas las personas</label>
+                    </div>
+                </fieldset>
+            }
+        </div>
+        <div class="hoja-pie">
+            <a asp-action="Index" asp-route-searchTerm="@Model.SearchTerm" class="hoja-limpiar">Limpiar</a>
+            <button type="submit" class="hoja-aplicar">Aplicar filtros</button>
+        </div>
+    </form>
 </div>
 
 <div class="modal fade modal-detalle" id="situationDetailModal" tabindex="-1" aria-label="Detalle de situación">
@@ -382,7 +454,7 @@
             const chips = [...lista.querySelectorAll('.ml-chip')], vacio = lista.querySelector('.ml-vacio');
             let estado = null;
             try { estado = sessionStorage.getItem('resqMlEstado'); } catch (e) { }
-            if (!tabs.some(t => t.dataset.estado === estado)) estado = '@(columnaInicial?.EstadoId)';
+            if (!tabs.some(t => t.dataset.est === estado)) estado = '@(columnaInicial?.EstadoId)';
 
             const pasa = (f) => chips.every(c => c.getAttribute('aria-pressed') !== 'true' || (
                 c.dataset.chip === 'mia' ? f.dataset.mia === '1' :
@@ -390,18 +462,18 @@
             function pintar() {
                 let visibles = 0;
                 filas.forEach(f => {
-                    const ok = pasa(f), enTab = f.dataset.estado === estado;
+                    const ok = pasa(f), enTab = f.dataset.est === estado;
                     f.style.display = ok && enTab ? '' : 'none';
                     if (ok && enTab) visibles++;
                 });
                 tabs.forEach(t => {
-                    t.setAttribute('aria-selected', String(t.dataset.estado === estado));
-                    t.querySelector('[data-cuenta]').textContent = filas.filter(f => f.dataset.estado === t.dataset.estado && pasa(f)).length;
+                    t.setAttribute('aria-selected', String(t.dataset.est === estado));
+                    t.querySelector('[data-cuenta]').textContent = filas.filter(f => f.dataset.est === t.dataset.est && pasa(f)).length;
                 });
                 vacio.hidden = visibles > 0;
             }
             tabs.forEach(t => t.addEventListener('click', () => {
-                estado = t.dataset.estado;
+                estado = t.dataset.est;
                 try { sessionStorage.setItem('resqMlEstado', estado); } catch (e) { }
                 pintar();
             }));
@@ -476,7 +548,9 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            const columns = document.querySelectorAll('[data-estado]');
+            // Celular: no hay arrastre (estorba al desplazar con el dedo); el tablero esta oculto.
+            if (matchMedia('(max-width: 767.98px)').matches) return;
+            const columns = document.querySelectorAll('#tableroSituaciones [data-estado]');
             columns.forEach(column => {
                 new Sortable(column, {
                     group: 'kanban',
