@@ -13,6 +13,13 @@
     </div>
 }
 
+@if (TempData["SesionInactiva"] != null)
+{
+    <div class="alert alert-warning py-2 mb-0" role="alert" style="font-size: 0.875rem;">
+        Se cerró tu sesión por inactividad. Volvé a iniciar sesión para continuar.
+    </div>
+}
+
 @if (TempData["LoginAviso"] != null)
 {
     <div class="alert alert-success py-2 mb-0" style="font-size: 0.875rem;">@TempData["LoginAviso"]</div>

@@ -345,8 +345,9 @@ public class AccountController : Controller
 
         var authProps = new AuthenticationProperties
         {
+            // Sin "Recordarme" la cookie muere al cerrar el navegador/app y vence a los 30 min sin actividad.
             IsPersistent = recordarMe,
-            ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
+            ExpiresUtc = DateTimeOffset.UtcNow.Add(recordarMe ? TimeSpan.FromDays(7) : TimeSpan.FromMinutes(30))
         };
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, authProps);
@@ -426,6 +427,15 @@ public class AccountController : Controller
     }
 
     public IActionResult AccessDenied() => View();
+
+    /// <summary>La pagina la abre el script del layout tras 30 minutos sin tocar nada.</summary>
+    [HttpGet]
+    public async Task<IActionResult> SesionExpirada()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        TempData["SesionInactiva"] = true;
+        return RedirectToAction("Login");
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]

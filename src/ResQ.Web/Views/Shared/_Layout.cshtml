@@ -458,6 +458,15 @@
             location.reload();
         }
 
+        // Cierre por inactividad: la consulta de notificaciones renueva la cookie, asi que
+        // el tiempo sin tocar nada se mide aca (30 min), no en el servidor.
+        let resqUltimaActividad = Date.now();
+        ['click', 'touchstart', 'keydown', 'scroll'].forEach(e =>
+            addEventListener(e, () => { resqUltimaActividad = Date.now(); }, { passive: true, capture: true }));
+        setInterval(() => {
+            if (Date.now() - resqUltimaActividad > 30 * 60 * 1000) location.href = '/Account/SesionExpirada';
+        }, 30000);
+
         function resqCargarNotificaciones() {
             // redirect manual: si la sesion se cerro (entraron con el usuario en otro lado) la respuesta es
             // una redireccion al ingreso; se recarga para llegar ahi y ver el aviso.
