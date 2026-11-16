@@ -438,6 +438,12 @@
             try { if (sessionStorage.getItem('resqVistaSituaciones') === 'mapa') resqCambiarVista('mapa'); } catch (e) { }
         });
 
+        // Llegada desde una pantalla que el APK no tiene (ver Program.cs): se avisa y se limpia la URL.
+        if (new URLSearchParams(location.search).has('noDisponible')) {
+            document.addEventListener('DOMContentLoaded', () => resqAviso('Esa pantalla solo está disponible en la versión de escritorio.', 'info'));
+            history.replaceState(null, '', location.pathname);
+        }
+
         // Celular: la campana vive en la barra superior (en escritorio queda junto al buscador).
         document.addEventListener('DOMContentLoaded', () => {
             if (!matchMedia('(max-width: 767.98px)').matches) return;
@@ -550,8 +556,11 @@
             if (matchMedia('(max-width: 767.98px)').matches) return;
             const columns = document.querySelectorAll('#tableroSituaciones [data-estado]');
             columns.forEach(column => {
+                // La columna "Sin asignación" (estado 0) no es un estado: no se arrastra desde ni hacia ella.
+                const fija = column.dataset.estado === '0';
                 new Sortable(column, {
-                    group: 'kanban',
+                    group: fija ? { name: 'sinAsignar', pull: false, put: false } : 'kanban',
+                    sort: !fija,
                     animation: 150,
                     onEnd: function(evt) {
                         if (evt.from === evt.to) return; // reordenar dentro de la columna no cambia el estado

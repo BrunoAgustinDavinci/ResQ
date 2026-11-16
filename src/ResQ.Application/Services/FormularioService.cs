@@ -352,23 +352,7 @@ public class FormularioService : IFormularioService
             ValorNuevo = usuarioId?.ToString()
         });
         await _context.SaveChangesAsync();
-
-        // Un caso "sin asignación" que recibe responsable pasa solo al estado que sigue (En progreso).
-        if (usuarioId != null)
-        {
-            var actual = await _context.Estado.FindAsync(formulario.IdEstado);
-            var siguiente = actual is { EsInicial: true } ? await EstadoSiguienteAlInicialAsync(actual.Orden) : null;
-            if (siguiente != null)
-                await CambiarEstadoAsync(id, siguiente.Id, usuarioActualId, "Estado cambiado al asignar el caso");
-        }
     }
-
-    /// <summary>El estado que sigue al inicial: el de menor orden que no es inicial ni final.</summary>
-    private Task<Estado?> EstadoSiguienteAlInicialAsync(int ordenInicial) =>
-        _context.Estado
-            .Where(e => !e.EsInicial && !e.EsFinal && e.Orden > ordenInicial)
-            .OrderBy(e => e.Orden)
-            .FirstOrDefaultAsync();
 
     public async Task<List<int>> GetCriteriosIdsAsync(int formularioId) =>
         await _context.FormularioCriterio

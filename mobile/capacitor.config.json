@@ -6,5 +6,8 @@
   "server": {
     "url": "https://resq-sanmiguel-cwbnhsd7e9f8fjhw.chilecentral-01.azurewebsites.net",
     "androidScheme": "https"
+  },
+  "android": {
+    "appendUserAgent": "ResQApp"
   }
 }

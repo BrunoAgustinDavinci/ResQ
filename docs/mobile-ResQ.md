@@ -14,6 +14,8 @@ Fuera del celular (solo escritorio): Administración, Reportes, Casos externos, 
 - [x] Rediseño móvil según "Nueva identidad": barra superior (marca, campana, cuenta), navegación inferior (Casos, Entidades), Situaciones en lista compacta (chips Mis casos / Críticos / +7 días, tabs por estado), Entidades con "Cómo llegar" y "Llamar".
 - [x] Aviso en el ingreso cuando la sesión se cierra por un login en otro dispositivo (la campana lo detecta en ≤20 s).
 
+- [x] Pantallas de escritorio bloqueadas en el APK (middleware por User-Agent `ResQApp`): vuelven al inicio con un aviso.
+
 ## Pendiente
 - [ ] Del diseño móvil quedan fuera: chip "Con turno esta semana", secciones "Necesitan atención / Al día", deslizar fila para Turno/Estado, botón + Nueva situación, pantalla de Filtros y orden (se usa el panel de filtros actual), Reportes/Bandeja/Admin.
 - [ ] Opcional: push con la app cerrada (Firebase FCM). Hoy la campana consulta cada 20 s solo con la app abierta.

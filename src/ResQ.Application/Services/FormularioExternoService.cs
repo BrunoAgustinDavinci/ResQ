@@ -202,14 +202,6 @@ public class FormularioExternoService : IFormularioExternoService
         var estadoInicial = await _context.Estado.FirstOrDefaultAsync(e => e.EsInicial);
         if (estadoInicial is null) return ResultadoOperacionDto.Error("No hay un estado inicial configurado.");
 
-        // Con responsable desde el alta, el caso nace "En progreso" (no "Sin asignación").
-        var estadoAlta = estadoInicial;
-        if (asignado is not null)
-            estadoAlta = await _context.Estado
-                .Where(e => !e.EsInicial && !e.EsFinal && e.Orden > estadoInicial.Orden)
-                .OrderBy(e => e.Orden)
-                .FirstOrDefaultAsync() ?? estadoInicial;
-
         var creado = await _formularios.CreateAsync(new FormularioDto
         {
             NombreSolicitante = _enc.Decrypt(fila.NombreSolicitante),
@@ -225,7 +217,7 @@ public class FormularioExternoService : IFormularioExternoService
             Comentarios = _enc.Decrypt(fila.Comentarios),
             MesaArticulacion = fila.MesaArticulacion,
             EntidadId = fila.EntidadId,
-            IdEstado = estadoAlta.Id,
+            IdEstado = estadoInicial.Id,
             IdPrioridad = prioridadId,
             IdUsuarioResponsable = asignado,
             FechaCarga = fila.FechaEnvio

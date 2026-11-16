@@ -25,7 +25,7 @@ INSERT INTO Formulario (
     'Rivadavia', '345', '1704',
     1, 'Niña con ausentismo reiterado. Docente detectó signos de negligencia en cuidados básicos.',
     '2026-03-15 09:30:00',
-    1, 1, NULL, 2, -34.557625, -58.694628
+    1, 2, NULL, 2, -34.557625, -58.694628
 );
 
 -- Caso 2: Crítico - Sin asignar
@@ -41,7 +41,7 @@ INSERT INTO Formulario (
     'San Martín', '1520', '1708',
     0, 'Menor ingresado por desnutrición severa. Familia en situación de calle.',
     '2026-03-18 14:20:00',
-    3, 1, NULL, 1, -34.524759, -58.689609
+    3, 2, NULL, 1, -34.524759, -58.689609
 );
 
 -- Caso 3: Media - Sin asignar  
@@ -57,7 +57,7 @@ INSERT INTO Formulario (
     'Moreno', '890', '1744',
     1, 'Adolescente con problemática de conducta. Antecedentes de violencia familiar.',
     '2026-03-19 10:15:00',
-    2, 1, NULL, 3, -34.553481, -58.709789
+    2, 2, NULL, 3, -34.553481, -58.709789
 );
 
 -- Caso 4: Alto - En progreso
@@ -178,11 +178,9 @@ SET IDENTITY_INSERT Historial OFF;
 SET IDENTITY_INSERT HistorialDetalle ON;
 
 INSERT INTO HistorialDetalle (Id, IdHistorial, CampoModificado, ValorAnterior, ValorNuevo) VALUES 
-(1, 1, 'IdEstado', 'Sin Asignación', 'En Progreso'),
-(2, 1, 'IdUsuarioResponsable', NULL, 'Supervisor ResQ'),
-(3, 3, 'IdEstado', 'Sin Asignación', 'En Progreso'),
-(4, 5, 'IdEstado', 'Sin Asignación', 'Demorado'),
-(5, 9, 'IdEstado', 'En Progreso', 'Terminado');
+(1, 1, 'IdUsuarioResponsable', NULL, 'Supervisor ResQ'),
+(2, 5, 'IdEstado', 'En Progreso', 'Demorado'),
+(3, 9, 'IdEstado', 'En Progreso', 'Terminado');
 
 SET IDENTITY_INSERT HistorialDetalle OFF;
 
@@ -216,7 +214,7 @@ INSERT INTO Formulario (
     'Colombia', '4333', '1708',
     1, 'Derivacion desde programa de acompanamiento familiar.',
     '2025-09-14 08:15:00',
-    7, 1, NULL, 3, -34.540144, -58.715556
+    7, 2, NULL, 3, -34.540144, -58.715556
 ),
 (
     11, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -240,7 +238,7 @@ INSERT INTO Formulario (
     'Dorrego', '1158', '1743',
     1, 'Se solicita acompanamiento para tratamiento cronico.',
     '2025-10-14 09:45:00',
-    5, 1, NULL, 2, -34.55264, -58.702737
+    5, 2, NULL, 2, -34.55264, -58.702737
 ),
 (
     14, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -256,7 +254,7 @@ INSERT INTO Formulario (
     'Alsina', '3319', '1744',
     1, 'Esquema de vacunacion incompleto y controles pediatricos vencidos.',
     '2025-11-07 17:15:00',
-    5, 1, NULL, 3, -34.52439, -58.736417
+    5, 2, NULL, 3, -34.52439, -58.736417
 ),
 (
     16, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
@@ -272,7 +270,7 @@ INSERT INTO Formulario (
     'Independencia', '4369', '1743',
     0, 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2025-11-27 15:45:00',
-    2, 1, NULL, 2, -34.542121, -58.696665
+    2, 2, NULL, 2, -34.542121, -58.696665
 ),
 (
     18, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
@@ -304,7 +302,7 @@ INSERT INTO Formulario (
     'Uruguay', '2441', '1743',
     0, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2026-01-09 13:30:00',
-    4, 1, NULL, 2, -34.556402, -58.702512
+    4, 2, NULL, 2, -34.556402, -58.702512
 ),
 (
     22, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -320,7 +318,7 @@ INSERT INTO Formulario (
     'Paraguay', '3196', '1708',
     0, 'Docente reporta ausentismo sostenido y falta de utiles.',
     '2026-01-30 10:30:00',
-    1, 1, NULL, 3, -34.526005, -58.68957
+    1, 2, NULL, 3, -34.526005, -58.68957
 ),
 (
     24, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -328,7 +326,7 @@ INSERT INTO Formulario (
     'Los Andes', '2628', '1742',
     0, 'La escuela no logra contacto con el adulto responsable.',
     '2026-02-07 15:45:00',
-    1, 1, NULL, 2, -34.534506, -58.69501
+    1, 2, NULL, 2, -34.534506, -58.69501
 ),
 (
     25, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
@@ -336,7 +334,7 @@ INSERT INTO Formulario (
     'Mitre', '1867', '1746',
     0, 'La escuela no logra contacto con el adulto responsable.',
     '2026-02-21 11:45:00',
-    1, 1, NULL, 2, -34.547922, -58.690661
+    1, 2, NULL, 2, -34.547922, -58.690661
 ),
 (
     26, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
@@ -344,7 +342,7 @@ INSERT INTO Formulario (
     'Nemesio Alvarez', '1346', '1746',
     0, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2026-03-04 15:30:00',
-    4, 1, NULL, 1, -34.533108, -58.726862
+    4, 2, NULL, 1, -34.533108, -58.726862
 ),
 (
     27, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -456,7 +454,7 @@ INSERT INTO Formulario (
     'Paraguay', '4211', '1743',
     1, 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2026-07-26 11:15:00',
-    2, 1, NULL, 4, -34.544656, -58.693107
+    2, 2, NULL, 4, -34.544656, -58.693107
 ),
 (
     41, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
@@ -480,7 +478,7 @@ INSERT INTO Formulario (
     'Piovano', '111', '1744',
     1, 'Se reiteran inasistencias y episodios de conflicto en el aula.',
     '2026-08-27 16:00:00',
-    2, 1, NULL, 3, -34.561458, -58.702189
+    2, 2, NULL, 3, -34.561458, -58.702189
 );
 
 SET IDENTITY_INSERT Formulario OFF;

@@ -212,6 +212,20 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+// APK: el WebView se identifica con "ResQApp" (ver mobile/capacitor.config.json). Las pantallas que no
+// existen en el celular se bloquean aca, aunque se llegue por una notificacion o un link: vuelve al inicio.
+var soloEscritorio = new[] { "/CasosExternos", "/Administracion", "/Reportes", "/Usuario", "/Configuraciones", "/Formulario" };
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Headers.UserAgent.ToString().Contains("ResQApp")
+        && soloEscritorio.Any(r => ctx.Request.Path.StartsWithSegments(r, StringComparison.OrdinalIgnoreCase)))
+    {
+        ctx.Response.Redirect("/?noDisponible=1");
+        return;
+    }
+    await next();
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseSession();
