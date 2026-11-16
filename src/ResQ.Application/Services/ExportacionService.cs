@@ -37,6 +37,7 @@ public class ExportacionService : IExportacionService
         ArmarHojaConteos(workbook, "Por estado", "Estado", resultado.PorEstado, resultado.TotalCasos);
         ArmarHojaConteos(workbook, "Por prioridad", "Prioridad", resultado.PorPrioridad, resultado.TotalCasos);
         ArmarHojaConteos(workbook, "Por responsable", "Responsable", resultado.PorResponsable, resultado.TotalCasos);
+        ArmarHojaGrupos(workbook, resultado);
         ArmarHojaMeses(workbook, resultado);
 
         using var stream = new MemoryStream();
@@ -132,6 +133,40 @@ public class ExportacionService : IExportacionService
         hoja.Column(3).Width = 14;
     }
 
+    private static void ArmarHojaGrupos(XLWorkbook workbook, ReporteResultadoDto resultado)
+    {
+        var hoja = workbook.Worksheets.Add("Grupos y criterios");
+
+        hoja.Cell(1, 1).Value = "Grupo";
+        hoja.Cell(1, 2).Value = "Criterio";
+        hoja.Cell(1, 3).Value = "Casos";
+        hoja.Cell(1, 4).Value = "Porcentaje";
+        EstiloEncabezado(hoja.Range(1, 1, 1, 4));
+
+        var fila = 2;
+        foreach (var grupo in resultado.PorGrupo)
+            foreach (var criterio in grupo.Criterios)
+            {
+                hoja.Cell(fila, 1).Value = grupo.Nombre;
+                hoja.Cell(fila, 2).Value = criterio.Nombre;
+                hoja.Cell(fila, 3).Value = criterio.Cantidad;
+                hoja.Cell(fila, 4).Value = resultado.TotalCasos > 0 ? (double)criterio.Cantidad / resultado.TotalCasos : 0;
+                hoja.Cell(fila, 4).Style.NumberFormat.Format = "0.0%";
+                fila++;
+            }
+
+        if (fila == 2)
+            hoja.Cell(fila, 1).Value = "Sin datos para los filtros aplicados.";
+        else
+            hoja.Range(1, 1, fila - 1, 4).SetAutoFilter();
+
+        hoja.SheetView.FreezeRows(1);
+        hoja.Column(1).Width = 24;
+        hoja.Column(2).Width = 70;
+        hoja.Column(3).Width = 12;
+        hoja.Column(4).Width = 14;
+    }
+
     private static void EstiloEncabezado(IXLRange rango)
     {
         rango.Style.Font.SetBold().Font.SetFontColor(XLColor.White);
@@ -207,6 +242,7 @@ public class ExportacionService : IExportacionService
                     col.Item().ShowEntire().Element(c => GraficoBarras(c, "Distribución por prioridad", resultado.PorPrioridad, resultado.TotalCasos));
                     col.Item().ShowEntire().Element(c => GraficoBarras(c, "Casos por responsable", resultado.PorResponsable, resultado.TotalCasos));
                     col.Item().ShowEntire().Element(c => GraficoMeses(c, resultado));
+                    col.Item().Element(c => GraficoGrupos(c, resultado));
                 });
 
                 pagina.Footer().BorderTop(1).BorderColor(Colors.Grey.Lighten2).PaddingTop(5).Row(fila =>
@@ -364,6 +400,39 @@ public class ExportacionService : IExportacionService
                         if (largo < 1) barra.RelativeItem(1 - largo);
                     });
                     fila.ConstantItem(80).AlignRight().AlignMiddle().Text($"{d.Cantidad} · {Porcentaje(d.Cantidad, total)}").FontSize(9);
+                });
+            }
+        });
+    }
+
+    private static void GraficoGrupos(IContainer contenedor, ReporteResultadoDto resultado)
+    {
+        contenedor.Column(col =>
+        {
+            col.Spacing(10);
+            Titulo(col, "Casos por grupo de evaluación y criterio");
+            if (resultado.PorGrupo.Count == 0) { SinDatos(col); return; }
+
+            foreach (var grupo in resultado.PorGrupo)
+            {
+                col.Item().ShowEntire().Column(g =>
+                {
+                    g.Item().PaddingBottom(4).Text($"{grupo.Nombre} · {grupo.Casos} caso(s)").Bold().FontSize(10).FontColor(Verde);
+                    var maximo = Math.Max(1, grupo.Criterios.Max(c => c.Cantidad));
+                    foreach (var c in grupo.Criterios)
+                    {
+                        var largo = (float)c.Cantidad / maximo;
+                        g.Item().PaddingBottom(4).Row(fila =>
+                        {
+                            fila.RelativeItem(5).AlignMiddle().Text(c.Nombre).FontSize(8);
+                            fila.RelativeItem(4).AlignMiddle().Row(barra =>
+                            {
+                                if (c.Cantidad > 0) barra.RelativeItem(largo).Height(10).Background(Verde);
+                                if (largo < 1) barra.RelativeItem(1 - largo);
+                            });
+                            fila.ConstantItem(40).AlignRight().AlignMiddle().Text(c.Cantidad.ToString()).FontSize(9);
+                        });
+                    }
                 });
             }
         });

@@ -105,3 +105,4 @@ mobile/android/.idea/
 
 # Script local para correr las fechas de los casos de ejemplo
 ACTUALIZAR_FECHAS.sql
+AGREGAR_USUARIOS_GABRIEL.sql

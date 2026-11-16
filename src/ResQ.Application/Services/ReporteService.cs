@@ -69,7 +69,8 @@ public class ReporteService : IReporteService
                     ? $"{f.UsuarioResponsable.Nombre} {f.UsuarioResponsable.Apellido}"
                     : SinAsignar,
                 _ => null),
-            PorMes = AgruparPorMes(formularios)
+            PorMes = AgruparPorMes(formularios),
+            PorGrupo = await AgruparPorGrupoAsync(formularios, filtro)
         };
     }
 
@@ -77,9 +78,14 @@ public class ReporteService : IReporteService
     {
         var opciones = new OpcionesFiltroDto
         {
+            Grupos = await _context.Grupo
+                .OrderBy(g => g.Id)
+                .Select(g => new OpcionDto { Id = g.Id, Nombre = g.Nombre })
+                .ToListAsync(),
+
             Criterios = await _context.Criterio
-                .OrderBy(c => c.Descripcion)
-                .Select(c => new OpcionDto { Id = c.Id, Nombre = c.Descripcion })
+                .OrderBy(c => c.IdGrupo).ThenBy(c => c.Id)
+                .Select(c => new CriterioOpcionDto { Id = c.Id, Nombre = c.Descripcion, IdGrupo = c.IdGrupo })
                 .ToListAsync(),
 
             Entidades = await _context.Entidad
@@ -128,19 +134,20 @@ public class ReporteService : IReporteService
             .Include(f => f.Estado)
             .Include(f => f.Prioridad)
             .Include(f => f.UsuarioResponsable)
+            .Include(f => f.FormularioCriterio).ThenInclude(fc => fc.Criterio)
             .AsQueryable();
 
-        if (filtro.EstadoId.HasValue)
-            query = query.Where(f => f.IdEstado == filtro.EstadoId.Value);
+        if (filtro.EstadoIds.Count > 0)
+            query = query.Where(f => filtro.EstadoIds.Contains(f.IdEstado));
 
-        if (filtro.PrioridadId.HasValue)
-            query = query.Where(f => f.IdPrioridad == filtro.PrioridadId.Value);
+        if (filtro.PrioridadIds.Count > 0)
+            query = query.Where(f => filtro.PrioridadIds.Contains(f.IdPrioridad));
 
-        if (filtro.ResponsableId.HasValue)
-            query = query.Where(f => f.IdUsuarioResponsable == filtro.ResponsableId.Value);
+        if (filtro.ResponsableIds.Count > 0)
+            query = query.Where(f => f.IdUsuarioResponsable != null && filtro.ResponsableIds.Contains(f.IdUsuarioResponsable.Value));
 
-        if (filtro.EntidadId.HasValue)
-            query = query.Where(f => f.EntidadId == filtro.EntidadId.Value);
+        if (filtro.EntidadIds.Count > 0)
+            query = query.Where(f => filtro.EntidadIds.Contains(f.EntidadId));
 
         if (filtro.EdadMin.HasValue)
             query = query.Where(f => f.Edad != null && f.Edad >= filtro.EdadMin.Value);
@@ -159,22 +166,56 @@ public class ReporteService : IReporteService
             query = query.Where(f => f.FechaCarga < hasta);
         }
 
-        if (filtro.CriterioId.HasValue)
-        {
-            query = query.Where(f => f.FormularioCriterio
-                .Any(fc => fc.IdCriterio == filtro.CriterioId.Value));
-        }
+        if (filtro.GrupoIds.Count > 0)
+            query = query.Where(f => f.FormularioCriterio.Any(fc => filtro.GrupoIds.Contains(fc.Criterio!.IdGrupo)));
+
+        if (filtro.CriterioIds.Count > 0)
+            query = query.Where(f => f.FormularioCriterio.Any(fc => filtro.CriterioIds.Contains(fc.IdCriterio)));
 
         var resultado = await query.ToListAsync();
 
         // Zona: unico filtro que no puede ir en SQL (columna encriptada).
-        if (!string.IsNullOrWhiteSpace(filtro.CodigoPostal))
+        if (filtro.CodigosPostales.Count > 0)
         {
-            var buscado = filtro.CodigoPostal.Trim();
+            var buscados = filtro.CodigosPostales.Select(c => c.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
             resultado = resultado
-                .Where(f => string.Equals(_enc.Decrypt(f.CodigoPostal)?.Trim(), buscado,
-                                          StringComparison.OrdinalIgnoreCase))
+                .Where(f => buscados.Contains(_enc.Decrypt(f.CodigoPostal)?.Trim() ?? ""))
                 .ToList();
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Casos por grupo de evaluacion y, dentro de cada uno, por criterio. Si se filtro por grupo solo
+    /// salen esos grupos; si se filtro por criterio, solo esos criterios (y los grupos que los tienen).
+    /// </summary>
+    private async Task<List<GrupoConteoDto>> AgruparPorGrupoAsync(List<Formulario> formularios, ReporteFiltroDto filtro)
+    {
+        var grupos = await _context.Grupo.Include(g => g.Criterios).OrderBy(g => g.Id).ToListAsync();
+        var resultado = new List<GrupoConteoDto>();
+
+        foreach (var grupo in grupos)
+        {
+            if (filtro.GrupoIds.Count > 0 && !filtro.GrupoIds.Contains(grupo.Id)) continue;
+
+            var criterios = grupo.Criterios
+                .Where(c => filtro.CriterioIds.Count == 0 || filtro.CriterioIds.Contains(c.Id))
+                .OrderBy(c => c.Id)
+                .ToList();
+            if (criterios.Count == 0) continue;
+
+            var ids = criterios.Select(c => c.Id).ToHashSet();
+            resultado.Add(new GrupoConteoDto
+            {
+                Nombre = grupo.Nombre,
+                Casos = formularios.Count(f => f.FormularioCriterio.Any(fc => ids.Contains(fc.IdCriterio))),
+                Criterios = criterios.Select(c => new ConteoDto
+                {
+                    Nombre = c.Descripcion,
+                    Cantidad = formularios.Count(f => f.FormularioCriterio.Any(fc => fc.IdCriterio == c.Id))
+                }).ToList()
+            });
         }
 
         return resultado;

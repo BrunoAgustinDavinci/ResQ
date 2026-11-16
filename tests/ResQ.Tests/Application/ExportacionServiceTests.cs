@@ -57,7 +57,7 @@ public class ExportacionServiceTests
         var hojas = workbook.Worksheets.Select(w => w.Name).ToList();
 
         Assert.Equal(
-            new[] { "Resumen", "Por estado", "Por prioridad", "Por responsable", "Por mes" },
+            new[] { "Resumen", "Por estado", "Por prioridad", "Por responsable", "Grupos y criterios", "Por mes" },
             hojas);
     }
 

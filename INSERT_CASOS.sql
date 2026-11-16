@@ -22,10 +22,10 @@ INSERT INTO Formulario (
 ) VALUES (
     1, 'Carlos Gómez', 'cgomez@gmail.com', '011-6734-2210',
     'Sofía Gómez', '45123678', '2015-07-22', 10,
-    'Rivadavia', '345', '1704',
+    'Italia', '1410', '1663',
     1, 'Niña con ausentismo reiterado. Docente detectó signos de negligencia en cuidados básicos.',
     '2026-03-15 09:30:00',
-    1, 2, NULL, 2, -34.557625, -58.694628
+    1, 2, NULL, 2, -34.546694, -58.711039
 );
 
 -- Caso 2: Crítico - Sin asignar
@@ -38,10 +38,10 @@ INSERT INTO Formulario (
 ) VALUES (
     2, 'Dra. Mónica Ruiz', 'mruiz@hospital.ar', '011-4589-0000',
     'Mateo Fernández', '46234567', '2016-03-10', 9,
-    'San Martín', '1520', '1708',
+    'Braille Luis', '1220', '1663',
     0, 'Menor ingresado por desnutrición severa. Familia en situación de calle.',
     '2026-03-18 14:20:00',
-    3, 2, NULL, 1, -34.524759, -58.689609
+    3, 2, NULL, 1, -34.573856, -58.68768
 );
 
 -- Caso 3: Media - Sin asignar  
@@ -54,10 +54,10 @@ INSERT INTO Formulario (
 ) VALUES (
     3, 'Prof. Roberto Sánchez', 'rsanchez@es12.ar', '011-4567-1234',
     'Valentina Morales', '44567890', '2012-11-05', 13,
-    'Moreno', '890', '1744',
+    'Tomas A Edison', '3820', '1663',
     1, 'Adolescente con problemática de conducta. Antecedentes de violencia familiar.',
     '2026-03-19 10:15:00',
-    2, 2, NULL, 3, -34.553481, -58.709789
+    2, 2, NULL, 3, -34.551345, -58.748112
 );
 
 -- Caso 4: Alto - En progreso
@@ -70,10 +70,10 @@ INSERT INTO Formulario (
 ) VALUES (
     4, 'Lic. Patricia Rojas', 'projas@dessocial.ar', '011-4523-6000',
     'Lucas Ramírez', '45890123', '2014-05-18', 11,
-    'Brown', '456', '1702',
+    'Echeverria', '1090', '1663',
     1, 'Familia derivada por situación de violencia de género. Seguimiento en curso.',
     '2026-03-10 11:00:00',
-    7, 2, 1, 2, -34.553558, -58.731842
+    7, 2, 1, 2, -34.560918, -58.677448
 );
 
 -- Caso 5: Medio - En progreso
@@ -86,10 +86,10 @@ INSERT INTO Formulario (
 ) VALUES (
     5, 'Dra. Ana Silva', 'asilva@cs8.ar', '011-4534-5678',
     'Camila Torres', '46123456', '2017-08-22', 8,
-    'Mitre', '789', '1706',
+    'Florencio Varela', '1290', '1663',
     0, 'Menor sin controles de salud. Falta de vacunación.',
     '2026-03-12 15:45:00',
-    5, 2, 2, 3, -34.538084, -58.699911
+    5, 2, 2, 3, -34.58498, -58.701847
 );
 
 -- Caso 6: Alto - Demorado
@@ -102,10 +102,10 @@ INSERT INTO Formulario (
 ) VALUES (
     6, 'Of. Comisario López', 'clopez@policia.ar', '011-4523-9999',
     'Thiago Benítez', '45678901', '2013-01-30', 13,
-    'Sarmiento', '234', '1710',
+    'Rodriguez Pena', '3860', '1663',
     1, 'Menor encontrado en situación de calle. Pendiente contacto con familiares.',
     '2026-03-05 16:30:00',
-    4, 3, 2, 2, -34.531266, -58.695902
+    4, 3, 2, 2, -34.566326, -58.730669
 );
 
 -- Caso 7: Medio - Demorado
@@ -118,10 +118,10 @@ INSERT INTO Formulario (
 ) VALUES (
     7, 'Juez Martín Díaz', 'mdiaz@judicial.ar', '011-4598-7777',
     'Abril Castillo', '44234567', '2011-09-12', 14,
-    'Belgrano', '567', '1712',
+    'Monteagudo', '3070', '1663',
     1, 'Caso derivado por juzgado. Aguarda informe técnico.',
     '2026-02-28 09:00:00',
-    6, 3, 2, 3, -34.550047, -58.729458
+    6, 3, 2, 3, -34.544013, -58.740929
 );
 
 -- Caso 8: Bajo - Terminado
@@ -134,10 +134,10 @@ INSERT INTO Formulario (
 ) VALUES (
     8, 'Prof. Andrea Paz', 'apaz@ep5.ar', '011-4523-7890',
     'Nicolás Vargas', '46345678', '2016-04-15', 9,
-    'Libertad', '123', '1704',
+    'C C Vigil', '2350', '1663',
     0, 'Seguimiento preventivo. Caso cerrado exitosamente tras articulación familiar.',
     '2026-02-20 10:30:00',
-    1, 4, 1, 4, -34.553932, -58.688885
+    1, 4, 1, 4, -34.558663, -58.743612
 );
 
 SET IDENTITY_INSERT Formulario OFF;
@@ -203,282 +203,282 @@ INSERT INTO Formulario (
 (
     9, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
     'Lautaro Sosa', '49220312', '2011-11-04', 14,
-    'Independencia', '3792', '1746',
+    'Tupac Amaru', '2460', '1663',
     1, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2025-09-05 15:15:00',
-    4, 4, 2, 3, -34.54448, -58.718334
+    4, 4, 2, 3, -34.546814, -58.728412
 ),
 (
     10, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
     'Julian Barrios', '46469389', '2010-07-07', 15,
-    'Colombia', '4333', '1708',
+    'Almafuerte', '1170', '1663',
     1, 'Derivacion desde programa de acompanamiento familiar.',
     '2025-09-14 08:15:00',
-    7, 2, NULL, 3, -34.540144, -58.715556
+    7, 2, NULL, 3, -34.557561, -58.671256
 ),
 (
     11, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
     'Bianca Rojas', '46433276', '2014-01-27', 11,
-    'Colombia', '1549', '1708',
+    'Juan Artigue', '790', '1663',
     1, 'Consulta reiterada sin adulto acompanante estable.',
     '2025-09-27 15:30:00',
-    3, 2, 2, 3, -34.544905, -58.709011
+    3, 2, 2, 3, -34.57796, -58.707599
 ),
 (
     12, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
     'Delfina Ponce', '44001794', '2020-01-03', 5,
-    'Merlo', '1039', '1702',
+    'Pampa', '310', '1663',
     0, 'Intervencion policial en el domicilio por conflicto familiar.',
     '2025-10-05 09:15:00',
-    4, 3, 2, 4, -34.544017, -58.704126
+    4, 3, 2, 4, -34.549968, -58.684982
 ),
 (
     13, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
     'Bianca Ojeda', '45100721', '2014-08-19', 11,
-    'Dorrego', '1158', '1743',
+    'Pedro Ignacio Rivera', '3940', '1663',
     1, 'Se solicita acompanamiento para tratamiento cronico.',
     '2025-10-14 09:45:00',
-    5, 2, NULL, 2, -34.55264, -58.702737
+    5, 2, NULL, 2, -34.55463, -58.768988
 ),
 (
     14, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
     'Julian Ferreyra', '44616003', '2016-02-13', 9,
-    'Belgrano', '4231', '1708',
+    'Isabel la Catolica', '2730', '1663',
     0, 'Se detecta dificultad para sostener la escolaridad.',
     '2025-10-23 13:00:00',
-    1, 2, 2, 1, -34.558727, -58.701871
+    1, 2, 2, 1, -34.566633, -58.75801
 ),
 (
     15, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
     'Amparo Bustos', '47637363', '2020-09-07', 5,
-    'Alsina', '3319', '1744',
+    'Av Remigio Lopez', '3170', '1663',
     1, 'Esquema de vacunacion incompleto y controles pediatricos vencidos.',
     '2025-11-07 17:15:00',
-    5, 2, NULL, 3, -34.52439, -58.736417
+    5, 2, NULL, 3, -34.555795, -58.75402
 ),
 (
     16, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
     'Delfina Barrios', '49416124', '2011-01-05', 14,
-    'Dorrego', '3244', '1704',
+    'Libertad', '540', '1663',
     0, 'Derivacion por seguimiento nutricional.',
     '2025-11-18 10:15:00',
-    5, 3, 1, 4, -34.548539, -58.712976
+    5, 3, 1, 4, -34.558376, -58.709852
 ),
 (
     17, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
     'Malena Cardozo', '47923355', '2015-07-10', 10,
-    'Independencia', '4369', '1743',
+    'las Malvinas', '2560', '1663',
     0, 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2025-11-27 15:45:00',
-    2, 2, NULL, 2, -34.542121, -58.696665
+    2, 2, NULL, 2, -34.545285, -58.733265
 ),
 (
     18, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
     'Renata Zarate', '49623714', '2012-07-18', 13,
-    'Asconape', '4460', '1742',
+    'Conesa', '1270', '1663',
     1, 'Se reiteran inasistencias y episodios de conflicto en el aula.',
     '2025-12-06 10:30:00',
-    2, 2, 1, 2, -34.555749, -58.703928
+    2, 2, 1, 2, -34.548047, -58.704654
 ),
 (
     19, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
     'Ignacio Ojeda', '47657876', '2021-05-04', 4,
-    'Dorrego', '920', '1702',
+    'Salta', '2640', '1663',
     0, 'Tutora informa cambios de conducta y aislamiento.',
     '2025-12-21 08:30:00',
-    2, 3, 1, 3, -34.535915, -58.697754
+    2, 3, 1, 3, -34.580505, -58.687606
 ),
 (
     20, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
     'Joaquin Cardozo', '46156224', '2018-01-14', 7,
-    'Belgrano', '2588', '1744',
+    'Leon Gallardo', '880', '1663',
     1, 'Intervencion policial en el domicilio por conflicto familiar.',
     '2025-12-25 09:15:00',
-    4, 4, 1, 2, -34.526774, -58.702687
+    4, 4, 1, 2, -34.560646, -58.682582
 ),
 (
     21, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
     'Thiago Nunez', '47881155', '2018-04-20', 8,
-    'Uruguay', '2441', '1743',
+    'San Martin', '3470', '1663',
     0, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2026-01-09 13:30:00',
-    4, 2, NULL, 2, -34.556402, -58.702512
+    4, 2, NULL, 2, -34.580955, -58.706185
 ),
 (
     22, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
     'Josefina Godoy', '47495000', '2012-02-10', 14,
-    'Nemesio Alvarez', '509', '1746',
+    'Mtro Eduardo Ferreyra', '2580', '1663',
     1, 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-01-21 16:30:00',
-    3, 3, 2, 1, -34.524672, -58.729982
+    3, 3, 2, 1, -34.560704, -58.75358
 ),
 (
     23, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
     'Julieta Gimenez', '46535382', '2018-11-21', 8,
-    'Paraguay', '3196', '1708',
+    'Haedo', '1240', '1663',
     0, 'Docente reporta ausentismo sostenido y falta de utiles.',
     '2026-01-30 10:30:00',
-    1, 2, NULL, 3, -34.526005, -58.68957
+    1, 2, NULL, 3, -34.552731, -58.699963
 ),
 (
     24, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
     'Ramiro Nunez', '44195974', '2009-03-08', 17,
-    'Los Andes', '2628', '1742',
+    'Mariano Moreno', '1980', '1663',
     0, 'La escuela no logra contacto con el adulto responsable.',
     '2026-02-07 15:45:00',
-    1, 2, NULL, 2, -34.534506, -58.69501
+    1, 2, NULL, 2, -34.564048, -58.691079
 ),
 (
     25, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
     'Julian Cardozo', '46663365', '2018-09-25', 8,
-    'Mitre', '1867', '1746',
+    'Zuviria', '830', '1663',
     0, 'La escuela no logra contacto con el adulto responsable.',
     '2026-02-21 11:45:00',
-    1, 2, NULL, 2, -34.547922, -58.690661
+    1, 2, NULL, 2, -34.553325, -58.709815
 ),
 (
     26, 'Of. Ramon Coria', 'rcoria@policia.ar', '011-4523-9999',
     'Dante Vera', '47012423', '2018-04-12', 8,
-    'Nemesio Alvarez', '1346', '1746',
+    'Defensa', '1850', '1663',
     0, 'Se recibe denuncia por violencia en el grupo conviviente.',
     '2026-03-04 15:30:00',
-    4, 2, NULL, 1, -34.533108, -58.726862
+    4, 2, NULL, 1, -34.562648, -58.740091
 ),
 (
     27, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
     'Julian Ponce', '44706382', '2011-11-06', 15,
-    'Independencia', '200', '1702',
+    'Rosetti', '2650', '1663',
     0, 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-03-09 12:15:00',
-    3, 4, 2, 2, -34.53706, -58.701932
+    3, 4, 2, 2, -34.526323, -58.715934
 ),
 (
     28, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
     'Alma Bustos', '47264945', '2015-02-05', 11,
-    'Nemesio Alvarez', '1378', '1704',
+    'Rio Iguazu', '710', '1663',
     1, 'Se constata bajo peso para la edad.',
     '2026-03-19 12:00:00',
-    3, 2, 2, 4, -34.558482, -58.730457
+    3, 2, 2, 4, -34.57102, -58.700812
 ),
 (
     29, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
     'Emilia Barrios', '48330118', '2017-09-06', 9,
-    'Dorrego', '282', '1744',
+    'Primera Junta', '1770', '1663',
     1, 'La escuela no logra contacto con el adulto responsable.',
     '2026-04-01 16:15:00',
-    1, 3, 1, 4, -34.541075, -58.719708
+    1, 3, 1, 4, -34.537079, -58.728186
 ),
 (
     30, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
     'Julieta Arias', '44900882', '2021-06-16', 5,
-    'Independencia', '2899', '1708',
+    'Sourdeaux', '2170', '1663',
     1, 'Derivacion desde programa de acompanamiento familiar.',
     '2026-04-09 12:30:00',
-    7, 2, 1, 2, -34.541437, -58.72254
+    7, 2, 1, 2, -34.56634, -58.69614
 ),
 (
     31, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
     'Martina Zarate', '44579106', '2009-06-03', 17,
-    'Merlo', '1429', '1704',
+    'la Nina', '3500', '1663',
     1, 'Derivacion desde programa de acompanamiento familiar.',
     '2026-04-24 12:30:00',
-    7, 3, 1, 1, -34.562509, -58.73138
+    7, 3, 1, 1, -34.561365, -58.767699
 ),
 (
     32, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
     'Malena Ferreyra', '49781102', '2011-04-28', 15,
-    'Nemesio Alvarez', '1314', '1708',
+    'Andrade Olegario V', '610', '1663',
     1, 'Consulta reiterada sin adulto acompanante estable.',
     '2026-05-03 17:45:00',
-    3, 2, 2, 2, -34.559903, -58.726319
+    3, 2, 2, 2, -34.550462, -58.678964
 ),
 (
     33, 'Enf. Silvia Caceres', 'scaceres@cs8.ar', '011-4534-5678',
     'Bruno Vera', '45219387', '2010-08-09', 16,
-    'Asconape', '1059', '1704',
+    'Serrano', '2060', '1663',
     1, 'Derivacion por seguimiento nutricional.',
     '2026-05-17 13:15:00',
-    5, 2, 2, 4, -34.540187, -58.705388
+    5, 2, 2, 4, -34.535059, -58.714074
 ),
 (
     34, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
     'Lorenzo Correa', '49309874', '2022-08-22', 4,
-    'Catamarca', '2757', '1744',
+    'Brigadier Juan Manuel de Rosas', '910', '1663',
     0, 'Derivacion desde programa de acompanamiento familiar.',
     '2026-05-26 11:45:00',
-    7, 2, 2, 3, -34.541843, -58.707713
+    7, 2, 2, 3, -34.59456, -58.720679
 ),
 (
     35, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
     'Lautaro Correa', '47992497', '2014-10-14', 12,
-    'Merlo', '1039', '1746',
+    'Dorrego', '790', '1663',
     1, 'Derivacion desde programa de acompanamiento familiar.',
     '2026-06-06 08:00:00',
-    7, 3, 2, 3, -34.541052, -58.699473
+    7, 3, 2, 3, -34.540874, -58.694237
 ),
 (
     36, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
     'Felipe Ledesma', '44095572', '2015-04-18', 11,
-    'Nemesio Alvarez', '1449', '1746',
+    'Jujuy', '780', '1663',
     1, 'Se detecta dificultad para sostener la escolaridad.',
     '2026-06-16 11:45:00',
-    1, 2, 1, 3, -34.549852, -58.687839
+    1, 2, 1, 3, -34.571894, -58.677314
 ),
 (
     37, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
     'Ramiro Ojeda', '44373117', '2022-05-14', 4,
-    'Piovano', '2845', '1704',
+    'Munoz', '2640', '1663',
     0, 'Tutora informa cambios de conducta y aislamiento.',
     '2026-06-22 16:15:00',
-    2, 4, 2, 3, -34.53572, -58.73242
+    2, 4, 2, 3, -34.532009, -58.720265
 ),
 (
     38, 'Lic. Noelia Franco', 'nfranco@dessocial.ar', '011-4523-6000',
     'Ignacio Medina', '48032227', '2013-03-01', 13,
-    'Catamarca', '2291', '1702',
+    'Intendente Arricau', '300', '1663',
     1, 'Se evalua acceso a prestaciones sociales.',
     '2026-07-05 15:15:00',
-    7, 4, 2, 1, -34.537421, -58.715549
+    7, 4, 2, 1, -34.52684, -58.729662
 ),
 (
     39, 'Lic. Marina Duarte', 'mduarte@ep5.ar', '011-4523-7890',
     'Benjamin Frias', '49170822', '2013-05-16', 13,
-    'Piovano', '2654', '1746',
+    'Rio Negro', '1920', '1663',
     0, 'Se detecta dificultad para sostener la escolaridad.',
     '2026-07-17 17:30:00',
-    1, 4, 2, 2, -34.554606, -58.71773
+    1, 4, 2, 2, -34.564455, -58.661238
 ),
 (
     40, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
     'Julian Gimenez', '49111640', '2010-11-04', 16,
-    'Paraguay', '4211', '1743',
+    'Aconquija', '180', '1663',
     1, 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2026-07-26 11:15:00',
-    2, 2, NULL, 4, -34.544656, -58.693107
+    2, 2, NULL, 4, -34.555291, -58.694186
 ),
 (
     41, 'Dra. Laura Pini', 'lpini@hospital.ar', '011-4589-0000',
     'Ignacio Duarte', '46732677', '2021-11-27', 5,
-    'Victorica', '1304', '1746',
+    'la Plata', '1500', '1663',
     0, 'Ingresa por guardia con cuadro respiratorio y controles atrasados.',
     '2026-08-07 17:15:00',
-    3, 4, 2, 3, -34.547759, -58.725464
+    3, 4, 2, 3, -34.561581, -58.684351
 ),
 (
     42, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
     'Antonella Miranda', '46991804', '2021-09-23', 5,
-    'Dorrego', '1310', '1708',
+    'Rio Tercero', '2760', '1663',
     1, 'Preceptoria detecta descuido en higiene y alimentacion.',
     '2026-08-15 10:00:00',
-    2, 2, 2, 1, -34.537423, -58.735749
+    2, 2, 2, 1, -34.584129, -58.685331
 ),
 (
     43, 'Prof. Sergio Iglesias', 'siglesias@es12.ar', '011-4567-1234',
     'Martina Herrera', '47412451', '2022-11-24', 4,
-    'Piovano', '111', '1744',
+    'Gral Pinto', '2410', '1663',
     1, 'Se reiteran inasistencias y episodios de conflicto en el aula.',
     '2026-08-27 16:00:00',
-    2, 2, NULL, 3, -34.561458, -58.702189
+    2, 2, NULL, 3, -34.554006, -58.74236
 );
 
 SET IDENTITY_INSERT Formulario OFF;

@@ -34,6 +34,12 @@ public class ReportesController : Controller
             PorEstado = MapearConteos(resultado.PorEstado, resultado.TotalCasos),
             PorPrioridad = MapearConteos(resultado.PorPrioridad, resultado.TotalCasos),
             PorResponsable = MapearConteos(resultado.PorResponsable, resultado.TotalCasos),
+            PorGrupo = resultado.PorGrupo.Select(g => new GrupoEstadisticaViewModel
+            {
+                Nombre = g.Nombre,
+                Casos = g.Casos,
+                Criterios = MapearConteos(g.Criterios, resultado.TotalCasos)
+            }).ToList(),
             PorMes = resultado.PorMes.Select(m => new EstadisticaMesViewModel
             {
                 Mes = new DateTime(m.Anio, m.Mes, 1).ToString("MMM yyyy", new CultureInfo("es-AR")),
@@ -83,15 +89,16 @@ public class ReportesController : Controller
                 aplicados.Add(new FiltroAplicadoDto { Campo = campo, Valor = valor });
         }
 
-        static string? NombreDe(List<OpcionDto> opciones, int? id) =>
-            id.HasValue ? opciones.FirstOrDefault(o => o.Id == id.Value)?.Nombre : null;
+        static string? NombresDe(IEnumerable<OpcionDto> opciones, List<int> ids) =>
+            ids.Count == 0 ? null : string.Join(", ", opciones.Where(o => ids.Contains(o.Id)).Select(o => o.Nombre));
 
-        Agregar("Criterio de evaluación", NombreDe(opciones.Criterios, filtro.CriterioId));
-        Agregar("Institución", NombreDe(opciones.Entidades, filtro.EntidadId));
-        Agregar("Responsable", NombreDe(opciones.Responsables, filtro.ResponsableId));
-        Agregar("Estado", NombreDe(opciones.Estados, filtro.EstadoId));
-        Agregar("Prioridad", NombreDe(opciones.Prioridades, filtro.PrioridadId));
-        Agregar("Zona (código postal)", filtro.CodigoPostal);
+        Agregar("Grupo de evaluación", NombresDe(opciones.Grupos, filtro.GrupoIds));
+        Agregar("Criterio de evaluación", NombresDe(opciones.Criterios, filtro.CriterioIds));
+        Agregar("Institución", NombresDe(opciones.Entidades, filtro.EntidadIds));
+        Agregar("Responsable", NombresDe(opciones.Responsables, filtro.ResponsableIds));
+        Agregar("Estado", NombresDe(opciones.Estados, filtro.EstadoIds));
+        Agregar("Prioridad", NombresDe(opciones.Prioridades, filtro.PrioridadIds));
+        Agregar("Zona (código postal)", string.Join(", ", filtro.CodigosPostales.Where(c => !string.IsNullOrWhiteSpace(c))));
 
         if (filtro.EdadMin.HasValue || filtro.EdadMax.HasValue)
         {

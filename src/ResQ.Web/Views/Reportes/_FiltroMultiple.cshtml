@@ -1,0 +1,21 @@
+@model FiltroMultipleViewModel
+@* Desplegable con casillas: permite elegir varias opciones. Las casillas se envian con el mismo name (?Nombre=1&Nombre=2). *@
+<label class="form-label fw-semibold small">@Model.Etiqueta</label>
+<div class="dropdown rp-multi" data-multi data-todos="@Model.TextoTodos">
+    <button type="button" class="form-select form-select-sm text-start rp-multi-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <span data-resumen>@Model.TextoTodos</span>
+    </button>
+    <div class="dropdown-menu rp-multi-menu p-2">
+        @foreach (var o in Model.Opciones)
+        {
+            <label class="rp-multi-op" @(o.Grupo.HasValue ? $"data-grupo={o.Grupo}" : "")>
+                <input type="checkbox" class="form-check-input" name="@Model.Nombre" value="@o.Valor" checked="@Model.Elegidos.Contains(o.Valor)" />
+                <span>@o.Texto</span>
+            </label>
+        }
+        @if (Model.Opciones.Count == 0)
+        {
+            <span class="text-muted small px-2">Sin opciones.</span>
+        }
+    </div>
+</div>

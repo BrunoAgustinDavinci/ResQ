@@ -98,7 +98,7 @@ public class ReporteServiceTests
             CrearFormulario(enc, m.estadoId, m.prioridadId, m.usuarioId, m.entidadId, "1744"));
         await context.SaveChangesAsync();
 
-        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigoPostal = "1704" });
+        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigosPostales = new() { "1704" } });
 
         Assert.Equal(2, resultado.TotalCasos);
     }
@@ -118,7 +118,7 @@ public class ReporteServiceTests
         context.Formulario.Add(legado);
         await context.SaveChangesAsync();
 
-        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigoPostal = "1704" });
+        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigosPostales = new() { "1704" } });
 
         Assert.Equal(1, resultado.TotalCasos);
     }
@@ -135,10 +135,10 @@ public class ReporteServiceTests
         await context.SaveChangesAsync();
         var sut = CrearSut(context);
 
-        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { EstadoId = m.estadoId })).TotalCasos);
-        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { PrioridadId = m.prioridad2Id })).TotalCasos);
-        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { ResponsableId = m.usuario2Id })).TotalCasos);
-        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { EntidadId = m.entidadId })).TotalCasos);
+        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { EstadoIds = new() { m.estadoId } })).TotalCasos);
+        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { PrioridadIds = new() { m.prioridad2Id } })).TotalCasos);
+        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { ResponsableIds = new() { m.usuario2Id } })).TotalCasos);
+        Assert.Equal(1, (await sut.GenerarAsync(new ReporteFiltroDto { EntidadIds = new() { m.entidadId } })).TotalCasos);
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class ReporteServiceTests
         });
         await context.SaveChangesAsync();
 
-        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CriterioId = criterio.Id });
+        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CriterioIds = new() { criterio.Id } });
 
         Assert.Equal(1, resultado.TotalCasos);
     }
@@ -222,7 +222,7 @@ public class ReporteServiceTests
         await context.SaveChangesAsync();
 
         var resultado = await CrearSut(context).GenerarAsync(
-            new ReporteFiltroDto { CodigoPostal = "1704", EdadMax = 10 });
+            new ReporteFiltroDto { CodigosPostales = new() { "1704" }, EdadMax = 10 });
 
         Assert.Equal(1, resultado.TotalCasos);
     }
@@ -241,7 +241,7 @@ public class ReporteServiceTests
             CrearFormulario(enc, m.estado2Id, m.prioridad2Id, m.usuario2Id, m.entidad2Id, "1744"));
         await context.SaveChangesAsync();
 
-        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigoPostal = "1744" });
+        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigosPostales = new() { "1744" } });
 
         Assert.Equal(2, resultado.TotalCasos);
         Assert.Equal(0, resultado.CasosCriticos);   // el critico quedo fuera del filtro
@@ -315,7 +315,7 @@ public class ReporteServiceTests
         context.Formulario.Add(CrearFormulario(enc, m.estadoId, m.prioridadId, m.usuarioId, m.entidadId, "1704"));
         await context.SaveChangesAsync();
 
-        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigoPostal = "9999" });
+        var resultado = await CrearSut(context).GenerarAsync(new ReporteFiltroDto { CodigosPostales = new() { "9999" } });
 
         Assert.Equal(0, resultado.TotalCasos);
         Assert.Empty(resultado.PorEstado);

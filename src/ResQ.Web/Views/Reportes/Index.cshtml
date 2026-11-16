@@ -5,60 +5,92 @@
 
     // Los filtros activos viajan en la URL de descarga para que el
     // archivo contenga exactamente lo que se ve en pantalla.
-    var rutaFiltros = new Dictionary<string, string?>
-    {
-        { "CriterioId", Model.Filtro.CriterioId?.ToString() },
-        { "EntidadId", Model.Filtro.EntidadId?.ToString() },
-        { "ResponsableId", Model.Filtro.ResponsableId?.ToString() },
-        { "EstadoId", Model.Filtro.EstadoId?.ToString() },
-        { "PrioridadId", Model.Filtro.PrioridadId?.ToString() },
-        { "EdadMin", Model.Filtro.EdadMin?.ToString() },
-        { "EdadMax", Model.Filtro.EdadMax?.ToString() },
-        { "FechaDesde", Model.Filtro.FechaDesde?.ToString("yyyy-MM-dd") },
-        { "FechaHasta", Model.Filtro.FechaHasta?.ToString("yyyy-MM-dd") },
-        { "CodigoPostal", Model.Filtro.CodigoPostal }
-    };
-    var queryFiltros = string.Join("&", rutaFiltros
-        .Where(p => !string.IsNullOrWhiteSpace(p.Value))
-        .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}"));
+    var f = Model.Filtro;
+    var ruta = new List<KeyValuePair<string, string>>();
+    void Poner<T>(string clave, IEnumerable<T> valores) { foreach (var v in valores) if (v is not null && !string.IsNullOrWhiteSpace(v.ToString())) ruta.Add(new(clave, v.ToString()!)); }
+    Poner("GrupoIds", f.GrupoIds); Poner("CriterioIds", f.CriterioIds); Poner("EntidadIds", f.EntidadIds);
+    Poner("ResponsableIds", f.ResponsableIds); Poner("EstadoIds", f.EstadoIds); Poner("PrioridadIds", f.PrioridadIds);
+    Poner("CodigosPostales", f.CodigosPostales);
+    if (f.EdadMin.HasValue) ruta.Add(new("EdadMin", f.EdadMin.Value.ToString()));
+    if (f.EdadMax.HasValue) ruta.Add(new("EdadMax", f.EdadMax.Value.ToString()));
+    if (f.FechaDesde.HasValue) ruta.Add(new("FechaDesde", f.FechaDesde.Value.ToString("yyyy-MM-dd")));
+    if (f.FechaHasta.HasValue) ruta.Add(new("FechaHasta", f.FechaHasta.Value.ToString("yyyy-MM-dd")));
+    string Consulta(IEnumerable<KeyValuePair<string, string>> pares) =>
+        string.Join("&", pares.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+    var queryFiltros = Consulta(ruta);
     var sufijo = string.IsNullOrEmpty(queryFiltros) ? "" : "?" + queryFiltros;
 
     // Cada chip de "Mostrando:" quita sus propios filtros y conserva el resto.
     string QuitarFiltro(params string[] claves)
     {
-        var resto = rutaFiltros
-            .Where(p => !claves.Contains(p.Key) && !string.IsNullOrWhiteSpace(p.Value))
-            .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}");
-        var q = string.Join("&", resto);
+        var q = Consulta(ruta.Where(p => !claves.Contains(p.Key)));
         return Url.Action("Index")! + (q.Length > 0 ? "?" + q : "");
     }
-    string? NombreDe(List<ResQ.Application.DTOs.OpcionDto> opciones, int? id) =>
-        id.HasValue ? opciones.FirstOrDefault(o => o.Id == id.Value)?.Nombre : null;
+    string? NombresDe(IEnumerable<ResQ.Application.DTOs.OpcionDto> opciones, List<int> ids) =>
+        ids.Count == 0 ? null : string.Join(", ", opciones.Where(o => ids.Contains(o.Id)).Select(o => o.Nombre));
 
     var chips = new List<(string Texto, string Quitar)>();
     void AgregarChip(string etiqueta, string? valor, params string[] claves)
     {
         if (!string.IsNullOrWhiteSpace(valor)) chips.Add(($"{etiqueta}: {valor}", QuitarFiltro(claves)));
     }
-    AgregarChip("Criterio", NombreDe(Model.Opciones.Criterios, Model.Filtro.CriterioId), "CriterioId");
-    AgregarChip("Institución", NombreDe(Model.Opciones.Entidades, Model.Filtro.EntidadId), "EntidadId");
-    AgregarChip("Responsable", NombreDe(Model.Opciones.Responsables, Model.Filtro.ResponsableId), "ResponsableId");
-    AgregarChip("Estado", NombreDe(Model.Opciones.Estados, Model.Filtro.EstadoId), "EstadoId");
-    AgregarChip("Prioridad", NombreDe(Model.Opciones.Prioridades, Model.Filtro.PrioridadId), "PrioridadId");
-    AgregarChip("Zona", Model.Filtro.CodigoPostal, "CodigoPostal");
-    if (Model.Filtro.EdadMin.HasValue || Model.Filtro.EdadMax.HasValue)
+    AgregarChip("Grupo", NombresDe(Model.Opciones.Grupos, f.GrupoIds), "GrupoIds");
+    AgregarChip("Criterio", NombresDe(Model.Opciones.Criterios, f.CriterioIds), "CriterioIds");
+    AgregarChip("Institución", NombresDe(Model.Opciones.Entidades, f.EntidadIds), "EntidadIds");
+    AgregarChip("Responsable", NombresDe(Model.Opciones.Responsables, f.ResponsableIds), "ResponsableIds");
+    AgregarChip("Estado", NombresDe(Model.Opciones.Estados, f.EstadoIds), "EstadoIds");
+    AgregarChip("Prioridad", NombresDe(Model.Opciones.Prioridades, f.PrioridadIds), "PrioridadIds");
+    AgregarChip("Zona", f.CodigosPostales.Count > 0 ? string.Join(", ", f.CodigosPostales) : null, "CodigosPostales");
+    if (f.EdadMin.HasValue || f.EdadMax.HasValue)
     {
-        AgregarChip("Edad", Model.Filtro.EdadMin.HasValue && Model.Filtro.EdadMax.HasValue
-            ? $"entre {Model.Filtro.EdadMin} y {Model.Filtro.EdadMax} años"
-            : Model.Filtro.EdadMin.HasValue ? $"desde {Model.Filtro.EdadMin} años" : $"hasta {Model.Filtro.EdadMax} años", "EdadMin", "EdadMax");
+        AgregarChip("Edad", f.EdadMin.HasValue && f.EdadMax.HasValue
+            ? $"entre {f.EdadMin} y {f.EdadMax} años"
+            : f.EdadMin.HasValue ? $"desde {f.EdadMin} años" : $"hasta {f.EdadMax} años", "EdadMin", "EdadMax");
     }
-    if (Model.Filtro.FechaDesde.HasValue) { chips.Add(($"Cargado desde {Model.Filtro.FechaDesde:dd/MM/yyyy}", QuitarFiltro("FechaDesde"))); }
-    if (Model.Filtro.FechaHasta.HasValue) { chips.Add(($"Cargado hasta {Model.Filtro.FechaHasta:dd/MM/yyyy}", QuitarFiltro("FechaHasta"))); }
+    if (f.FechaDesde.HasValue) { chips.Add(($"Cargado desde {f.FechaDesde:dd/MM/yyyy}", QuitarFiltro("FechaDesde"))); }
+    if (f.FechaHasta.HasValue) { chips.Add(($"Cargado hasta {f.FechaHasta:dd/MM/yyyy}", QuitarFiltro("FechaHasta"))); }
+
+    FiltroMultipleViewModel Multi(string nombre, string etiqueta, string todos, IEnumerable<(string, string, int?)> opciones, IEnumerable<string> elegidos) =>
+        new() { Nombre = nombre, Etiqueta = etiqueta, TextoTodos = todos, Opciones = opciones.ToList(), Elegidos = elegidos.ToHashSet() };
+    IEnumerable<(string, string, int?)> Plano(IEnumerable<ResQ.Application.DTOs.OpcionDto> o) => o.Select(x => (x.Id.ToString(), x.Nombre, (int?)null));
 
     var mesActual = DateTime.Now.ToString("MMM yyyy", new System.Globalization.CultureInfo("es-AR"));
     var maxResponsable = Model.PorResponsable.Any() ? Model.PorResponsable.Max(r => r.Cantidad) : 0;
     var maxMes = Model.PorMes.Any() ? Model.PorMes.Max(m => m.Cantidad) : 0;
     const int altoMaxColumna = 162;
+}
+
+@section Scripts {
+    <script>
+        // Desplegables con casillas: el boton resume lo elegido.
+        function resumir(multi) {
+            const marcadas = [...multi.querySelectorAll('input:checked')];
+            multi.querySelector('[data-resumen]').textContent =
+                marcadas.length === 0 ? multi.dataset.todos
+                : marcadas.length === 1 ? marcadas[0].nextElementSibling.textContent.trim()
+                : marcadas.length + ' seleccionados';
+        }
+        document.querySelectorAll('[data-multi]').forEach(m => {
+            resumir(m);
+            m.addEventListener('change', () => resumir(m));
+        });
+
+        // Los criterios disponibles son los de los grupos elegidos (sin grupo elegido, todos).
+        const gruposMulti = document.querySelector('input[name="GrupoIds"]')?.closest('[data-multi]');
+        const criteriosMulti = document.querySelector('[data-criterios] [data-multi]');
+        function filtrarCriterios() {
+            if (!gruposMulti || !criteriosMulti) return;
+            const grupos = [...gruposMulti.querySelectorAll('input:checked')].map(i => i.value);
+            criteriosMulti.querySelectorAll('.rp-multi-op').forEach(op => {
+                const ok = grupos.length === 0 || grupos.includes(op.dataset.grupo);
+                op.hidden = !ok;
+                if (!ok) op.querySelector('input').checked = false;
+            });
+            resumir(criteriosMulti);
+        }
+        gruposMulti?.addEventListener('change', filtrarCriterios);
+        filtrarCriterios();
+    </script>
 }
 
 @section Styles {
@@ -87,6 +119,12 @@
         .rp-tabla { border-collapse: collapse; width: 100%; font-size: 14px; }
         .rp-tabla th { text-align: left; font-size: 12px; font-weight: 700; color: #6B635A; text-transform: uppercase; letter-spacing: .06em; padding: 0 0 10px; }
         .rp-tabla td { padding: 10px 0; border-top: 1px solid #EFEAE2; }
+        .rp-gfila { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 36px; gap: 10px; align-items: center; font-size: 13px; }
+        .rp-gnom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rp-multi-btn { background-color: #FFFFFF; }
+        .rp-multi-menu { max-height: 260px; overflow-y: auto; min-width: 100%; }
+        .rp-multi-op { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; margin: 0; }
+        .rp-multi-op:hover { background: #F6F3EE; }
         .rp-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1F5C55; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
         .rp-avatar.sin { background: transparent; border: 1.5px dashed #A79E93; color: #6B635A; box-sizing: border-box; }
     </style>
@@ -122,67 +160,13 @@
     <div class="collapse @(Model.Filtro.CantidadActivos > 0 ? "show" : "")" id="panelFiltros">
         <form method="get" asp-action="Index" class="rp-panel">
             <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold small">Criterio de evaluación</label>
-                    <select name="CriterioId" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        @foreach (var c in Model.Opciones.Criterios)
-                        {
-                            <option value="@c.Id" selected="@(Model.Filtro.CriterioId == c.Id)">@c.Nombre</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold small">Institución</label>
-                    <select name="EntidadId" class="form-select form-select-sm">
-                        <option value="">Todas</option>
-                        @foreach (var e in Model.Opciones.Entidades)
-                        {
-                            <option value="@e.Id" selected="@(Model.Filtro.EntidadId == e.Id)">@e.Nombre</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold small">Responsable</label>
-                    <select name="ResponsableId" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        @foreach (var r in Model.Opciones.Responsables)
-                        {
-                            <option value="@r.Id" selected="@(Model.Filtro.ResponsableId == r.Id)">@r.Nombre</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold small">Estado</label>
-                    <select name="EstadoId" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        @foreach (var e in Model.Opciones.Estados)
-                        {
-                            <option value="@e.Id" selected="@(Model.Filtro.EstadoId == e.Id)">@e.Nombre</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold small">Prioridad</label>
-                    <select name="PrioridadId" class="form-select form-select-sm">
-                        <option value="">Todas</option>
-                        @foreach (var p in Model.Opciones.Prioridades)
-                        {
-                            <option value="@p.Id" selected="@(Model.Filtro.PrioridadId == p.Id)">@p.Nombre</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold small">Zona (código postal)</label>
-                    <select name="CodigoPostal" class="form-select form-select-sm">
-                        <option value="">Todas</option>
-                        @foreach (var z in Model.Opciones.Zonas)
-                        {
-                            <option value="@z" selected="@(Model.Filtro.CodigoPostal == z)">@z</option>
-                        }
-                    </select>
-                </div>
+                <div class="col-md-4">@await Html.PartialAsync("_FiltroMultiple", Multi("GrupoIds", "Grupo de evaluación", "Todos", Plano(Model.Opciones.Grupos), f.GrupoIds.Select(i => i.ToString())))</div>
+                <div class="col-md-4" data-criterios>@await Html.PartialAsync("_FiltroMultiple", Multi("CriterioIds", "Criterio de evaluación", "Todos", Model.Opciones.Criterios.Select(c => (c.Id.ToString(), c.Nombre, (int?)c.IdGrupo)), f.CriterioIds.Select(i => i.ToString())))</div>
+                <div class="col-md-4">@await Html.PartialAsync("_FiltroMultiple", Multi("EntidadIds", "Institución", "Todas", Plano(Model.Opciones.Entidades), f.EntidadIds.Select(i => i.ToString())))</div>
+                <div class="col-md-3">@await Html.PartialAsync("_FiltroMultiple", Multi("ResponsableIds", "Responsable", "Todos", Plano(Model.Opciones.Responsables), f.ResponsableIds.Select(i => i.ToString())))</div>
+                <div class="col-md-3">@await Html.PartialAsync("_FiltroMultiple", Multi("EstadoIds", "Estado", "Todos", Plano(Model.Opciones.Estados), f.EstadoIds.Select(i => i.ToString())))</div>
+                <div class="col-md-3">@await Html.PartialAsync("_FiltroMultiple", Multi("PrioridadIds", "Prioridad", "Todas", Plano(Model.Opciones.Prioridades), f.PrioridadIds.Select(i => i.ToString())))</div>
+                <div class="col-md-3">@await Html.PartialAsync("_FiltroMultiple", Multi("CodigosPostales", "Zona (código postal)", "Todas", Model.Opciones.Zonas.Select(z => (z, z, (int?)null)), f.CodigosPostales))</div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold small">Edad (años)</label>
                     <div class="input-group input-group-sm">
@@ -259,6 +243,34 @@
             </div>
         }
     </div>
+
+    <!-- Por grupo de evaluación y sus criterios: sigue a los filtros; con un grupo elegido solo se ve ese -->
+    <section class="rp-panel">
+        <h2 class="rp-h">Casos por grupo de evaluación y criterio</h2>
+        @if (!Model.PorGrupo.Any())
+        {
+            <p class="text-muted small mb-0">Sin datos para mostrar.</p>
+        }
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 18px">
+            @foreach (var grupo in Model.PorGrupo)
+            {
+                var maxCriterio = grupo.Criterios.Any() ? Math.Max(1, grupo.Criterios.Max(c => c.Cantidad)) : 1;
+                <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px">
+                        <span>@grupo.Nombre</span><span class="rp-num">@grupo.Casos<span>@(Model.TotalCasos > 0 ? Math.Round((double)grupo.Casos / Model.TotalCasos * 100, 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "0")%</span></span>
+                    </h3>
+                    @foreach (var c in grupo.Criterios)
+                    {
+                        <div class="rp-gfila" title="@c.Nombre">
+                            <span class="rp-gnom">@c.Nombre</span>
+                            <div class="rp-pista"><div class="rp-barra" style="width: @((double)c.Cantidad / maxCriterio * 100).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)%; background: #1F5C55"></div></div>
+                            <span class="rp-num">@c.Cantidad</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px">
         <!-- Por Mes -->

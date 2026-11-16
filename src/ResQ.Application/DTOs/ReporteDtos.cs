@@ -6,27 +6,28 @@ namespace ResQ.Application.DTOs;
 /// </summary>
 public class ReporteFiltroDto
 {
-    public int? CriterioId { get; set; }
-    public int? EntidadId { get; set; }
-    public int? ResponsableId { get; set; }
-    public int? EstadoId { get; set; }
-    public int? PrioridadId { get; set; }
+    // Cada filtro admite varias opciones: dentro de un filtro cuenta "o", entre filtros cuenta "y".
+    public List<int> GrupoIds { get; set; } = new();
+    public List<int> CriterioIds { get; set; } = new();
+    public List<int> EntidadIds { get; set; } = new();
+    public List<int> ResponsableIds { get; set; } = new();
+    public List<int> EstadoIds { get; set; } = new();
+    public List<int> PrioridadIds { get; set; } = new();
     public int? EdadMin { get; set; }
     public int? EdadMax { get; set; }
     public DateTime? FechaDesde { get; set; }
     public DateTime? FechaHasta { get; set; }
 
     /// <summary>
-    /// Zona, representada por el codigo postal. Se filtra en memoria y no por
+    /// Zonas, representadas por el codigo postal. Se filtra en memoria y no por
     /// SQL: la columna esta encriptada (ver CRIT-02 en el plan de seguimiento).
     /// </summary>
-    public string? CodigoPostal { get; set; }
+    public List<string> CodigosPostales { get; set; } = new();
 
     public bool TieneAlgunFiltro =>
-        CriterioId.HasValue || EntidadId.HasValue || ResponsableId.HasValue ||
-        EstadoId.HasValue || PrioridadId.HasValue || EdadMin.HasValue ||
-        EdadMax.HasValue || FechaDesde.HasValue || FechaHasta.HasValue ||
-        !string.IsNullOrWhiteSpace(CodigoPostal);
+        GrupoIds.Count > 0 || CriterioIds.Count > 0 || EntidadIds.Count > 0 || ResponsableIds.Count > 0 ||
+        EstadoIds.Count > 0 || PrioridadIds.Count > 0 || EdadMin.HasValue ||
+        EdadMax.HasValue || FechaDesde.HasValue || FechaHasta.HasValue || CodigosPostales.Count > 0;
 }
 
 /// <summary>Resultado agregado del reporte. Sin datos de presentacion (colores, formato).</summary>
@@ -46,6 +47,17 @@ public class ReporteResultadoDto
     public List<ConteoDto> PorPrioridad { get; set; } = new();
     public List<ConteoDto> PorResponsable { get; set; } = new();
     public List<ConteoMesDto> PorMes { get; set; } = new();
+
+    /// <summary>Cada grupo de evaluacion con sus criterios; respeta los filtros (grupos y criterios elegidos).</summary>
+    public List<GrupoConteoDto> PorGrupo { get; set; } = new();
+}
+
+public class GrupoConteoDto
+{
+    public string Nombre { get; set; } = string.Empty;
+    /// <summary>Casos que tienen al menos uno de los criterios mostrados del grupo.</summary>
+    public int Casos { get; set; }
+    public List<ConteoDto> Criterios { get; set; } = new();
 }
 
 public class ConteoDto
@@ -67,7 +79,8 @@ public class ConteoMesDto
 /// <summary>Valores disponibles para poblar los desplegables de filtro.</summary>
 public class OpcionesFiltroDto
 {
-    public List<OpcionDto> Criterios { get; set; } = new();
+    public List<OpcionDto> Grupos { get; set; } = new();
+    public List<CriterioOpcionDto> Criterios { get; set; } = new();
     public List<OpcionDto> Entidades { get; set; } = new();
     public List<OpcionDto> Responsables { get; set; } = new();
     public List<OpcionDto> Estados { get; set; } = new();
@@ -81,6 +94,12 @@ public class OpcionDto
 {
     public int Id { get; set; }
     public string Nombre { get; set; } = string.Empty;
+}
+
+/// <summary>Criterio con su grupo: el desplegable de criterios muestra solo los de los grupos elegidos.</summary>
+public class CriterioOpcionDto : OpcionDto
+{
+    public int IdGrupo { get; set; }
 }
 
 /// <summary>
