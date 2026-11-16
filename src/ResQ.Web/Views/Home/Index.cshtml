@@ -112,10 +112,6 @@
             .hoja-aplicar { flex-grow: 1; height: 52px; border-radius: 14px; border: 0; background: #1F5C55; color: #FFFFFF; font-size: 16px; font-weight: 700; }
 
             .ml { display: flex; flex-direction: column; gap: 12px; }
-            .ml-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
-            .ml-chip { flex: none; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #DDD6CB; background: #FFFFFF; font: inherit;
-                       font-size: 13px; font-weight: 600; color: #45504E; white-space: nowrap; }
-            .ml-chip[aria-pressed="true"] { background: #E7F2F0; border-color: #1F5C55; color: #163F3B; }
             .ml-tabs { display: flex; margin: 0 -16px; padding: 0 8px; overflow-x: auto; border-bottom: 1px solid #E2DBD0; }
             .ml-tab { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 78px; padding: 8px 6px 10px; border: 0; background: transparent;
                       font: inherit; color: #5B6563; border-bottom: 2.5px solid transparent; }
@@ -290,10 +286,6 @@
 
     @* Celular: lista compacta (la grilla del tablero queda solo en escritorio). Filtra en el cliente. *@
     <div class="ml" id="listaMovil">
-        <div class="ml-chips">
-            <button type="button" class="ml-chip" data-chip="critica" aria-pressed="false">Críticos</button>
-            <button type="button" class="ml-chip" data-chip="atrasado" aria-pressed="false">+7 días sin movimiento</button>
-        </div>
         <div class="ml-tabs" role="tablist" aria-label="Estado">
             @foreach (var columna in Model.Columnas)
             {
@@ -311,7 +303,6 @@
                     var dias = DiasSin(situacion.UltimaModificacion);
                     <div class="ml-fila" role="button" tabindex="0" onclick="openSituationDetail('@situacion.Codigo')"
                          data-est="@columna.EstadoId"
-                         data-critica="@(situacion.EsCritica ? "1" : "0")" data-dias="@dias"
                          onkeydown="if (event.key === 'Enter') { openSituationDetail('@situacion.Codigo'); }">
                         <span class="ml-ini @(situacion.EsCritica ? "crit" : "")">@Iniciales(situacion.NombreMenor)</span>
                         <span class="ml-medio">
@@ -451,38 +442,32 @@
             if (campana && destino) destino.appendChild(campana);
         });
 
-        // Celular: lista compacta. Tabs por estado y chips se resuelven en el cliente con los datos ya cargados.
+        // Celular: lista compacta. Las pestañas por estado se resuelven en el cliente con los datos ya cargados.
         (function () {
             const lista = document.getElementById('listaMovil');
             if (!lista) return;
             const filas = [...lista.querySelectorAll('.ml-fila')], tabs = [...lista.querySelectorAll('.ml-tab')];
-            const chips = [...lista.querySelectorAll('.ml-chip')], vacio = lista.querySelector('.ml-vacio');
+            const vacio = lista.querySelector('.ml-vacio');
             let estado = null;
             try { estado = sessionStorage.getItem('resqMlEstado'); } catch (e) { }
             if (!tabs.some(t => t.dataset.est === estado)) estado = '@(columnaInicial?.EstadoId)';
 
-            const pasa = (f) => chips.every(c => c.getAttribute('aria-pressed') !== 'true' || (
-                c.dataset.chip === 'critica' ? f.dataset.critica === '1' : Number(f.dataset.dias) >= 7));
             function pintar() {
                 let visibles = 0;
                 filas.forEach(f => {
-                    const ok = pasa(f), enTab = f.dataset.est === estado;
-                    f.style.display = ok && enTab ? '' : 'none';
-                    if (ok && enTab) visibles++;
+                    const enTab = f.dataset.est === estado;
+                    f.style.display = enTab ? '' : 'none';
+                    if (enTab) visibles++;
                 });
                 tabs.forEach(t => {
                     t.setAttribute('aria-selected', String(t.dataset.est === estado));
-                    t.querySelector('[data-cuenta]').textContent = filas.filter(f => f.dataset.est === t.dataset.est && pasa(f)).length;
+                    t.querySelector('[data-cuenta]').textContent = filas.filter(f => f.dataset.est === t.dataset.est).length;
                 });
                 vacio.hidden = visibles > 0;
             }
             tabs.forEach(t => t.addEventListener('click', () => {
                 estado = t.dataset.est;
                 try { sessionStorage.setItem('resqMlEstado', estado); } catch (e) { }
-                pintar();
-            }));
-            chips.forEach(c => c.addEventListener('click', () => {
-                c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'));
                 pintar();
             }));
             pintar();

@@ -11,7 +11,7 @@ Fuera del celular (solo escritorio): Administración, Reportes, Casos externos, 
 - [x] Etapa 4: ingreso y flujos de contraseña compactos.
 - [x] Etapa 5: proyecto `mobile/` (Capacitor) con config, ícono y splash. Pasos en `mobile/README.md`; falta correrlos en tu máquina.
 
-- [x] Rediseño móvil según "Nueva identidad": barra superior (marca, campana, cuenta), navegación inferior (Casos, Entidades), Situaciones en lista compacta (chips Mis casos / Críticos / +7 días, tabs por estado), Entidades con "Cómo llegar" y "Llamar".
+- [x] Rediseño móvil según "Nueva identidad": barra superior (marca, campana, cuenta), navegación inferior (Casos, Entidades), Situaciones en lista compacta (tabs por estado), Entidades con "Cómo llegar" y "Llamar".
 - [x] Aviso en el ingreso cuando la sesión se cierra por un login en otro dispositivo (la campana lo detecta en ≤20 s).
 
 - [x] Pantallas de escritorio bloqueadas en el APK (middleware por User-Agent `ResQApp`): vuelven al inicio con un aviso.
