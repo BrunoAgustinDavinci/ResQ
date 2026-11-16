@@ -20,7 +20,21 @@ builder.Configuration.AddUserSecrets<Program>(optional: true);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Mensajes de enlace de modelo (los que no definen los atributos) en español.
+    var m = options.ModelBindingMessageProvider;
+    m.SetValueMustNotBeNullAccessor(_ => "Completá este campo.");
+    m.SetMissingBindRequiredValueAccessor(campo => $"Falta el valor de {campo}.");
+    m.SetMissingKeyOrValueAccessor(() => "Falta un valor.");
+    m.SetValueIsInvalidAccessor(valor => $"El valor '{valor}' no es válido.");
+    m.SetAttemptedValueIsInvalidAccessor((valor, campo) => $"El valor '{valor}' no es válido para {campo}.");
+    m.SetUnknownValueIsInvalidAccessor(campo => $"El valor ingresado no es válido para {campo}.");
+    m.SetNonPropertyUnknownValueIsInvalidAccessor(() => "El valor ingresado no es válido.");
+    m.SetNonPropertyAttemptedValueIsInvalidAccessor(valor => $"El valor '{valor}' no es válido.");
+    m.SetValueMustBeANumberAccessor(campo => $"{campo} tiene que ser un número.");
+    m.SetNonPropertyValueMustBeANumberAccessor(() => "Tiene que ser un número.");
+});
 
 // Configurar DbContext
 builder.Services.AddDbContext<ResQDbContext>(options =>

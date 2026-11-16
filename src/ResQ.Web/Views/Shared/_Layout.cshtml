@@ -207,6 +207,7 @@
         .resq-aviso-info { --aviso-color: #2C7A8C; }
     </style>
     <link href="~/css/identidad.css" rel="stylesheet" asp-append-version="true" />
+    <script src="~/js/validacion-es.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
@@ -277,10 +278,7 @@
                 <a asp-controller="CasosExternos" asp-action="Index" title="Bandeja de situaciones" class="nav-link-custom @(ViewContext.RouteData.Values["Controller"]?.ToString() == "CasosExternos" ? "active" : "")">
                     <svg class="nav-icono" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2.5-8h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path><path d="M3 13h5l1.5 3h5l1.5-3h5"></path></svg>
                     <span style="flex-grow: 1">Bandeja de situaciones</span>
-                    @if (pendientesBandeja > 0)
-                    {
-                        <span class="badge-bandeja" title="@pendientesBandeja pendiente(s) de revisar">@pendientesBandeja</span>
-                    }
+                    <span id="contadorBandeja" class="badge-bandeja" title="Pendientes de revisar" hidden="@(pendientesBandeja == 0)">@pendientesBandeja</span>
                 </a>
             }
             @if (User.IsInRole(RolesSistema.Supervisor))
@@ -399,11 +397,11 @@
         // Notificaciones (NOT-01)
         // ---------------------------------------------------------------
         function resqPintarNotificaciones(datos) {
-            ['contadorNotificaciones', 'contadorNotificacionesMenu'].forEach(id => {
+            [['contadorNotificaciones', datos.cantidad], ['contadorNotificacionesMenu', datos.cantidadMenu], ['contadorBandeja', datos.bandeja]].forEach(([id, n]) => {
                 const contador = document.getElementById(id);
                 if (!contador) return;
-                contador.textContent = datos.cantidad;
-                contador.hidden = datos.cantidad === 0;
+                contador.textContent = n;
+                contador.hidden = !n;
             });
 
             const lista = document.getElementById('listaNotificaciones');
@@ -425,7 +423,7 @@
                     // Se marca ya, sin esperar a que cargue la pagina siguiente.
                     if (!fila.classList.contains('text-muted')) {
                         fila.classList.replace('fw-semibold', 'text-muted');
-                        ['contadorNotificaciones', 'contadorNotificacionesMenu'].forEach(id => {
+                        ['contadorNotificaciones', ...(item.tipo === 'CasoExterno' ? [] : ['contadorNotificacionesMenu'])].forEach(id => {
                             const contador = document.getElementById(id);
                             if (!contador) return;
                             contador.textContent = Math.max(0, (parseInt(contador.textContent) || 0) - 1);
@@ -467,6 +465,15 @@
             if (Date.now() - resqUltimaActividad > 30 * 60 * 1000) location.href = '/Account/SesionExpirada';
         }, 30000);
 
+        // Bandeja: si llega un caso externo y se esta viendo la Bandeja, se recarga para mostrarlo.
+        let resqBandejaVista = null;
+        function resqRefrescarBandeja(datos) {
+            if (resqBandejaVista === null) { resqBandejaVista = datos.bandeja; return; }
+            if (datos.bandeja > resqBandejaVista && location.pathname.toLowerCase().startsWith('/casosexternos')
+                && !document.querySelector('.modal.show')) { resqBandejaVista = datos.bandeja; location.reload(); return; }
+            resqBandejaVista = datos.bandeja;
+        }
+
         function resqCargarNotificaciones() {
             // redirect manual: si la sesion se cerro (entraron con el usuario en otro lado) la respuesta es
             // una redireccion al ingreso; se recarga para llegar ahi y ver el aviso.
@@ -475,7 +482,7 @@
                     if (r.type === 'opaqueredirect') { location.reload(); return Promise.reject(); }
                     return r.ok ? r.json() : Promise.reject();
                 })
-                .then(datos => { resqPintarNotificaciones(datos); resqRefrescarTablero(datos); })
+                .then(datos => { resqPintarNotificaciones(datos); resqRefrescarTablero(datos); resqRefrescarBandeja(datos); })
                 .catch(() => { });
         }
 

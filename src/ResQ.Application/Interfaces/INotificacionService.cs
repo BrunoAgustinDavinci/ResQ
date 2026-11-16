@@ -12,7 +12,7 @@ public interface INotificacionService
     Task NotificarAsync(int destinatarioId, int? actorId, string tipo, string texto, string? link = null);
 
     Task<List<NotificacionDto>> GetUltimasAsync(int usuarioId, int cantidad = 10);
-    Task<int> ContarNoLeidasAsync(int usuarioId);
+    Task<int> ContarNoLeidasAsync(int usuarioId, string? excluirTipo = null);
     Task MarcarLeidaAsync(int notificacionId, int usuarioId);
     Task MarcarTodasLeidasAsync(int usuarioId);
 

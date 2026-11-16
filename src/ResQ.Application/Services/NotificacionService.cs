@@ -64,8 +64,8 @@ public class NotificacionService : INotificacionService
             })
             .ToListAsync();
 
-    public async Task<int> ContarNoLeidasAsync(int usuarioId) =>
-        await _context.Notificacion.CountAsync(n => n.IdUsuario == usuarioId && n.MostrarEnApp && !n.Leida);
+    public async Task<int> ContarNoLeidasAsync(int usuarioId, string? excluirTipo = null) =>
+        await _context.Notificacion.CountAsync(n => n.IdUsuario == usuarioId && n.MostrarEnApp && !n.Leida && n.Tipo != excluirTipo);
 
     public async Task MarcarLeidaAsync(int notificacionId, int usuarioId)
     {

@@ -189,6 +189,7 @@ public class HomeController : Controller
                 Situaciones = cards.Select(c => c.Card).ToList(),
                 // Columnas en el orden y con los colores definidos en la tabla Estado.
                 Columnas = estados
+                    .Where(e => VeTodosLosCasos || !e.EsInicial)   // el operador no ve "Sin asignación"
                     .Select(e => new KanbanColumnaViewModel
                     {
                         EstadoId = e.Id,
@@ -199,7 +200,7 @@ public class HomeController : Controller
                         Situaciones = cards.Where(c => c.EstadoId == e.Id).Select(c => c.Card).ToList()
                     })
                     .ToList(),
-                Estados = estados.Select(e => new EstadoViewModel { Id = e.Id, Nombre = e.Nombre }).ToList(),
+                Estados = estados.Where(e => VeTodosLosCasos || !e.EsInicial).Select(e => new EstadoViewModel { Id = e.Id, Nombre = e.Nombre }).ToList(),
                 Prioridades = prioridades.Select(p => new PrioridadViewModel { Id = p.Id, Nombre = p.Nombre }).ToList(),
                 Usuarios = usuarios.Select(u => new UsuarioViewModel { Id = u.Id, NombreCompleto = u.Nombre }).ToList(),
                 Grupos = (await _catalogoService.GetGruposConCriteriosAsync())
@@ -251,6 +252,9 @@ public class HomeController : Controller
             .Select(f => new { codigo = f.Codigo, numero = $"#SIT-{f.Id:D3}", nombre = f.NombreMenor ?? "Sin nombre" }));
     }
 
+    private async Task<bool> EsEstadoInicialAsync(int estadoId) =>
+        (await _catalogoService.GetEstadosAsync()).Any(e => e.Id == estadoId && e.EsInicial);
+
     [HttpPost]
     public async Task<IActionResult> CambiarEstado([FromBody] CambiarEstadoRequest request)
     {
@@ -258,6 +262,8 @@ public class HomeController : Controller
         {
             var formulario = await ObtenerCasoAccesibleAsync(request.FormularioId);
             if (formulario == null) return NotFound();
+            if (!VeTodosLosCasos && await EsEstadoInicialAsync(request.NuevoEstadoId))
+                return Json(new { success = false, message = "Ese estado no está disponible." });
 
             await _formularioService.CambiarEstadoAsync(
                 request.FormularioId,
@@ -303,7 +309,9 @@ public class HomeController : Controller
             ViewBag.Comentarios = await _comentarioService.GetPorFormularioAsync(formularioId);
             ViewBag.Turnos = await _turnoService.GetPorFormularioAsync(formularioId);
             ViewBag.UsuarioActualId = UsuarioActualId;
-            ViewBag.Estados = await _catalogoService.GetEstadosAsync();
+            // El operador no puede elegir "Sin asignación" (queda solo si el caso ya esta ahi).
+            ViewBag.Estados = (await _catalogoService.GetEstadosAsync())
+                .Where(e => VeTodosLosCasos || !e.EsInicial || e.Id == formulario.IdEstado).ToList();
             ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
             ViewBag.ExtensionesAdjunto = string.Join(",", _adjuntoService.ExtensionesPermitidas);
             ViewBag.AdjuntosDesbloqueados = AdjuntosDesbloqueados;
@@ -463,6 +471,8 @@ public class HomeController : Controller
 
             if (request.IdEstado != estadoAnterior)
             {
+                if (!VeTodosLosCasos && await EsEstadoInicialAsync(request.IdEstado))
+                    return Json(new { success = false, message = "Ese estado no está disponible." });
                 await _formularioService.CambiarEstadoAsync(request.Id, request.IdEstado, UsuarioActualId,
                     "Estado cambiado desde el detalle");
 

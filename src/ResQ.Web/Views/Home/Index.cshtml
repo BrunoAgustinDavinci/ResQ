@@ -291,7 +291,6 @@
     @* Celular: lista compacta (la grilla del tablero queda solo en escritorio). Filtra en el cliente. *@
     <div class="ml" id="listaMovil">
         <div class="ml-chips">
-            <button type="button" class="ml-chip" data-chip="mia" aria-pressed="false">Mis casos</button>
             <button type="button" class="ml-chip" data-chip="critica" aria-pressed="false">Críticos</button>
             <button type="button" class="ml-chip" data-chip="atrasado" aria-pressed="false">+7 días sin movimiento</button>
         </div>
@@ -311,7 +310,7 @@
                 {
                     var dias = DiasSin(situacion.UltimaModificacion);
                     <div class="ml-fila" role="button" tabindex="0" onclick="openSituationDetail('@situacion.Codigo')"
-                         data-est="@columna.EstadoId" data-mia="@(situacion.IdResponsable == usuarioActualId ? "1" : "0")"
+                         data-est="@columna.EstadoId"
                          data-critica="@(situacion.EsCritica ? "1" : "0")" data-dias="@dias"
                          onkeydown="if (event.key === 'Enter') { openSituationDetail('@situacion.Codigo'); }">
                         <span class="ml-ini @(situacion.EsCritica ? "crit" : "")">@Iniciales(situacion.NombreMenor)</span>
@@ -457,7 +456,6 @@
             if (!tabs.some(t => t.dataset.est === estado)) estado = '@(columnaInicial?.EstadoId)';
 
             const pasa = (f) => chips.every(c => c.getAttribute('aria-pressed') !== 'true' || (
-                c.dataset.chip === 'mia' ? f.dataset.mia === '1' :
                 c.dataset.chip === 'critica' ? f.dataset.critica === '1' : Number(f.dataset.dias) >= 7));
             function pintar() {
                 let visibles = 0;

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ResQ.Application.Interfaces;
+using ResQ.Application.Services;
 using System.Security.Claims;
 
 namespace ResQ.Web.Controllers;
@@ -10,10 +11,12 @@ namespace ResQ.Web.Controllers;
 public class NotificacionController : Controller
 {
     private readonly INotificacionService _notificacionService;
+    private readonly IFormularioExternoService _bandeja;
 
-    public NotificacionController(INotificacionService notificacionService)
+    public NotificacionController(INotificacionService notificacionService, IFormularioExternoService bandeja)
     {
         _notificacionService = notificacionService;
+        _bandeja = bandeja;
     }
 
     private int UsuarioActualId =>
@@ -25,6 +28,9 @@ public class NotificacionController : Controller
         return Json(new
         {
             cantidad = await _notificacionService.ContarNoLeidasAsync(UsuarioActualId),
+            // Contador del menu lateral: los casos externos se ven en la campana y en la Bandeja, no ahi.
+            cantidadMenu = await _notificacionService.ContarNoLeidasAsync(UsuarioActualId, NotificacionService.TipoCasoExterno),
+            bandeja = User.IsInRole(ResQ.Domain.Common.RolesSistema.Supervisor) ? await _bandeja.ContarPendientesAsync() : 0,
             items = items.Select(n => new
             {
                 n.Id,
