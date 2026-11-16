@@ -251,17 +251,10 @@
 
                         <div class="dt-nuevo-comentario">
                             <label for="nuevoComentario" class="form-label">Nuevo comentario</label>
-                            <textarea id="nuevoComentario" class="form-control mb-2" rows="3"
+                            <textarea id="nuevoComentario" class="form-control" rows="3"
                                       maxlength="@ResQ.Application.Services.ComentarioService.LargoMaximo"
-                                      placeholder="Escribir una novedad del caso…"
-                                      oninput="document.getElementById('btnPublicar').disabled = !this.value.trim()"></textarea>
-                            <div id="comentariosPendientes"></div>
-                            <div class="d-flex justify-content-end">
-                                <button type="button" id="btnPublicar" class="dt-btn chico principal" onclick="publicarComentario()" disabled
-                                        title="Queda pendiente y se publica al guardar">
-                                    Publicar
-                                </button>
-                            </div>
+                                      placeholder="Escribir una novedad del caso… (se guarda con «Guardar cambios»)"
+                                      oninput="refrescarGuardar()"></textarea>
                         </div>
                     </section>
                 </div>

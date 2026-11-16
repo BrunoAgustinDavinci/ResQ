@@ -620,7 +620,7 @@
             // despues de guardar o de una accion que lo refresca.
             codigoActual = document.querySelector('#modalBodyContent [data-caso]')?.dataset.codigo;
             valoresOriginales = valoresDetalle();
-            pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set(), estadosTurno: {} };
+            pendientes = { ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set(), estadosTurno: {} };
             // Guardar se habilita ante cualquier cambio: datos, archivos, comentarios o adjuntos a quitar.
             const actualizar = refrescarGuardar;
             document.getElementById('inputAdjunto')?.addEventListener('change', () => {
@@ -738,10 +738,10 @@
 
         // ---------------------------------------------------------------
         // Cambios pendientes del detalle: todo se aplica con el Guardar general
-        // (publicar, editar un comentario, quitar un adjunto, subir archivos).
+        // (comentar, editar un comentario, quitar un adjunto, subir archivos).
         // ---------------------------------------------------------------
-        let pendientes = { comentarios: [], ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set(), estadosTurno: {} };
-        const hayPendientes = () => pendientes.comentarios.length > 0
+        let pendientes = { ediciones: {}, adjuntosAEliminar: new Set(), turnos: [], turnosAEliminar: new Set(), estadosTurno: {} };
+        const hayPendientes = () => !!document.getElementById('nuevoComentario')?.value.trim()   // comentario nuevo escrito
             || Object.keys(pendientes.ediciones).length > 0
             || pendientes.adjuntosAEliminar.size > 0
             || pendientes.turnos.length > 0
@@ -751,42 +751,6 @@
             const boton = document.getElementById('btnGuardarDetalle');
             if (boton) boton.disabled = !hayCambiosSinGuardar();
         };
-
-        function publicarComentario() {
-            const caja = document.getElementById('nuevoComentario');
-            const texto = caja.value.trim();
-            if (!texto) return;
-            pendientes.comentarios.push(texto);
-            caja.value = '';
-            document.getElementById('btnPublicar').disabled = true;
-            pintarComentariosPendientes();
-            refrescarGuardar();
-        }
-
-        function pintarComentariosPendientes() {
-            const cont = document.getElementById('comentariosPendientes');
-            if (!cont) return;
-            cont.innerHTML = '';
-            pendientes.comentarios.forEach((texto, i) => {
-                const div = document.createElement('div');
-                div.className = 'border border-warning rounded-3 p-2 mb-2 small d-flex gap-2 align-items-start';
-                const cuerpo = document.createElement('div');
-                cuerpo.className = 'flex-grow-1';
-                cuerpo.style.whiteSpace = 'pre-wrap';
-                cuerpo.textContent = texto;
-                const etiqueta = document.createElement('span');
-                etiqueta.className = 'badge bg-warning-subtle text-warning-emphasis';
-                etiqueta.textContent = 'Sin guardar';
-                const quitar = document.createElement('button');
-                quitar.type = 'button';
-                quitar.className = 'btn-close';
-                quitar.setAttribute('aria-label', 'Descartar comentario');
-                quitar.title = 'Descartar';
-                quitar.onclick = () => { pendientes.comentarios.splice(i, 1); pintarComentariosPendientes(); refrescarGuardar(); };
-                div.append(cuerpo, etiqueta, quitar);
-                cont.appendChild(div);
-            });
-        }
 
         const irAComentarios = () =>
             document.getElementById('seccionComentarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -859,7 +823,8 @@
             }
             for (const [comentarioId, texto] of Object.entries(pendientes.ediciones))
                 await post('/Home/EditarComentario', { comentarioId: parseInt(comentarioId), texto });
-            for (const texto of pendientes.comentarios) await post('/Home/PublicarComentario', { formularioId, texto });
+            const nuevo = document.getElementById('nuevoComentario')?.value.trim();
+            if (nuevo) await post('/Home/PublicarComentario', { formularioId, texto: nuevo });
         }
 
         // ---------------------------------------------------------------
