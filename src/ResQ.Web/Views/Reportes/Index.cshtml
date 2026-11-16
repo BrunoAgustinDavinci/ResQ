@@ -62,6 +62,30 @@
 
 @section Scripts {
     <script>
+        // Descargas: la pantalla se bloquea hasta que termina (un segundo clic cancelaba la primera descarga).
+        document.querySelectorAll('.rp-descarga').forEach(enlace => enlace.addEventListener('click', async e => {
+            e.preventDefault();
+            const bloqueo = document.getElementById('descargando');
+            bloqueo.hidden = false;
+            try {
+                const r = await fetch(enlace.href);
+                if (!r.ok) throw new Error();
+                const nombre = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(r.headers.get('Content-Disposition') || '')?.[1];
+                const url = URL.createObjectURL(await r.blob());
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = nombre ? decodeURIComponent(nombre) : 'reporte';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+            } catch {
+                resqAviso('No se pudo generar el archivo. Probá de nuevo.');
+            } finally {
+                bloqueo.hidden = true;
+            }
+        }));
+
         // Desplegables con casillas: el boton resume lo elegido.
         function resumir(multi) {
             const marcadas = [...multi.querySelectorAll('input:checked')];
@@ -119,6 +143,9 @@
         .rp-tabla { border-collapse: collapse; width: 100%; font-size: 14px; }
         .rp-tabla th { text-align: left; font-size: 12px; font-weight: 700; color: #6B635A; text-transform: uppercase; letter-spacing: .06em; padding: 0 0 10px; }
         .rp-tabla td { padding: 10px 0; border-top: 1px solid #EFEAE2; }
+        .rp-bloqueo { position: fixed; inset: 0; z-index: 3000; background: rgba(23, 50, 47, .35); display: flex; align-items: center; justify-content: center; }
+        .rp-bloqueo[hidden] { display: none; }
+        .rp-bloqueo-caja { background: #FFFFFF; border-radius: 14px; padding: 16px 22px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
         .rp-gfila { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 36px; gap: 10px; align-items: center; font-size: 13px; }
         .rp-gnom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .rp-multi-btn { background-color: #FFFFFF; }
@@ -129,6 +156,10 @@
         .rp-avatar.sin { background: transparent; border: 1.5px dashed #A79E93; color: #6B635A; box-sizing: border-box; }
     </style>
 }
+
+<div id="descargando" class="rp-bloqueo" role="status" aria-live="polite" hidden>
+    <div class="rp-bloqueo-caja"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Generando el archivo…</div>
+</div>
 
 <div style="padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
     <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
@@ -145,11 +176,11 @@
                     <span style="background: #1F5C55; color: #FFFFFF; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 0 7px; line-height: 20px">@Model.Filtro.CantidadActivos</span>
                 }
             </button>
-            <a href="@(Url.Action("ExportarExcel"))@sufijo" class="rp-btn" title="Descargar las estadísticas en Excel">
+            <a href="@(Url.Action("ExportarExcel"))@sufijo" class="rp-btn rp-descarga" title="Descargar las estadísticas en Excel">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M4 9h16M4 15h16M10 3v18"></path></svg>
                 Excel
             </a>
-            <a href="@(Url.Action("ExportarPdf"))@sufijo" class="rp-btn" title="Descargar las estadísticas en PDF">
+            <a href="@(Url.Action("ExportarPdf"))@sufijo" class="rp-btn rp-descarga" title="Descargar las estadísticas en PDF">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg>
                 PDF
             </a>
