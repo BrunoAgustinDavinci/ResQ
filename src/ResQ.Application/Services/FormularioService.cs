@@ -281,27 +281,10 @@ public class FormularioService : IFormularioService
         }
     }
 
-    /// <summary>
-    /// Borra el caso con todo lo que cuelga de el. La base no tiene borrado en cascada, asi que
-    /// se quita cada tabla hija a mano. Los archivos adjuntos en disco los borra quien llama (AdjuntoService).
-    /// </summary>
     public async Task DeleteAsync(int id)
     {
         var formulario = await _context.Formulario.FindAsync(id);
         if (formulario == null) return;
-
-        var historiales = await _context.Historial.Where(h => h.IdFormulario == id).ToListAsync();
-        var idsHistorial = historiales.Select(h => h.Id).ToList();
-        _context.HistorialDetalle.RemoveRange(await _context.HistorialDetalle.Where(d => idsHistorial.Contains(d.IdHistorial)).ToListAsync());
-        _context.Historial.RemoveRange(historiales);
-        _context.Adjunto.RemoveRange(await _context.Adjunto.Where(a => a.IdFormulario == id).ToListAsync());
-        _context.Comentario.RemoveRange(await _context.Comentario.Where(c => c.IdFormulario == id).ToListAsync());
-        _context.Turno.RemoveRange(await _context.Turno.Where(t => t.IdFormulario == id).ToListAsync());
-        _context.FormularioCriterio.RemoveRange(await _context.FormularioCriterio.Where(fc => fc.IdFormulario == id).ToListAsync());
-
-        // El pedido externo del que salio queda como estaba, solo pierde el vinculo con el caso borrado.
-        foreach (var externo in await _context.FormularioExterno.Where(e => e.IdFormularioCreado == id).ToListAsync())
-            externo.IdFormularioCreado = null;
 
         _context.Formulario.Remove(formulario);
         await _context.SaveChangesAsync();

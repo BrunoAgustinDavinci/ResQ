@@ -736,22 +736,6 @@
             if (boton) boton.disabled = !hayCambiosSinGuardar();
         };
 
-        async function eliminarCaso(id) {
-            if (!confirm('¿Eliminar esta situación? Se borran su historial, comentarios, turnos y adjuntos. No se puede deshacer.')) return;
-            try {
-                const res = await resqFetchJson('/Home/EliminarCaso', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(id)
-                });
-                if (!res.success) throw new Error(res.message);
-                valoresOriginales = null;   // sin aviso de "cambios sin guardar" al recargar
-                location.reload();
-            } catch (e) {
-                resqAviso(e.message || 'No se pudo eliminar el caso.');
-            }
-        }
-
         const irAComentarios = () =>
             document.getElementById('seccionComentarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 

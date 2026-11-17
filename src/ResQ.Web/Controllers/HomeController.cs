@@ -445,34 +445,6 @@ public class HomeController : Controller
         return File(archivo.Value.Contenido, tipo);
     }
 
-    /// <summary>Solo el supervisor borra casos. Se borra todo: historial, comentarios, turnos y adjuntos (incluidos los archivos).</summary>
-    [HttpPost]
-    [Authorize(Roles = RolesSistema.Supervisor)]
-    public async Task<IActionResult> EliminarCaso([FromBody] int formularioId)
-    {
-        try
-        {
-            var caso = await ObtenerCasoAccesibleAsync(formularioId);
-            if (caso == null) return Json(new { success = false, message = "El caso no existe." });
-
-            foreach (var adjunto in await _adjuntoService.GetPorFormularioAsync(formularioId))
-                await _adjuntoService.EliminarAsync(adjunto.Id);
-
-            await _formularioService.DeleteAsync(formularioId);
-
-            // Queda constancia en el log del sistema (sin datos personales del menor).
-            await HttpContext.RequestServices.GetRequiredService<IAuditoriaService>()
-                .RegistrarAsync(UsuarioActualId, "Eliminar", "Formulario", $"Caso {Caso(formularioId)} eliminado.");
-
-            return Json(new { success = true });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al eliminar el caso {Id}", formularioId);
-            return Json(new { success = false, message = "No se pudo eliminar el caso." });
-        }
-    }
-
     [HttpPost]
     public async Task<IActionResult> EliminarAdjunto([FromBody] int adjuntoId)
     {
