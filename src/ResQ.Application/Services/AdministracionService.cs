@@ -41,6 +41,7 @@ public class AdministracionService : IAdministracionService
                 ColorBootstrap = e.ColorBootstrap,
                 EsInicial = e.EsInicial,
                 EsFinal = e.EsFinal,
+                EsArchivo = e.EsArchivo,
                 DiasParaAutoTransicion = e.DiasParaAutoTransicion,
                 IdEstadoDestinoAutoTransicion = e.IdEstadoDestinoAutoTransicion,
                 CasosAsociados = usos.ContainsKey(e.Id) ? usos[e.Id] : 0
@@ -87,6 +88,7 @@ public class AdministracionService : IAdministracionService
         };
         estado.EsInicial = dto.EsInicial;
         estado.EsFinal = dto.EsFinal;
+        estado.EsArchivo = dto.EsArchivo;
         estado.DiasParaAutoTransicion = dto.DiasParaAutoTransicion;
         estado.IdEstadoDestinoAutoTransicion = dto.IdEstadoDestinoAutoTransicion;
 

@@ -46,6 +46,8 @@ BEGIN
         -- Semantica: con que estado nace un caso y cual lo da por cerrado.
         [EsInicial] [bit] NOT NULL DEFAULT 0,
         [EsFinal] [bit] NOT NULL DEFAULT 0,
+        -- Archivado: estado que solo ve y usa el supervisor.
+        [EsArchivo] [bit] NOT NULL DEFAULT 0,
         -- EST-AUTO: si un caso se queda tantos dias sin actividad en este
         -- estado, pasa solo al destino. Los dos van juntos (o los dos o ninguno).
         [DiasParaAutoTransicion] [int] NULL,

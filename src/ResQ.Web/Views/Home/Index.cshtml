@@ -50,6 +50,7 @@
         .tb-vista button { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #45504E;
                            font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
         .tb-vista button[aria-pressed="true"] { background: #FFFFFF; color: var(--text-main); }
+        .tb-archivados { display: flex; align-items: center; gap: 8px; height: 44px; margin: 0; font-size: 14px; font-weight: 600; color: #45504E; cursor: pointer; }
         .tb-limpiar { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DDD6CB;
                       color: var(--text-main); text-decoration: none; font-weight: 600; font-size: 14px; }
         .tb-limpiar:hover { background: #F6F3EE; color: var(--text-main); }
@@ -176,6 +177,11 @@
                 <div class="tb-sel">@await Html.PartialAsync("_FiltroMultiple", Multi("responsableIds", "Asignado a", "Todos",
                     new (string, string, int?)[] { ("0", "Sin asignación", null), (usuarioActualId.ToString(), "Yo", null) }
                         .Concat(Model.Usuarios.Where(u => u.Id != usuarioActualId).Select(u => (u.Id.ToString(), u.NombreCompleto, (int?)null))), Model.ResponsableIds))</div>
+                @* Los casos archivados quedan ocultos; el supervisor los muestra con esta casilla. *@
+                <label class="tb-archivados">
+                    <input type="checkbox" class="form-check-input" name="archivados" value="true" checked="@Model.VerArchivados" onchange="this.form.requestSubmit()" />
+                    Mostrar archivados
+                </label>
             }
         </form>
         @* Los combos filtran al cambiar (onchange) y el texto con Enter: el boton
@@ -349,6 +355,12 @@
                         {
                             <label class="ch"><input type="checkbox" name="responsableIds" value="@usuario.Id" checked="@Model.ResponsableIds.Contains(usuario.Id)" />@usuario.NombreCompleto</label>
                         }
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>Archivados</legend>
+                    <div class="hoja-chips">
+                        <label class="ch"><input type="checkbox" name="archivados" value="true" checked="@Model.VerArchivados" />Mostrar archivados</label>
                     </div>
                 </fieldset>
             }
@@ -657,6 +669,10 @@
             if (errorArchivos) { mensajeAdjunto('text-danger', errorArchivos); return; }
 
             const boton = document.getElementById('btnGuardarDetalle');
+            // Un operador que pasa el caso a Terminado lo confirma antes (se avisa a los supervisores).
+            const opcion = document.getElementById('detEstado')?.selectedOptions[0];
+            if (opcion?.dataset.confirmar === '1' && datosCambiaron()
+                && !confirm(`¿Marcar el caso como ${opcion.dataset.nombre}? Se va a avisar a los supervisores.`)) return;
             boton.disabled = true;
             try {
                 if (datosCambiaron()) {

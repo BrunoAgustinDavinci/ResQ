@@ -21,6 +21,9 @@ public class Estado : BaseEntity
     /// <summary>Estado que da el caso por cerrado.</summary>
     public bool EsFinal { get; set; }
 
+    /// <summary>Estado "Archivado": solo lo ve y lo usa el supervisor; su columna del tablero se muestra a pedido.</summary>
+    public bool EsArchivo { get; set; }
+
     // EST-AUTO: transicion automatica si un caso se queda sin actualizarse.
     // Los dos van juntos: o estan los dos, o ninguno.
     /// <summary>Dias sin actividad en este estado antes de pasar solo al destino. Null: no auto-transiciona.</summary>

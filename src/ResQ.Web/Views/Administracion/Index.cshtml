@@ -192,7 +192,7 @@
                                 </td>
                                 <td><span class="sw-chip pal-@e.ColorBootstrap" title="@nombreColor.GetValueOrDefault(e.ColorBootstrap, e.ColorBootstrap)"></span></td>
                                 <td class="small text-muted">
-                                    @(e.EsInicial ? "inicial" : "")@(e.EsInicial && e.EsFinal ? " · " : "")@(e.EsFinal ? "final" : "")
+                                    @string.Join(" · ", new[] { e.EsInicial ? "inicial" : null, e.EsFinal ? "final" : null, e.EsArchivo ? "archivo" : null }.Where(x => x != null))
                                 </td>
                                 <td>@e.CasosAsociados</td>
                                 <td class="text-end pe-4">
@@ -479,6 +479,10 @@
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="EsFinal" value="true" id="estadoFinal" />
                     <label class="form-check-label small" for="estadoFinal">Da el caso por cerrado</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="EsArchivo" value="true" id="estadoArchivo" />
+                    <label class="form-check-label small" for="estadoArchivo">Es el estado de archivo (solo lo ve el supervisor)</label>
                 </div>
                 <hr class="my-3" />
                 <div class="row g-3">

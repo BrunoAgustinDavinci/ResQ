@@ -26,6 +26,7 @@ public class CatalogoService : ICatalogoService
                 ColorBootstrap = e.ColorBootstrap,
                 EsInicial = e.EsInicial,
                 EsFinal = e.EsFinal,
+                EsArchivo = e.EsArchivo,
                 DiasParaAutoTransicion = e.DiasParaAutoTransicion,
                 IdEstadoDestinoAutoTransicion = e.IdEstadoDestinoAutoTransicion
             })

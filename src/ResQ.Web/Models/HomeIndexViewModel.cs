@@ -12,6 +12,9 @@ public class HomeIndexViewModel
     /// <summary>FIL-01: grupos de evaluacion (Salud, Educacion, ...).</summary>
     public List<int> GrupoIds { get; set; } = new();
 
+    /// <summary>Solo supervisor: muestra la columna de casos archivados (por defecto oculta).</summary>
+    public bool VerArchivados { get; set; }
+
     // Columnas Kanban (dinámicas desde BD)
     public List<KanbanColumnaViewModel> Columnas { get; set; } = new();
 

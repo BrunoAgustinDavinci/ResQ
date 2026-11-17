@@ -279,7 +279,10 @@
                             <select id="detEstado" name="IdEstado" form="situationForm" class="form-select" required>
                                 @foreach (var e in estados)
                                 {
-                                    <option value="@e.Id" selected="@(e.Id == Model.IdEstado)">@e.Nombre</option>
+                                    @* Un operador que termina un caso tiene que confirmarlo (y se avisa a los supervisores). *@
+                                    <option value="@e.Id" selected="@(e.Id == Model.IdEstado)"
+                                            data-confirmar="@(!User.IsInRole(ResQ.Domain.Common.RolesSistema.Supervisor) && e.EsFinal && !e.EsArchivo ? "1" : "")"
+                                            data-nombre="@e.Nombre">@e.Nombre</option>
                                 }
                             </select>
                         </div>

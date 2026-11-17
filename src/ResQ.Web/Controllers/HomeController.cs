@@ -94,6 +94,28 @@ public class HomeController : Controller
         return formulario == null ? RedirectToAction(nameof(Index)) : Redirect($"/?abrir={formulario.Codigo}");
     }
 
+    /// <summary>
+    /// Un operador no puede archivar. Cuando pasa un caso a un estado final (Terminado) se avisa a los supervisores.
+    /// Devuelve false si el cambio no esta permitido.
+    /// </summary>
+    private async Task<bool> PermiteEstadoAsync(int estadoId)
+    {
+        var estado = (await _catalogoService.GetEstadosAsync()).FirstOrDefault(e => e.Id == estadoId);
+        return estado is not null && (VeTodosLosCasos || !estado.EsArchivo);
+    }
+
+    private async Task AvisarSiTerminoUnOperadorAsync(int estadoId, int formularioId)
+    {
+        if (VeTodosLosCasos) return;
+        var estado = (await _catalogoService.GetEstadosAsync()).FirstOrDefault(e => e.Id == estadoId);
+        if (estado is not { EsFinal: true, EsArchivo: false }) return;
+
+        var supervisores = (await _usuarioService.GetAllAsync()).Where(u => u.NombreRol == RolesSistema.Supervisor && u.Id != UsuarioActualId);
+        foreach (var supervisor in supervisores)
+            await _notificacionService.NotificarAsync(supervisor.Id, UsuarioActualId, NotificacionService.TipoEstado,
+                $"{UsuarioActualNombre} terminó el caso {Caso(formularioId)}", $"/Home/AbrirCaso/{formularioId}");
+    }
+
     private static string Caso(int id) => $"#SIT-{id:D3}";
 
     // ---------------------------------------------------------------
@@ -123,7 +145,7 @@ public class HomeController : Controller
         return Json(new { success = true });
     }
 
-    public async Task<IActionResult> Index(string? searchTerm, int[]? estadoIds = null, int[]? prioridadIds = null, int[]? responsableIds = null, int[]? grupoIds = null)
+    public async Task<IActionResult> Index(string? searchTerm, int[]? estadoIds = null, int[]? prioridadIds = null, int[]? responsableIds = null, int[]? grupoIds = null, bool archivados = false)
     {
         try
         {
@@ -153,6 +175,12 @@ public class HomeController : Controller
             var estados = await _catalogoService.GetEstadosAsync();
             var prioridades = await _catalogoService.GetPrioridadesAsync();
             var usuarios = await _catalogoService.GetUsuariosAsync();
+
+            // Que estados se muestran como columna: el operador no ve "Terminado" ni "Archivado" (el estado
+            // sigue disponible para elegirlo en el detalle); el supervisor ve "Archivado" solo si lo pide.
+            estados = estados.Where(e => VeTodosLosCasos ? (!e.EsArchivo || archivados) : !e.EsFinal).ToList();
+            var visibles = estados.Select(e => e.Id).ToHashSet();
+            formularios = formularios.Where(f => visibles.Contains(f.IdEstado));
 
             var colorPorPrioridad = prioridades.ToDictionary(p => p.Id, p => p.ColorBootstrap);
             var criticas = prioridades.Where(p => p.EsCritica).Select(p => p.Id).ToHashSet();
@@ -188,6 +216,7 @@ public class HomeController : Controller
                 PrioridadIds = prioridadIds.ToList(),
                 ResponsableIds = responsableIds.ToList(),
                 GrupoIds = grupoIds.ToList(),
+                VerArchivados = VeTodosLosCasos && archivados,
                 Situaciones = cards.Select(c => c.Card).ToList(),
                 // Columnas en el orden y con los colores definidos en la tabla Estado.
                 // "Sin asignación" no es un estado: es la columna de los casos sin responsable (solo la ve quien ve todos).
@@ -268,6 +297,8 @@ public class HomeController : Controller
         {
             var formulario = await ObtenerCasoAccesibleAsync(request.FormularioId);
             if (formulario == null) return NotFound();
+            if (!await PermiteEstadoAsync(request.NuevoEstadoId))
+                return Json(new { success = false, message = "Ese estado no está disponible." });
 
             await _formularioService.CambiarEstadoAsync(
                 request.FormularioId,
@@ -280,6 +311,7 @@ public class HomeController : Controller
             await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, formulario.Id,
                 NotificacionService.TipoEstado,
                 $"{UsuarioActualNombre} pasó el caso {Caso(formulario.Id)} a {nuevo}");
+            await AvisarSiTerminoUnOperadorAsync(request.NuevoEstadoId, formulario.Id);
 
             return Json(new { success = true });
         }
@@ -313,7 +345,8 @@ public class HomeController : Controller
             ViewBag.Comentarios = await _comentarioService.GetPorFormularioAsync(formularioId);
             ViewBag.Turnos = await _turnoService.GetPorFormularioAsync(formularioId);
             ViewBag.UsuarioActualId = UsuarioActualId;
-            ViewBag.Estados = await _catalogoService.GetEstadosAsync();
+            // El operador no ve "Archivado".
+            ViewBag.Estados = (await _catalogoService.GetEstadosAsync()).Where(e => VeTodosLosCasos || !e.EsArchivo).ToList();
             ViewBag.Prioridades = await _catalogoService.GetPrioridadesAsync();
             ViewBag.ExtensionesAdjunto = string.Join(",", _adjuntoService.ExtensionesPermitidas);
             ViewBag.AdjuntosDesbloqueados = AdjuntosDesbloqueados;
@@ -501,6 +534,8 @@ public class HomeController : Controller
 
             if (request.IdEstado != estadoAnterior)
             {
+                if (!await PermiteEstadoAsync(request.IdEstado))
+                    return Json(new { success = false, message = "Ese estado no está disponible." });
                 await _formularioService.CambiarEstadoAsync(request.Id, request.IdEstado, UsuarioActualId,
                     "Estado cambiado desde el detalle");
 
@@ -509,6 +544,7 @@ public class HomeController : Controller
                 await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, request.Id,
                     NotificacionService.TipoEstado,
                     $"{UsuarioActualNombre} pasó el caso {Caso(request.Id)} a {nuevo}");
+                await AvisarSiTerminoUnOperadorAsync(request.IdEstado, request.Id);
             }
 
             // Solo administrador y supervisor reasignan; 0 = sin asignación.
