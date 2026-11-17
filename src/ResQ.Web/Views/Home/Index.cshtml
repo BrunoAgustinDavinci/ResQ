@@ -175,8 +175,8 @@
             @if (User.IsInRole(RolesSistema.Supervisor))
             {
                 <div class="tb-sel">@await Html.PartialAsync("_FiltroMultiple", Multi("responsableIds", "Asignado a", "Todos",
-                    new (string, string, int?)[] { ("0", "Sin asignación", null), (usuarioActualId.ToString(), "Yo", null) }
-                        .Concat(Model.Usuarios.Where(u => u.Id != usuarioActualId).Select(u => (u.Id.ToString(), u.NombreCompleto, (int?)null))), Model.ResponsableIds))</div>
+                    new (string, string, int?)[] { ("0", "Sin asignación", null) }
+                        .Concat(Model.Usuarios.Select(u => (u.Id.ToString(), u.NombreCompleto, (int?)null))), Model.ResponsableIds))</div>
                 @* Los casos archivados quedan ocultos; el supervisor los muestra con esta casilla. *@
                 <label class="tb-archivados">
                     <input type="checkbox" class="form-check-input" name="archivados" value="true" checked="@Model.VerArchivados" onchange="this.form.requestSubmit()" />
@@ -349,9 +349,8 @@
                 <fieldset>
                     <legend>Asignado a</legend>
                     <div class="hoja-chips">
-                        <label class="ch"><input type="checkbox" name="responsableIds" value="@usuarioActualId" checked="@Model.ResponsableIds.Contains(usuarioActualId)" />Yo</label>
                         <label class="ch"><input type="checkbox" name="responsableIds" value="0" checked="@Model.ResponsableIds.Contains(0)" />Sin asignar</label>
-                        @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
+                        @foreach (var usuario in Model.Usuarios)
                         {
                             <label class="ch"><input type="checkbox" name="responsableIds" value="@usuario.Id" checked="@Model.ResponsableIds.Contains(usuario.Id)" />@usuario.NombreCompleto</label>
                         }
