@@ -6,8 +6,10 @@
     ViewData["TituloPropio"] = true;
     ViewData["CampanaPropia"] = true;   // en celular la campana se mueve a la barra superior (ver script)
     var usuarioActualId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idActual) ? idActual : 0;
-    var hayFiltros = Model.EstadoId.HasValue || Model.PrioridadId.HasValue || Model.ResponsableId.HasValue
-                     || Model.GrupoId.HasValue || !string.IsNullOrWhiteSpace(Model.SearchTerm);
+    var hayFiltros = Model.EstadoIds.Count > 0 || Model.PrioridadIds.Count > 0 || Model.ResponsableIds.Count > 0
+                     || Model.GrupoIds.Count > 0 || !string.IsNullOrWhiteSpace(Model.SearchTerm);
+    FiltroMultipleViewModel Multi(string nombre, string etiqueta, string todos, IEnumerable<(string, string, int?)> opciones, IEnumerable<int> elegidos) =>
+        new() { Nombre = nombre, Etiqueta = etiqueta, TextoTodos = todos, Opciones = opciones.ToList(), Elegidos = elegidos.Select(i => i.ToString()).ToHashSet() };
     // Última vez que se tocó el caso, en palabras: "Hoy, 09:40", "Ayer", "Hace 3 días"...
     string Relativo(DateTime fecha)
     {
@@ -27,7 +29,7 @@
     }
     int DiasSin(DateTime fecha) => Math.Max(0, (DateTime.Now.Date - fecha.Date).Days);
     string Corto(int dias) => dias == 0 ? "Hoy" : dias == 1 ? "Ayer" : $"{dias} días";
-    var filtrosActivos = new[] { Model.PrioridadId.HasValue, Model.GrupoId.HasValue, Model.ResponsableId.HasValue }.Count(x => x);
+    var filtrosActivos = new[] { Model.PrioridadIds.Count > 0, Model.GrupoIds.Count > 0, Model.ResponsableIds.Count > 0 }.Count(x => x);
     var columnaInicial = Model.Columnas.FirstOrDefault(c => !c.EsEstadoFinal && c.Situaciones.Count > 0) ?? Model.Columnas.FirstOrDefault();
     string Iniciales(string nombre) =>
         string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
@@ -41,6 +43,7 @@
                     width: 300px; max-width: 100%; box-sizing: border-box; margin: 0; }
         .tb-busca input { border: 0; outline: none; background: transparent; font: inherit; font-size: 14px; width: 100%; color: var(--text-main); }
         .tb-sel { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #5B6563; margin: 0; }
+        .tb-sel .rp-multi { min-width: 170px; }
         .tb-sel select { font: inherit; font-size: 14px; font-weight: 500; color: var(--text-main); background-color: #FFFFFF; border: 1px solid #DDD6CB; border-radius: 10px;
                          padding: 0 12px; min-width: 160px; height: 44px; }
         .tb-vista { margin-left: auto; display: flex; gap: 4px; background: #ECE7DF; padding: 4px; border-radius: 12px; }
@@ -164,47 +167,15 @@
     </header>
 
     <div id="barraFiltros" class="tb-filtros@(hayFiltros ? " abierto" : "")" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
-        <form id="filtrosSituaciones" method="get" asp-action="Index" style="display: contents">
-            <label class="tb-sel">Estado
-                <select name="estadoId" onchange="this.form.submit()" class="form-select">
-                    <option value="">Todos</option>
-                    @foreach (var estado in Model.Estados)
-                    {
-                        <option value="@estado.Id" selected="@(estado.Id == Model.EstadoId)">@estado.Nombre</option>
-                    }
-                </select>
-            </label>
-            <label class="tb-sel">Prioridad
-                <select name="prioridadId" onchange="this.form.submit()" class="form-select">
-                    <option value="">Todas</option>
-                    @foreach (var prioridad in Model.Prioridades)
-                    {
-                        <option value="@prioridad.Id" selected="@(prioridad.Id == Model.PrioridadId)">@prioridad.Nombre</option>
-                    }
-                </select>
-            </label>
-            <label class="tb-sel">Grupo de evaluación
-                <select name="grupoId" onchange="this.form.submit()" class="form-select">
-                    <option value="">Todos</option>
-                    @foreach (var grupo in Model.Grupos)
-                    {
-                        <option value="@grupo.Id" selected="@(grupo.Id == Model.GrupoId)">@grupo.Nombre</option>
-                    }
-                </select>
-            </label>
+        <form id="filtrosSituaciones" method="get" asp-action="Index" data-autoenviar style="display: contents">
+            <div class="tb-sel">@await Html.PartialAsync("_FiltroMultiple", Multi("estadoIds", "Estado", "Todos", Model.Estados.Select(e => (e.Id.ToString(), e.Nombre, (int?)null)), Model.EstadoIds))</div>
+            <div class="tb-sel">@await Html.PartialAsync("_FiltroMultiple", Multi("prioridadIds", "Prioridad", "Todas", Model.Prioridades.Select(p => (p.Id.ToString(), p.Nombre, (int?)null)), Model.PrioridadIds))</div>
+            <div class="tb-sel">@await Html.PartialAsync("_FiltroMultiple", Multi("grupoIds", "Grupo de evaluación", "Todos", Model.Grupos.Select(g => (g.Id.ToString(), g.Nombre, (int?)null)), Model.GrupoIds))</div>
             @if (User.IsInRole(RolesSistema.Supervisor))
             {
-                <label class="tb-sel" for="filtroResponsable">Asignado a
-                    <select id="filtroResponsable" name="responsableId" onchange="this.form.submit()" class="form-select">
-                        <option value="">Todos</option>
-                        <option value="0" selected="@(Model.ResponsableId == 0)">Sin asignación</option>
-                        <option value="@usuarioActualId" selected="@(Model.ResponsableId == usuarioActualId)">Yo</option>
-                        @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
-                        {
-                            <option value="@usuario.Id" selected="@(usuario.Id == Model.ResponsableId)">@usuario.NombreCompleto</option>
-                        }
-                    </select>
-                </label>
+                <div class="tb-sel">@await Html.PartialAsync("_FiltroMultiple", Multi("responsableIds", "Asignado a", "Todos",
+                    new (string, string, int?)[] { ("0", "Sin asignación", null), (usuarioActualId.ToString(), "Yo", null) }
+                        .Concat(Model.Usuarios.Where(u => u.Id != usuarioActualId).Select(u => (u.Id.ToString(), u.NombreCompleto, (int?)null))), Model.ResponsableIds))</div>
             }
         </form>
         @* Los combos filtran al cambiar (onchange) y el texto con Enter: el boton
@@ -352,20 +323,18 @@
             <fieldset>
                 <legend>Prioridad</legend>
                 <div class="hoja-chips">
-                    <label class="ch"><input type="radio" name="prioridadId" value="" checked="@(!Model.PrioridadId.HasValue)" />Todas</label>
                     @foreach (var prioridad in Model.Prioridades)
                     {
-                        <label class="ch"><input type="radio" name="prioridadId" value="@prioridad.Id" checked="@(prioridad.Id == Model.PrioridadId)" />@prioridad.Nombre</label>
+                        <label class="ch"><input type="checkbox" name="prioridadIds" value="@prioridad.Id" checked="@Model.PrioridadIds.Contains(prioridad.Id)" />@prioridad.Nombre</label>
                     }
                 </div>
             </fieldset>
             <fieldset>
                 <legend>Grupo de evaluación</legend>
                 <div class="hoja-chips">
-                    <label class="ch"><input type="radio" name="grupoId" value="" checked="@(!Model.GrupoId.HasValue)" />Todos</label>
                     @foreach (var grupo in Model.Grupos)
                     {
-                        <label class="ch"><input type="radio" name="grupoId" value="@grupo.Id" checked="@(grupo.Id == Model.GrupoId)" />@grupo.Nombre</label>
+                        <label class="ch"><input type="checkbox" name="grupoIds" value="@grupo.Id" checked="@Model.GrupoIds.Contains(grupo.Id)" />@grupo.Nombre</label>
                     }
                 </div>
             </fieldset>
@@ -374,13 +343,12 @@
                 <fieldset>
                     <legend>Asignado a</legend>
                     <div class="hoja-chips">
-                        <label class="ch"><input type="radio" name="responsableId" value="@usuarioActualId" checked="@(Model.ResponsableId == usuarioActualId)" />Yo</label>
-                        <label class="ch"><input type="radio" name="responsableId" value="0" checked="@(Model.ResponsableId == 0)" />Sin asignar</label>
+                        <label class="ch"><input type="checkbox" name="responsableIds" value="@usuarioActualId" checked="@Model.ResponsableIds.Contains(usuarioActualId)" />Yo</label>
+                        <label class="ch"><input type="checkbox" name="responsableIds" value="0" checked="@Model.ResponsableIds.Contains(0)" />Sin asignar</label>
                         @foreach (var usuario in Model.Usuarios.Where(u => u.Id != usuarioActualId))
                         {
-                            <label class="ch"><input type="radio" name="responsableId" value="@usuario.Id" checked="@(usuario.Id == Model.ResponsableId)" />@usuario.NombreCompleto</label>
+                            <label class="ch"><input type="checkbox" name="responsableIds" value="@usuario.Id" checked="@Model.ResponsableIds.Contains(usuario.Id)" />@usuario.NombreCompleto</label>
                         }
-                        <label class="ch"><input type="radio" name="responsableId" value="" checked="@(!Model.ResponsableId.HasValue)" />Todas las personas</label>
                     </div>
                 </fieldset>
             }
@@ -401,6 +369,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/filtro-multiple.js" asp-append-version="true"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     <script>
         // MAPA-01: toggle Tablero/Mapa. El mapa se inicializa recien la primera
@@ -751,6 +720,22 @@
             const boton = document.getElementById('btnGuardarDetalle');
             if (boton) boton.disabled = !hayCambiosSinGuardar();
         };
+
+        async function eliminarCaso(id) {
+            if (!confirm('¿Eliminar esta situación? Se borran su historial, comentarios, turnos y adjuntos. No se puede deshacer.')) return;
+            try {
+                const res = await resqFetchJson('/Home/EliminarCaso', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(id)
+                });
+                if (!res.success) throw new Error(res.message);
+                valoresOriginales = null;   // sin aviso de "cambios sin guardar" al recargar
+                location.reload();
+            } catch (e) {
+                resqAviso(e.message || 'No se pudo eliminar el caso.');
+            }
+        }
 
         const irAComentarios = () =>
             document.getElementById('seccionComentarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

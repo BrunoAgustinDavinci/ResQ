@@ -115,8 +115,8 @@ public class FiltroYBuscadorTests
         var m = await Sembrar();
         var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
-        var educacion = IdsMostrados(await controller.Index(null, null, null, null, grupoId: m.Educacion.Id));
-        var salud = IdsMostrados(await controller.Index(null, null, null, null, grupoId: m.Salud.Id));
+        var educacion = IdsMostrados(await controller.Index(null, null, null, null, grupoIds: new[] { m.Educacion.Id }));
+        var salud = IdsMostrados(await controller.Index(null, null, null, null, grupoIds: new[] { m.Salud.Id }));
         var todos = IdsMostrados(await controller.Index(null, null, null, null));
 
         Assert.Equal(new[] { m.CasoDeAna.Id }, educacion);
@@ -130,9 +130,9 @@ public class FiltroYBuscadorTests
         var m = await Sembrar();
         var controller = CrearController(m.Context, m.Ana, RolesSistema.Supervisor);
 
-        var vm = (HomeIndexViewModel)((ViewResult)await controller.Index(null, null, null, null, m.Salud.Id)).Model!;
+        var vm = (HomeIndexViewModel)((ViewResult)await controller.Index(null, null, null, null, new[] { m.Salud.Id })).Model!;
 
-        Assert.Equal(m.Salud.Id, vm.GrupoId);
+        Assert.Equal(new[] { m.Salud.Id }, vm.GrupoIds);
         Assert.Equal(new[] { "Educación", "Salud" }.Order(), vm.Grupos.Select(g => g.Nombre).Order());
     }
 

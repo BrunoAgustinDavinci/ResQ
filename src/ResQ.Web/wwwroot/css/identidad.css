@@ -434,3 +434,9 @@ h1, h2, h3, h4, h5, .font-manrope {
     .pg-titulo { font-size: 28px; }
     .pg .dt-btn { flex: 1; }
 }
+
+/* Desplegables con casillas (filtros de Reportes y de Situaciones). */
+.rp-multi-btn { background-color: #FFFFFF; }
+.rp-multi-menu { max-height: 260px; overflow-y: auto; min-width: 100%; }
+.rp-multi-op { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; margin: 0; }
+.rp-multi-op:hover { background: #F6F3EE; }

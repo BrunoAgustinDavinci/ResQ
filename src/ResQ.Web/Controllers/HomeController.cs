@@ -123,7 +123,7 @@ public class HomeController : Controller
         return Json(new { success = true });
     }
 
-    public async Task<IActionResult> Index(string? searchTerm, int? estadoId, int? prioridadId, int? responsableId, int? grupoId = null)
+    public async Task<IActionResult> Index(string? searchTerm, int[]? estadoIds = null, int[]? prioridadIds = null, int[]? responsableIds = null, int[]? grupoIds = null)
     {
         try
         {
@@ -135,18 +135,20 @@ public class HomeController : Controller
             if (!string.IsNullOrEmpty(searchTerm))
                 formularios = formularios.Where(f => CoincideConLaBusqueda(f, searchTerm));
 
-            if (estadoId.HasValue)
-                formularios = formularios.Where(f => f.IdEstado == estadoId.Value);
+            estadoIds ??= []; prioridadIds ??= []; responsableIds ??= []; grupoIds ??= [];
 
-            if (prioridadId.HasValue)
-                formularios = formularios.Where(f => f.IdPrioridad == prioridadId.Value);
+            if (estadoIds.Length > 0)
+                formularios = formularios.Where(f => estadoIds.Contains(f.IdEstado));
+
+            if (prioridadIds.Length > 0)
+                formularios = formularios.Where(f => prioridadIds.Contains(f.IdPrioridad));
 
             // 0 = casos sin asignar.
-            if (responsableId.HasValue)
-                formularios = formularios.Where(f => f.IdUsuarioResponsable == (responsableId.Value > 0 ? responsableId.Value : null));
+            if (responsableIds.Length > 0)
+                formularios = formularios.Where(f => responsableIds.Contains(f.IdUsuarioResponsable ?? 0));
 
-            if (grupoId.HasValue)
-                formularios = formularios.Where(f => f.GruposConProblemas.Contains(grupoId.Value));
+            if (grupoIds.Length > 0)
+                formularios = formularios.Where(f => f.GruposConProblemas.Any(g => grupoIds.Contains(g)));
 
             var estados = await _catalogoService.GetEstadosAsync();
             var prioridades = await _catalogoService.GetPrioridadesAsync();
@@ -182,10 +184,10 @@ public class HomeController : Controller
             var viewModel = new HomeIndexViewModel
             {
                 SearchTerm = searchTerm,
-                EstadoId = estadoId,
-                PrioridadId = prioridadId,
-                ResponsableId = responsableId,
-                GrupoId = grupoId,
+                EstadoIds = estadoIds.ToList(),
+                PrioridadIds = prioridadIds.ToList(),
+                ResponsableIds = responsableIds.ToList(),
+                GrupoIds = grupoIds.ToList(),
                 Situaciones = cards.Select(c => c.Card).ToList(),
                 // Columnas en el orden y con los colores definidos en la tabla Estado.
                 // "Sin asignación" no es un estado: es la columna de los casos sin responsable (solo la ve quien ve todos).
@@ -408,6 +410,34 @@ public class HomeController : Controller
         // Sin fileDownloadName el navegador abre PDF e imagenes en la pestaña en
         // vez de descargarlos, que es lo comodo para revisar un caso.
         return File(archivo.Value.Contenido, tipo);
+    }
+
+    /// <summary>Solo el supervisor borra casos. Se borra todo: historial, comentarios, turnos y adjuntos (incluidos los archivos).</summary>
+    [HttpPost]
+    [Authorize(Roles = RolesSistema.Supervisor)]
+    public async Task<IActionResult> EliminarCaso([FromBody] int formularioId)
+    {
+        try
+        {
+            var caso = await ObtenerCasoAccesibleAsync(formularioId);
+            if (caso == null) return Json(new { success = false, message = "El caso no existe." });
+
+            foreach (var adjunto in await _adjuntoService.GetPorFormularioAsync(formularioId))
+                await _adjuntoService.EliminarAsync(adjunto.Id);
+
+            await _formularioService.DeleteAsync(formularioId);
+
+            // Queda constancia en el log del sistema (sin datos personales del menor).
+            await HttpContext.RequestServices.GetRequiredService<IAuditoriaService>()
+                .RegistrarAsync(UsuarioActualId, "Eliminar", "Formulario", $"Caso {Caso(formularioId)} eliminado.");
+
+            return Json(new { success = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al eliminar el caso {Id}", formularioId);
+            return Json(new { success = false, message = "No se pudo eliminar el caso." });
+        }
     }
 
     [HttpPost]

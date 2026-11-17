@@ -401,6 +401,15 @@
                         }
                         <div id="familiarMsg" class="small" role="status" aria-live="polite"></div>
                     </section>
+
+                    @if (User.IsInRole(ResQ.Domain.Common.RolesSistema.Supervisor))
+                    {
+                        <section class="dt-panel">
+                            <h2 class="dt-h">Eliminar situación</h2>
+                            <p class="dt-texto mb-0">Borra el caso con su historial, comentarios, turnos y adjuntos. No se puede deshacer.</p>
+                            <button type="button" class="dt-btn peligro align-self-start" onclick="eliminarCaso(@Model.Id)">Eliminar situación</button>
+                        </section>
+                    }
                 </div>
             </div>
         </div>

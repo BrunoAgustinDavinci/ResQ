@@ -61,6 +61,7 @@
 }
 
 @section Scripts {
+    <script src="~/js/filtro-multiple.js" asp-append-version="true"></script>
     <script>
         // Descargas: la pantalla se bloquea hasta que termina (un segundo clic cancelaba la primera descarga).
         document.querySelectorAll('.rp-descarga').forEach(enlace => enlace.addEventListener('click', async e => {
@@ -86,19 +87,6 @@
             }
         }));
 
-        // Desplegables con casillas: el boton resume lo elegido.
-        function resumir(multi) {
-            const marcadas = [...multi.querySelectorAll('input:checked')];
-            multi.querySelector('[data-resumen]').textContent =
-                marcadas.length === 0 ? multi.dataset.todos
-                : marcadas.length === 1 ? marcadas[0].nextElementSibling.textContent.trim()
-                : marcadas.length + ' seleccionados';
-        }
-        document.querySelectorAll('[data-multi]').forEach(m => {
-            resumir(m);
-            m.addEventListener('change', () => resumir(m));
-        });
-
         // Los criterios disponibles son los de los grupos elegidos (sin grupo elegido, todos).
         const gruposMulti = document.querySelector('input[name="GrupoIds"]')?.closest('[data-multi]');
         const criteriosMulti = document.querySelector('[data-criterios] [data-multi]');
@@ -110,7 +98,7 @@
                 op.hidden = !ok;
                 if (!ok) op.querySelector('input').checked = false;
             });
-            resumir(criteriosMulti);
+            resumirMulti(criteriosMulti);
         }
         gruposMulti?.addEventListener('change', filtrarCriterios);
         filtrarCriterios();
@@ -148,10 +136,6 @@
         .rp-bloqueo-caja { background: #FFFFFF; border-radius: 14px; padding: 16px 22px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
         .rp-gfila { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 36px; gap: 10px; align-items: center; font-size: 13px; }
         .rp-gnom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .rp-multi-btn { background-color: #FFFFFF; }
-        .rp-multi-menu { max-height: 260px; overflow-y: auto; min-width: 100%; }
-        .rp-multi-op { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; margin: 0; }
-        .rp-multi-op:hover { background: #F6F3EE; }
         .rp-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1F5C55; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
         .rp-avatar.sin { background: transparent; border: 1.5px dashed #A79E93; color: #6B635A; box-sizing: border-box; }
     </style>

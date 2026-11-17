@@ -4,12 +4,13 @@ public class HomeIndexViewModel
 {
     // Filtros
     public string? SearchTerm { get; set; }
-    public int? EstadoId { get; set; }
-    public int? PrioridadId { get; set; }
-    public int? ResponsableId { get; set; }
+    // Cada filtro admite varias opciones (?prioridadIds=1&prioridadIds=2). Responsable 0 = sin asignar.
+    public List<int> EstadoIds { get; set; } = new();
+    public List<int> PrioridadIds { get; set; } = new();
+    public List<int> ResponsableIds { get; set; } = new();
 
-    /// <summary>FIL-01: grupo de evaluacion (Salud, Educacion, ...).</summary>
-    public int? GrupoId { get; set; }
+    /// <summary>FIL-01: grupos de evaluacion (Salud, Educacion, ...).</summary>
+    public List<int> GrupoIds { get; set; } = new();
 
     // Columnas Kanban (dinámicas desde BD)
     public List<KanbanColumnaViewModel> Columnas { get; set; } = new();
