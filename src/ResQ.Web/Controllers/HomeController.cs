@@ -307,10 +307,12 @@ public class HomeController : Controller
                 "Estado cambiado desde el tablero Kanban");
 
             var estados = await _catalogoService.GetEstadosAsync();
-            var nuevo = estados.FirstOrDefault(e => e.Id == request.NuevoEstadoId)?.Nombre ?? "otro estado";
-            await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, formulario.Id,
-                NotificacionService.TipoEstado,
-                $"{UsuarioActualNombre} pasó el caso {Caso(formulario.Id)} a {nuevo}");
+            var destino = estados.FirstOrDefault(e => e.Id == request.NuevoEstadoId);
+            // Archivar es cosa del supervisor: no se le avisa al operador.
+            if (destino?.EsArchivo != true)
+                await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, formulario.Id,
+                    NotificacionService.TipoEstado,
+                    $"{UsuarioActualNombre} pasó el caso {Caso(formulario.Id)} a {destino?.Nombre ?? "otro estado"}");
             await AvisarSiTerminoUnOperadorAsync(request.NuevoEstadoId, formulario.Id);
 
             return Json(new { success = true });
@@ -512,10 +514,12 @@ public class HomeController : Controller
                     "Estado cambiado desde el detalle");
 
                 var estados = await _catalogoService.GetEstadosAsync();
-                var nuevo = estados.FirstOrDefault(e => e.Id == request.IdEstado)?.Nombre ?? "otro estado";
-                await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, request.Id,
-                    NotificacionService.TipoEstado,
-                    $"{UsuarioActualNombre} pasó el caso {Caso(request.Id)} a {nuevo}");
+                var destino = estados.FirstOrDefault(e => e.Id == request.IdEstado);
+                // Archivar es cosa del supervisor: no se le avisa al operador.
+                if (destino?.EsArchivo != true)
+                    await AvisarAlResponsableAsync(formulario.IdUsuarioResponsable, request.Id,
+                        NotificacionService.TipoEstado,
+                        $"{UsuarioActualNombre} pasó el caso {Caso(request.Id)} a {destino?.Nombre ?? "otro estado"}");
                 await AvisarSiTerminoUnOperadorAsync(request.IdEstado, request.Id);
             }
 
