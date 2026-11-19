@@ -1,7 +1,7 @@
 # ResQ
 
 Sistema de gestión de situaciones de vulnerabilidad infantil para la Dirección de
-Derechos de la Adolescencia (DDA) del Municipio de San Miguel, Buenos Aires.
+Articulación de San Miguel (Municipio de San Miguel, Buenos Aires).
 
 Trabajo de tesis.
 
@@ -9,19 +9,52 @@ Trabajo de tesis.
 
 ## Qué resuelve
 
-La DDA recibe reportes de situaciones de vulnerabilidad de niños, niñas y
+La Dirección recibe reportes de situaciones de vulnerabilidad de niños, niñas y
 adolescentes desde escuelas, hospitales, juzgados y otras instituciones. Antes
 de ResQ ese seguimiento se hacía en planillas sueltas, sin trazabilidad de quién
 modificó qué ni un panorama agregado del estado de los casos.
 
 ResQ centraliza el circuito completo:
 
-- **Ingreso** de la situación mediante un formulario con criterios de evaluación
-  agrupados (vulnerabilidad familiar, salud, escolaridad, etc.).
-- **Seguimiento** en un tablero Kanban por estado, con asignación de responsable.
-- **Trazabilidad**: cada cambio queda registrado con autor y fecha.
-- **Reportes** filtrables y exportables para informes de gestión.
-- **Carga masiva** desde una plantilla Excel, para instituciones sin acceso al sistema.
+- **Ingreso** por un formulario público (con captcha) o por carga masiva desde
+  Excel. Los pedidos llegan a una **Bandeja** donde el supervisor los revisa uno
+  por uno, los acepta (con prioridad y responsable) o los rechaza con motivo.
+- **Seguimiento** en un tablero por estado (En Progreso, Demorado, Terminado,
+  Archivado), con vista de mapa. Los casos sin responsable van a una columna
+  aparte, "Sin asignación", que solo ve el supervisor.
+- **Trazabilidad**: cada cambio queda registrado con autor y fecha. Los comentarios,
+  adjuntos y turnos de cada caso viven en su detalle.
+- **Avisos**: notificaciones en la campana y por mail (asignaciones, cambios de
+  estado, casos externos nuevos, turnos).
+- **Reportes** con filtros de varias opciones (grupo, criterio, institución,
+  responsable, estado, prioridad, zona, edad y fechas), gráficos por grupo de
+  evaluación y exportación a Excel y PDF.
+- **App móvil** (APK de Android) con lo esencial para el trabajo en calle.
+
+### Roles
+
+| | Supervisor | Operador |
+|---|---|---|
+| Ve | Todos los casos y todas las columnas (Archivado a pedido) | Solo sus casos; sin las columnas Terminado, Archivado y Sin asignación |
+| Asigna y reasigna casos | Sí | No |
+| Pasa un caso a Terminado | Sí | Sí, con confirmación (se avisa a los supervisores) |
+| Archiva | Sí | No |
+| Bandeja de pedidos, Reportes, Administración | Sí | No |
+
+### Ciclo de un caso
+
+```mermaid
+flowchart LR
+    P["Pedido (formulario público o Excel)"] --> B["Bandeja del supervisor"]
+    B -- rechaza --> R["Rechazado, con motivo"]
+    B -- acepta --> C["Caso en En Progreso"]
+    C -- sin responsable --> SA["Columna Sin asignación"]
+    SA -- se asigna --> C
+    C <--> D["Demorado"]
+    C --> T["Terminado (el operador confirma)"]
+    D --> T
+    T -- supervisor --> A["Archivado"]
+```
 
 ---
 
@@ -29,13 +62,15 @@ ResQ centraliza el circuito completo:
 
 | Componente | Tecnología |
 |---|---|
-| Framework | ASP.NET Core MVC 8.0 |
-| ORM | Entity Framework Core 8.0 |
-| Base de datos | SQL Server (Express) |
+| Framework | ASP.NET Core MVC (.NET 10) |
+| ORM | Entity Framework Core 10 |
+| Base de datos | SQL Server (Express en desarrollo, Azure SQL en producción) |
 | Front-end | Razor Views, Bootstrap 5.3, SortableJS |
-| Autenticación | Cookie Authentication + BCrypt + MFA por correo |
+| Autenticación | Cookie Authentication + BCrypt + MFA por correo (MailKit), una sesión activa por usuario |
 | Tests | xUnit + EF Core InMemory |
 | Exportación | ClosedXML (Excel), QuestPDF (PDF) |
+| App móvil | Capacitor (APK de Android que envuelve la web publicada; ver `mobile/README.md`) |
+| Anti-spam (formulario público) | Cloudflare Turnstile + honeypot + límite de envíos por IP y mail |
 
 ---
 
@@ -97,6 +132,10 @@ erDiagram
     Formulario ||--o{ Adjunto : tiene
     Formulario ||--o{ Historial : tiene
     Historial  ||--o{ HistorialDetalle : detalla
+    Formulario ||--o{ Comentario : tiene
+    Formulario ||--o{ Turno : tiene
+    Usuario ||--o{ Notificacion : recibe
+    FormularioExterno ||--o| Formulario : "se acepta como"
 
     Formulario {
         int Id PK
@@ -169,10 +208,18 @@ sequenceDiagram
         L->>M: genera código de 6 dígitos (vence en 10 min)
         M-->>U: envía el código por correo
         U->>M: ingresa el código
-        M->>H: crea la cookie de sesión (7 días)
+        M->>H: crea la cookie de sesión (vence a los 30 min sin actividad)
         M->>M: registra el login en LogSistema
     end
 ```
+
+La sesión dura mientras haya actividad: se cierra a los 30 minutos sin tocar la
+pantalla, al cerrar el navegador o la app (salvo "Recordarme" en escritorio) y
+cuando alguien inicia sesión con el mismo usuario en otro dispositivo (gana el
+último login; la pantalla de ingreso lo avisa).
+
+Una cuenta nueva usa un solo código: el que llega por mail al crearla verifica el
+correo y lleva directo a elegir la contraseña propia.
 
 ---
 
@@ -180,7 +227,7 @@ sequenceDiagram
 
 ### Requisitos
 
-- .NET SDK 8.0 o superior
+- .NET SDK 10
 - SQL Server (Express alcanza)
 - `sqlcmd` (viene con las Client Tools de SQL Server)
 
@@ -250,6 +297,13 @@ Sin SMTP configurado el sistema sigue siendo usable en desarrollo: la pantalla d
 MFA muestra el código directamente, con un cartel que aclara que es modo
 desarrollo. Ese bloque no aparece fuera de `Development`.
 
+El captcha del formulario público (Cloudflare Turnstile) viene con las claves de
+prueba públicas de Cloudflare en `appsettings.json`: el widget siempre pide hacer
+clic y el servidor siempre aprueba. En
+producción se cargan las del widget real como variables de entorno
+`Turnstile__SiteKey` y `Turnstile__SecretKey`. Si Cloudflare no responde, el
+pedido se acepta igual (siguen el honeypot y el límite de envíos).
+
 ### 6. Ejecutar
 
 ```bash
@@ -258,23 +312,54 @@ dotnet run --project src/ResQ.Web
 
 La aplicación queda en `https://localhost:7001`.
 
+### 7. Publicar en Azure
+
+Producción corre en Azure App Service (Linux, plan B1, Chile Central) con Azure
+SQL, en el grupo de recursos `ResQ` y la app `resq-sanmiguel`. Los secretos van
+como variables de entorno de la app: `ConnectionStrings__DefaultConnection`,
+`Encryption__Key`, `SmtpSettings__UserName`, `SmtpSettings__Password`,
+`SmtpSettings__FromEmail`, `Turnstile__SiteKey` y `Turnstile__SecretKey`.
+
+```bash
+dotnet publish src/ResQ.Web -c Release -o ../resq-publish
+tar.exe -a -c -f ../resq-publish.zip -C ../resq-publish *
+az webapp deploy --resource-group ResQ --name resq-sanmiguel --src-path ../resq-publish.zip --type zip
+```
+
+> [!NOTE]
+> El zip se arma con `tar.exe` y no con `Compress-Archive`: PowerShell 5.1 guarda
+> las rutas con `\` y el deploy en Linux falla.
+
 ---
 
 ## Usuarios de prueba
 
-Los datos semilla de `INSERT_RESQ.sql` incluyen cinco usuarias. Las contraseñas están
-en texto plano a propósito, para poder entrar durante el desarrollo:
+Los datos semilla de `INSERT_RESQ.sql` incluyen cinco usuarios; los tres de abajo
+usan la contraseña `123` (los otros dos son cuentas de Gabriel Cavasso, supervisor
+y operador). Están en texto plano a propósito, para poder entrar durante el desarrollo:
 `ValidateCredentialsAsync` detecta si la contraseña guardada es un hash BCrypt
 (empieza con `$2`) y, si no lo es, compara en texto plano.
 
 | Email | Rol |
 |---|---|
-| `lfernandez@resq.org` | Administrador |
-| `mgonzalez@resq.org` | Supervisor |
-| `jperez@resq.org` | Operador |
+| `resq.sanmiguel@gmail.com` | Supervisor |
+| `lourdesresq@gmail.com` | Operador (Lourdes Nunes) |
+| `agustinresq@gmail.com` | Operador (Agustín Bruno) |
 
 Los usuarios creados desde la aplicación **sí** guardan la contraseña hasheada
 con BCrypt.
+
+---
+
+## App móvil (APK)
+
+La app de Android es un contenedor (Capacitor) que abre la web publicada en Azure
+a pantalla completa: no tiene lógica propia, así que un cambio en la web llega al
+celular sin generar otro APK. En el celular se muestran solo Situaciones (lista
+compacta con filtros y detalle), Entidades y Ajustes de mi cuenta; el resto de
+las pantallas están bloqueadas. Cerrar la app cierra la sesión.
+
+Pasos para generar el APK y limitaciones: [mobile/README.md](mobile/README.md).
 
 ---
 
@@ -284,7 +369,7 @@ con BCrypt.
 dotnet test
 ```
 
-78 tests que cubren la lógica de negocio: encriptación, autenticación y MFA,
+Tests que cubren la lógica de negocio: encriptación, autenticación y MFA,
 formularios, reportes con filtros, y exportación e importación de Excel.
 
 Corren contra el proveedor InMemory de EF Core, sin necesidad de una base real.
@@ -339,7 +424,8 @@ ResQ/
 ├── tests/
 │   └── ResQ.Tests/            Tests unitarios y de integración
 ├── CreateResQ.sql             Esquema de la base
-├── INSERT_RESQ.sql            Datos semilla: maestros y usuarias
+├── INSERT_RESQ.sql            Datos semilla: maestros y usuarios
 ├── INSERT_CASOS.sql           Datos semilla: casos de ejemplo
+├── mobile/                    Proyecto Capacitor para generar el APK
 └── ResQ.sln
 ```

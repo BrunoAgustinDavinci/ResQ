@@ -98,7 +98,7 @@ src/ResQ.Web/App_Data/
 
 # Documentos locales y archivos de Visual Studio
 docs/diagramas/
-docs/arquitectura/
+docs/
 src/ResQ.Web/Properties/PublishProfiles/
 src/ResQ.Web/Properties/ServiceDependencies/
 mobile/android/.idea/
