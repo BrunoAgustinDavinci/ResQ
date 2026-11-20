@@ -60,7 +60,7 @@ public class ModeloRelacionesTests
     {
         // No alcanza con que EF tenga la propiedad: la columna tiene que existir
         // con ese mismo nombre en CreateResQ.sql, que es como se crea la base real.
-        var script = File.ReadAllText(RutaDe("CreateResQ.sql"));
+        var script = File.ReadAllText(RutaDe("sql/CreateResQ.sql"));
 
         using var context = TestDbContextFactory.Create();
 

@@ -72,7 +72,7 @@ verifica el correo y lleva a elegir la contraseña.
 
 ## Usuarios de prueba
 
-Los datos semilla de `INSERT_RESQ.sql` incluyen cinco usuarios; los tres de abajo
+Los datos semilla de `sql/INSERT_RESQ.sql` incluyen cinco usuarios; los tres de abajo
 usan la contraseña `123` (los otros dos son cuentas de Gabriel Cavasso, supervisor
 y operador). Están en texto plano a propósito, para poder entrar durante el desarrollo:
 `ValidateCredentialsAsync` detecta si la contraseña guardada es un hash BCrypt
@@ -161,9 +161,7 @@ ResQ/
 │   └── ResQ.Web/              Controllers, Views y ViewModels
 ├── tests/
 │   └── ResQ.Tests/            Tests unitarios y de integración
-├── CreateResQ.sql             Esquema de la base
-├── INSERT_RESQ.sql            Datos semilla: maestros y usuarios
-├── INSERT_CASOS.sql           Datos semilla: casos de ejemplo
+├── sql/                       Esquema de la base y datos semilla
 ├── mobile/                    Proyecto Capacitor para generar el APK
 └── ResQ.sln
 ```
