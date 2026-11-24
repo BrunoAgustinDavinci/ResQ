@@ -38,7 +38,7 @@ public class CasosExternosController : Controller
         {
             Total = pendientes.Count,
             PrioridadId = prioridadId,
-            ResponsableId = responsableId ?? UsuarioActualId
+            ResponsableId = responsableId ?? 0
         };
 
         if (pendientes.Count == 0) return View(vm);
