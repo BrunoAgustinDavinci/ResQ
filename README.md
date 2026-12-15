@@ -72,9 +72,9 @@ verifica el correo y lleva a elegir la contraseña.
 
 ## Usuarios de prueba
 
-Los datos semilla de `sql/INSERT_RESQ.sql` incluyen cinco usuarios; los tres de abajo
-usan la contraseña `123` (los otros dos son cuentas de Gabriel Cavasso, supervisor
-y operador). Están en texto plano a propósito, para poder entrar durante el desarrollo:
+Los datos semilla de `sql/INSERT_RESQ.sql` incluyen cinco usuarios (los tres de abajo y dos
+cuentas de Gabriel Cavasso, supervisor y operador). Las contraseñas están en el
+script. Están en texto plano a propósito, para poder entrar durante el desarrollo:
 `ValidateCredentialsAsync` detecta si la contraseña guardada es un hash BCrypt
 (empieza con `$2`) y, si no lo es, compara en texto plano.
 
