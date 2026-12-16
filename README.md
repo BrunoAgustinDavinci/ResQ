@@ -62,7 +62,7 @@ ResQ centraliza el circuito completo:
 ## Acceso
 
 La aplicación está publicada en:
-https://resq-sanmiguel-cwbnhsd7e9f8fjhw.chilecentral-01.azurewebsites.net
+https://resqsanmiguel-e0gsgcgzcjfybngn.chilecentral-01.azurewebsites.net
 
 Al iniciar sesión, el sistema envía por mail un código de verificación de 6 dígitos
 (vence en 10 minutos). Las cuentas nuevas reciben un único código por mail, que
