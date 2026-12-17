@@ -198,8 +198,8 @@ public class FormularioController : Controller
         Edad = fila.Edad,
         Calle = fila.Calle,
         Altura = fila.Altura ?? string.Empty,
-        // El Google Form no pide codigo postal: se corrige despues desde el detalle.
-        CodigoPostal = ValidacionImportacion.CodigoPostalPorDefecto,
+        // Si el formulario no trae codigo postal, queda el de San Miguel centro (se corrige desde el detalle).
+        CodigoPostal = fila.CodigoPostal ?? ValidacionImportacion.CodigoPostalPorDefecto,
         Comentarios = fila.Comentarios,
         MesaArticulacion = fila.MesaArticulacion,
         EntidadId = fila.EntidadId,

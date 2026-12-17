@@ -74,28 +74,29 @@ public class ImportacionControllerTests
         var hoja = workbook.Worksheets.Add("Respuestas de formulario 1");
         var encabezados = new[]
         {
-            "Marca temporal", "Correo", "Apellido y Nombre del niño/a", "DNI", "Fecha de Nacimiento*", "Domicilio",
+            "Marca temporal", "Correo", "Apellido y Nombre del niño/a", "DNI", "Fecha de Nacimiento*", "Calle", "Numero",
             "GRUPO Nº1: SALUD", "¿Requiere mesa de articulación?", "Área que solicita el ingreso a la DDA*",
             "Apellido y nombre del/la solicitante*", "Teléfono de contacto"
         };
         for (var c = 0; c < encabezados.Length; c++) hoja.Cell(1, c + 1).Value = encabezados[c];
 
-        void Fila(int r, string dni, string domicilio)
+        void Fila(int r, string dni, string numero)
         {
             hoja.Cell(r, 1).Value = new DateTime(2026, 10, 5, 19, 43, 0);
             hoja.Cell(r, 2).Value = "a@b.com";
             hoja.Cell(r, 3).Value = "Mario Gutierrez";
             hoja.Cell(r, 4).Value = dni;
             hoja.Cell(r, 5).Value = DateTime.Today.AddYears(-6);
-            hoja.Cell(r, 6).Value = domicilio;
-            hoja.Cell(r, 7).Value = "SIN PROBLEMAS DE SALUD.";
-            hoja.Cell(r, 8).Value = "No";
-            hoja.Cell(r, 9).Value = area;
-            hoja.Cell(r, 10).Value = "Alberto Martinez";
-            hoja.Cell(r, 11).Value = "1130221838";
+            hoja.Cell(r, 6).Value = "Dr Angel Gallardo";
+            hoja.Cell(r, 7).Value = numero;
+            hoja.Cell(r, 8).Value = "SIN PROBLEMAS DE SALUD.";
+            hoja.Cell(r, 9).Value = "No";
+            hoja.Cell(r, 10).Value = area;
+            hoja.Cell(r, 11).Value = "Alberto Martinez";
+            hoja.Cell(r, 12).Value = "1130221838";
         }
-        Fila(2, "80569754", "Dr Angel Gallardo 842");
-        Fila(3, "80569755", "Sin numero");   // fila invalida
+        Fila(2, "80569754", "842");
+        Fila(3, "80569755", "sin numero");   // fila invalida
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);

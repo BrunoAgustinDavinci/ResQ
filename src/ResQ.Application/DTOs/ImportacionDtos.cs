@@ -40,6 +40,7 @@ public class FilaImportadaDto
     public int? Edad { get; set; }
     public string? Calle { get; set; }
     public string? Altura { get; set; }
+    public string? CodigoPostal { get; set; }
 
     public string NombreSolicitante { get; set; } = string.Empty;
     public string MailSolicitante { get; set; } = string.Empty;

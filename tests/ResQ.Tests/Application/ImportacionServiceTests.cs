@@ -12,13 +12,13 @@ public class ImportacionServiceTests
     private static readonly string[] Encabezados =
     {
         "Marca temporal", "Correo", "Apellido y Nombre del niño/a o adolescente*", "DNI", "Fecha de Nacimiento*", "Edad",
-        "Domicilio", "Jardín / Escuela a la que asiste (en caso de que corresponda)", "CRITERIOS",
+        "Calle", "Numero", "Jardín / Escuela a la que asiste (en caso de que corresponda)", "CRITERIOS",
         "GRUPO Nº1: SALUD", "GRUPO Nº2: EDUCACIÓN", "GRUPO Nº3: VIOLENCIAS", "GRUPO Nº4: VULNERABILIDAD SOCIAL",
         "GRUPO Nº5: DISCAPACIDAD",
         "COMENTARIOS (Aquí volcar los datos que se crean relevantes conocer y ampliar. Ej: situación habitacional, grupo familiar, contexto social).",
         "¿Requiere mesa de articulación?", "Área que solicita el ingreso a la DDA*",
         "Apellido y nombre del/la solicitante (persona que completa el formulario)*\n",
-        "Teléfono de contacto del/la solicitante (persona que completa el formulario)", "¿Es derivado desde HSU? "
+        "Teléfono de contacto del/la solicitante (persona que completa el formulario)", "¿Es derivado desde HSU? ", "Codigo Postal"
     };
 
     private static DatosMaestrosDto Maestros(int? genericaId = 99) => new()
@@ -46,13 +46,13 @@ public class ImportacionServiceTests
     private static object?[] FilaEjemplo() => new object?[]
     {
         new DateTime(2026, 10, 5, 19, 43, 28), "lourdes.nu98@gmail.com", "Mario Gutierrez", 80569754.0,
-        new DateTime(2020, 7, 20), 6.0, "Dr Angel Gallardo 842", "Cooperativa Escuela Media N4", null,
+        new DateTime(2020, 7, 20), 6.0, "Dr Angel Gallardo ", 842.0, "Cooperativa Escuela Media N4", null,
         "SIN PROBLEMAS DE SALUD.",
         "Niña/o en edad escolar con alto grado de analfabetismo., Riesgo de deserción escolar.",
         "Ambiente hostil/violento en el hogar.", "Vivienda precaria, sin servicios básicos.",
         "SIN PROBLEMAS DE DISCAPACIDAD.",
         "Mario ha llegado varias veces al colegio con lesiones.", "Sí", "Escuela Primaria", "Alberto Martinez",
-        1130221838.0, "No"
+        1130221838.0, "No", 1663.0
     };
 
     private static MemoryStream Excel(params object?[][] filas)
@@ -87,7 +87,7 @@ public class ImportacionServiceTests
         return fila;
     }
 
-    private const int ColDni = 3, ColDomicilio = 6, ColGrupo2 = 10, ColArea = 16;
+    private const int ColDni = 3, ColCalle = 6, ColNumero = 7, ColGrupo2 = 11, ColArea = 17, ColCodigoPostal = 21;
 
     [Fact]
     public void Lee_el_caso_del_ejemplo_del_google_form()
@@ -102,6 +102,7 @@ public class ImportacionServiceTests
         Assert.Equal(new DateTime(2020, 7, 20), caso.FechaNacimiento);
         Assert.Equal("Dr Angel Gallardo", caso.Calle);
         Assert.Equal("842", caso.Altura);
+        Assert.Equal("1663", caso.CodigoPostal);
         Assert.Equal("lourdes.nu98@gmail.com", caso.MailSolicitante);
         Assert.Equal("Alberto Martinez", caso.NombreSolicitante);
         Assert.Equal("1130221838", caso.TelefonoSolicitante);
@@ -162,27 +163,22 @@ public class ImportacionServiceTests
         Assert.Equal("12345678", resultado.Filas[1].DNI);
     }
 
-    [Theory]
-    [InlineData("Av. Sin Numero")]
-    [InlineData("")]
-    public void Un_domicilio_sin_numero_es_un_error_de_esa_fila(string domicilio)
+    [Fact]
+    public void Una_calle_o_un_numero_vacios_son_un_error_de_esa_fila()
     {
-        var caso = _sut.Leer(Excel(Con(ColDomicilio, domicilio)), Maestros()).Filas.Single();
+        var sinCalle = _sut.Leer(Excel(Con(ColCalle, "")), Maestros()).Filas.Single();
+        var sinNumero = _sut.Leer(Excel(Con(ColNumero, null)), Maestros()).Filas.Single();
 
-        Assert.False(caso.Valida);
-        Assert.Contains(caso.Errores, e => e.Contains("omicilio"));
+        Assert.Contains(sinCalle.Errores, e => e.Contains("calle"));
+        Assert.Contains(sinNumero.Errores, e => e.Contains("número"));
     }
 
-    [Theory]
-    [InlineData("Calle 25 de Mayo 1234", "Calle 25 de Mayo", "1234")]
-    [InlineData("Piovano, 111", "Piovano", "111")]
-    [InlineData("Ruta 8 S/N", "Ruta 8", "S/N")]
-    public void Separa_calle_y_altura_tomando_el_ultimo_numero(string domicilio, string calle, string altura)
+    [Fact]
+    public void Sin_codigo_postal_queda_vacio_para_que_use_el_de_por_defecto()
     {
-        var caso = _sut.Leer(Excel(Con(ColDomicilio, domicilio)), Maestros()).Filas.Single();
+        var caso = _sut.Leer(Excel(Con(ColCodigoPostal, null)), Maestros()).Filas.Single();
 
-        Assert.Equal(calle, caso.Calle);
-        Assert.Equal(altura, caso.Altura);
+        Assert.Null(caso.CodigoPostal);
     }
 
     [Fact]

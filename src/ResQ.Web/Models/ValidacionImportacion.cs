@@ -12,7 +12,7 @@ namespace ResQ.Web.Models;
 /// </summary>
 public static class ValidacionImportacion
 {
-    /// <summary>El Google Form no pide codigo postal; es el de San Miguel centro y se corrige desde el detalle.</summary>
+    /// <summary>Si el Excel no trae codigo postal: el de San Miguel centro, se corrige desde el detalle.</summary>
     public const string CodigoPostalPorDefecto = "1663";
 
     public static void Validar(FilaImportadaDto f)
@@ -34,6 +34,12 @@ public static class ValidacionImportacion
         }
 
         if (f.Calle is { Length: > 100 }) Error("La calle supera los 100 caracteres.");
+
+        if (f.Altura is { Length: > 0 } && !Regex.IsMatch(f.Altura, ReglasFormulario.Altura))
+            Error(ReglasFormulario.AlturaMensaje);
+
+        if (f.CodigoPostal is not null && !Regex.IsMatch(f.CodigoPostal, ReglasFormulario.CodigoPostal))
+            Error(ReglasFormulario.CodigoPostalMensaje);
 
         if (f.NombreSolicitante.Length == 0) Error("Falta el nombre del solicitante.");
         else if (f.NombreSolicitante.Length > 100) Error("El nombre del solicitante supera los 100 caracteres.");

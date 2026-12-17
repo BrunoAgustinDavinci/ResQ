@@ -115,7 +115,7 @@ public class CasosExternosControllerTests
     }
 
     [Fact]
-    public async Task Cada_caso_arranca_con_la_eleccion_del_anterior_y_con_el_usuario_como_responsable()
+    public async Task Cada_caso_arranca_con_la_eleccion_del_anterior_y_sin_asignacion()
     {
         var controller = Armar(new ServicioFalso { Pendientes = Pendientes(2) });
 
@@ -123,7 +123,7 @@ public class CasosExternosControllerTests
         var siguiente = (RevisionCasoViewModel)((ViewResult)await controller.Index(2, prioridadId: 5, responsableId: 9)).Model!;
 
         Assert.Null(primero.PrioridadId);          // la primera vez no hay prioridad elegida
-        Assert.Equal(42, primero.ResponsableId);   // por defecto, quien revisa
+        Assert.Equal(0, primero.ResponsableId);    // por defecto, sin asignación
         Assert.Equal(5, siguiente.PrioridadId);
         Assert.Equal(9, siguiente.ResponsableId);
         Assert.NotEmpty(siguiente.Prioridades);

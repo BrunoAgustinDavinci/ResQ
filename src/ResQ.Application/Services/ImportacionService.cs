@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using ResQ.Application.DTOs;
 using ResQ.Application.Interfaces;
@@ -15,11 +14,6 @@ namespace ResQ.Application.Services;
 public class ImportacionService : IImportacionService
 {
     private static readonly CultureInfo Cultura = new("es-AR");
-
-    // Calle y altura salen del domicilio de texto libre: el ultimo token es la
-    // altura (numero de hasta 5 cifras, o S/N) y lo anterior es la calle.
-    private static readonly Regex Domicilio = new(
-        @"^(?<calle>.+?)[\s,]+(?<altura>\d{1,5}|[Ss]/?[Nn])\s*$", RegexOptions.Compiled);
 
     public ImportacionResultadoDto Leer(Stream archivo, DatosMaestrosDto maestros)
     {
@@ -60,7 +54,9 @@ public class ImportacionService : IImportacionService
             var cMenor = Columna("nombre", "nino");
             var cDni = Columna("dni");
             var cNacimiento = Columna("nacimiento");
-            var cDomicilio = Columna("domicilio");
+            var cCalle = Columna("calle");
+            var cNumero = Columna("numero");
+            var cCodigoPostal = Columna("codigo postal");
             var cEscuela = Columna("escuela");
             var cComentarios = Columna("comentarios");
             var cMesa = Columna("mesa de articulacion");
@@ -73,7 +69,8 @@ public class ImportacionService : IImportacionService
             if (cMenor is null) faltantes.Add("Apellido y Nombre del niño/a");
             if (cDni is null) faltantes.Add("DNI");
             if (cNacimiento is null) faltantes.Add("Fecha de Nacimiento");
-            if (cDomicilio is null) faltantes.Add("Domicilio");
+            if (cCalle is null) faltantes.Add("Calle");
+            if (cNumero is null) faltantes.Add("Numero");
             if (cSolicitante is null) faltantes.Add("Apellido y nombre del/la solicitante");
             if (cTelefono is null) faltantes.Add("Teléfono de contacto");
             if (cCorreo is null) faltantes.Add("Correo");
@@ -117,19 +114,13 @@ public class ImportacionService : IImportacionService
                     caso.Errores.Add("Falta la fecha de nacimiento o no se entiende.");
                 }
 
-                var domicilio = Texto(fila, cDomicilio);
-                var coincidencia = Domicilio.Match(domicilio);
-                if (coincidencia.Success)
-                {
-                    caso.Calle = coincidencia.Groups["calle"].Value.Trim();
-                    caso.Altura = coincidencia.Groups["altura"].Value;
-                }
-                else
-                {
-                    caso.Errores.Add(domicilio.Length == 0
-                        ? "Falta el domicilio."
-                        : $"No se pudo separar calle y número del domicilio \"{domicilio}\".");
-                }
+                caso.Calle = Texto(fila, cCalle);
+                caso.Altura = Texto(fila, cNumero);
+                if (caso.Calle.Length == 0) caso.Errores.Add("Falta la calle.");
+                if (caso.Altura.Length == 0) caso.Errores.Add("Falta el número de la calle.");
+
+                var codigoPostal = Texto(fila, cCodigoPostal);
+                caso.CodigoPostal = codigoPostal.Length > 0 ? codigoPostal : null;
 
                 AsignarEntidad(caso, Texto(fila, cArea), maestros);
                 AsignarCriterios(caso, columnasGrupo.Select(c => Texto(fila, c)), maestros);
