@@ -124,8 +124,7 @@
                                     @if (u.Id != usuarioActualId)
                                     {
                                         <form asp-controller="Usuario" asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
-                                              data-msg="@(u.CasosAsignados > 0 ? $"El usuario que se desea eliminar tiene {u.CasosAsignados} caso(s) asignado(s). Al eliminarlo, esos casos pasarán a «Sin asignación» y quedará registrado en el historial. ¿Desea continuar?" : $"¿Eliminar a {u.NombreCompleto}?")"
-                                              onsubmit="return confirm(this.dataset.msg)">
+                                              data-confirmar="@(u.CasosAsignados > 0 ? $"El usuario que se desea eliminar tiene {u.CasosAsignados} caso(s) asignado(s). Al eliminarlo, esos casos pasarán a «Sin asignación» y quedará registrado en el historial. ¿Desea continuar?" : $"¿Eliminar a {u.NombreCompleto}?")">
                                             <button type="submit" class="ib del" aria-label="Eliminar a @u.NombreCompleto" title="Eliminar">
                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"></path></svg>
                                             </button>
@@ -160,7 +159,7 @@
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-controller="Configuraciones" asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline"
-                                          onsubmit="return confirm('¿Eliminar @e.Nombre?')">
+                                          data-confirmar="¿Eliminar @e.Nombre?">
                                         <button type="submit" class="ib del"
                                                 aria-label="Eliminar @e.Nombre" title="Eliminar">
                                             <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
@@ -201,7 +200,7 @@
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarEstado" method="post" class="d-inline"
-                                          onsubmit="return confirm('¿Eliminar el estado @e.Nombre?')">
+                                          data-confirmar="¿Eliminar el estado @e.Nombre?">
                                         <input type="hidden" name="id" value="@e.Id" />
                                         <button type="submit" class="ib del" title="Eliminar">
                                             <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
@@ -238,7 +237,7 @@
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarPrioridad" method="post" class="d-inline"
-                                          onsubmit="return confirm('¿Eliminar la prioridad @p.Nombre?')">
+                                          data-confirmar="¿Eliminar la prioridad @p.Nombre?">
                                         <input type="hidden" name="id" value="@p.Id" />
                                         <button type="submit" class="ib del" title="Eliminar">
                                             <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
@@ -271,7 +270,7 @@
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarGrupo" method="post" class="d-inline"
-                                          onsubmit="return confirm('¿Eliminar el grupo @g.Nombre?')">
+                                          data-confirmar="¿Eliminar el grupo @g.Nombre?">
                                         <input type="hidden" name="id" value="@g.Id" />
                                         <button type="submit" class="ib del" title="Eliminar">
                                             <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>
@@ -305,7 +304,7 @@
                                         <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">edit</span>
                                     </button>
                                     <form asp-action="EliminarCriterio" method="post" class="d-inline"
-                                          onsubmit="return confirm('¿Eliminar este criterio?')">
+                                          data-confirmar="¿Eliminar este criterio?">
                                         <input type="hidden" name="id" value="@c.Id" />
                                         <button type="submit" class="ib del" title="Eliminar">
                                             <span class="material-symbols-outlined" style="font-size:1rem;" aria-hidden="true">delete</span>

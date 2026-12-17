@@ -644,10 +644,18 @@
 
             // El mapa se arma con el modal todavia cerrado (tamano 0): hay que avisarle cuando se muestra.
             modalDetalle().addEventListener('shown.bs.modal', () => direccionDetalle?.refrescar());
+            let cierreConfirmado = false;
             modalDetalle().addEventListener('hide.bs.modal', e => {
-                if (hayCambiosSinGuardar() && !confirm('Hay cambios sin guardar. ¿Cerrar igual?')) e.preventDefault();
+                if (cierreConfirmado || !hayCambiosSinGuardar()) return;
+                e.preventDefault();
+                resqConfirmar('Hay cambios sin guardar. ¿Cerrar igual?').then(ok => {
+                    if (!ok) return;
+                    cierreConfirmado = true;
+                    bootstrap.Modal.getInstance(modalDetalle()).hide();
+                });
             });
             modalDetalle().addEventListener('hidden.bs.modal', () => {
+                cierreConfirmado = false;
                 valoresOriginales = null;
                 if (detalleGuardado) location.reload();
             });
@@ -671,7 +679,7 @@
             // Un operador que pasa el caso a Terminado lo confirma antes (se avisa a los supervisores).
             const opcion = document.getElementById('detEstado')?.selectedOptions[0];
             if (opcion?.dataset.confirmar === '1' && datosCambiaron()
-                && !confirm(`¿Marcar el caso como ${opcion.dataset.nombre}? Se va a avisar a los supervisores.`)) return;
+                && !(await resqConfirmar(`¿Marcar el caso como ${opcion.dataset.nombre}? Se va a avisar a los supervisores.`))) return;
             boton.disabled = true;
             try {
                 if (datosCambiaron()) {
@@ -990,8 +998,8 @@
             .catch(() => { msg.textContent = 'No se pudo vincular.'; });
         }
 
-        function desvincularFamiliar(formularioId) {
-            if (!confirm('¿Desvincular este caso del grupo familiar?')) return;
+        async function desvincularFamiliar(formularioId) {
+            if (!(await resqConfirmar('¿Desvincular este caso del grupo familiar?'))) return;
 
             resqFetchJson('/Home/DesvincularFamiliar', {
                 method: 'POST',
