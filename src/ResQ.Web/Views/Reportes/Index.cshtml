@@ -68,8 +68,10 @@
             const valores = () => [...lista.children].filter(x => x.dataset.n !== undefined);
             // Estado inicial: si ya viene de mayor a menor, el primer clic lo da vuelta.
             let descendente = valores().every((x, i, v) => i === 0 || +v[i - 1].dataset.n >= +x.dataset.n);
+            boton.dataset.dir = descendente ? 'desc' : 'asc';
             boton.addEventListener('click', () => {
                 descendente = !descendente;
+                boton.dataset.dir = descendente ? 'desc' : 'asc';
                 const items = valores();
                 items.sort((a, b) => descendente ? b.dataset.n - a.dataset.n : a.dataset.n - b.dataset.n)
                      .forEach(x => lista.appendChild(x));
@@ -85,7 +87,10 @@
             const bloqueo = document.getElementById('descargando');
             bloqueo.hidden = false;
             try {
-                const r = await fetch(enlace.href);
+                // El archivo sale con el mismo orden que se ve en pantalla.
+                const orden = [...document.querySelectorAll('.rp-orden')]
+                    .map(b => '&orden=' + encodeURIComponent(b.dataset.clave + ':' + b.dataset.dir)).join('');
+                const r = await fetch(enlace.href + (enlace.href.includes('?') ? '' : '?') + orden);
                 if (!r.ok) throw new Error();
                 const nombre = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(r.headers.get('Content-Disposition') || '')?.[1];
                 const url = URL.createObjectURL(await r.blob());
@@ -290,7 +295,7 @@
     <section class="rp-panel">
         <div class="rp-hfila">
             <h2 class="rp-h">Casos por grupo de evaluación y criterio</h2>
-            <button type="button" class="rp-orden" data-orden="#rp-grupos" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button>
+            <button type="button" class="rp-orden" data-orden="#rp-grupos" data-clave="grupos" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button>
         </div>
         @if (!Model.PorGrupo.Any())
         {
@@ -306,7 +311,7 @@
                     </summary>
                     <div class="rp-acc-cuerpo">
                         <div class="rp-hfila" style="justify-content: flex-end">
-                            <button type="button" class="rp-orden" data-orden="#rp-crit-@grupo.i" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button>
+                            <button type="button" class="rp-orden" data-orden="#rp-crit-@grupo.i" data-clave="crit:@grupo.g.Nombre" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button>
                         </div>
                         <div id="rp-crit-@grupo.i" style="display: flex; flex-direction: column; gap: 10px">
                             @foreach (var c in grupo.g.Criterios.OrderByDescending(c => c.Cantidad))
@@ -361,7 +366,7 @@
 
         <!-- Por Responsable -->
         <section class="rp-panel">
-            <div class="rp-hfila"><h2 class="rp-h">Casos por responsable</h2><button type="button" class="rp-orden" data-orden="#rp-resp" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
+            <div class="rp-hfila"><h2 class="rp-h">Casos por responsable</h2><button type="button" class="rp-orden" data-orden="#rp-resp" data-clave="responsable" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
             <table class="rp-tabla">
                 <thead>
                     <tr><th>Responsable</th><th style="width: 45%"></th><th style="text-align: right">Casos</th></tr>
@@ -393,7 +398,7 @@
 
         <!-- Por Estado -->
         <section class="rp-panel">
-            <div class="rp-hfila"><h2 class="rp-h">Distribución por estado</h2><button type="button" class="rp-orden" data-orden="#rp-estado" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
+            <div class="rp-hfila"><h2 class="rp-h">Distribución por estado</h2><button type="button" class="rp-orden" data-orden="#rp-estado" data-clave="estado" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
             @if (!Model.PorEstado.Any())
             {
                 <p class="text-muted small mb-0">Sin datos para mostrar.</p>
@@ -412,7 +417,7 @@
 
         <!-- Por Prioridad -->
         <section class="rp-panel">
-            <div class="rp-hfila"><h2 class="rp-h">Distribución por prioridad</h2><button type="button" class="rp-orden" data-orden="#rp-prioridad" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
+            <div class="rp-hfila"><h2 class="rp-h">Distribución por prioridad</h2><button type="button" class="rp-orden" data-orden="#rp-prioridad" data-clave="prioridad" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
             @if (!Model.PorPrioridad.Any())
             {
                 <p class="text-muted small mb-0">Sin datos para mostrar.</p>

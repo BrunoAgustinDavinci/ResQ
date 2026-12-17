@@ -52,9 +52,9 @@ public class ReportesController : Controller
         return View(viewModel);
     }
 
-    public async Task<IActionResult> ExportarExcel(ReportesFiltroViewModel filtro)
+    public async Task<IActionResult> ExportarExcel(ReportesFiltroViewModel filtro, List<string> orden)
     {
-        var (resultado, filtrosAplicados) = await PrepararExportacion(filtro);
+        var (resultado, filtrosAplicados) = await PrepararExportacion(filtro, orden);
         var bytes = _exportacionService.GenerarExcel(resultado, filtrosAplicados);
 
         return File(bytes,
@@ -62,9 +62,9 @@ public class ReportesController : Controller
             $"ResQ-reporte-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
     }
 
-    public async Task<IActionResult> ExportarPdf(ReportesFiltroViewModel filtro)
+    public async Task<IActionResult> ExportarPdf(ReportesFiltroViewModel filtro, List<string> orden)
     {
-        var (resultado, filtrosAplicados) = await PrepararExportacion(filtro);
+        var (resultado, filtrosAplicados) = await PrepararExportacion(filtro, orden);
         var bytes = _exportacionService.GenerarPdf(resultado, filtrosAplicados);
 
         return File(bytes, "application/pdf", $"ResQ-reporte-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
@@ -76,9 +76,10 @@ public class ReportesController : Controller
     /// que recorte de datos se generaron los numeros.
     /// </summary>
     private async Task<(ReporteResultadoDto, List<FiltroAplicadoDto>)> PrepararExportacion(
-        ReportesFiltroViewModel filtro)
+        ReportesFiltroViewModel filtro, List<string> orden)
     {
         var resultado = await _reporteService.GenerarAsync(filtro.ToDto());
+        AplicarOrden(resultado, orden);
         var opciones = await _reporteService.GetOpcionesFiltroAsync();
 
         var aplicados = new List<FiltroAplicadoDto>();
@@ -119,6 +120,37 @@ public class ReportesController : Controller
         }
 
         return (resultado, aplicados);
+    }
+
+    /// <summary>
+    /// El archivo sale ordenado como se ve en pantalla. "orden" trae pares clave:asc|desc
+    /// (grupos, crit:Nombre del grupo, responsable, estado, prioridad). Sin dato, rigen los
+    /// mismos valores iniciales de la pantalla: grupos, criterios y responsables de mayor a menor.
+    /// </summary>
+    private static void AplicarOrden(ReporteResultadoDto r, List<string> orden)
+    {
+        var dir = orden
+            .Select(o => (Pos: o.LastIndexOf(':'), Valor: o))
+            .Where(x => x.Pos > 0)
+            .GroupBy(x => x.Valor[..x.Pos])
+            .ToDictionary(g => g.Key, g => g.Last().Valor[(g.Last().Pos + 1)..] == "desc");
+
+        bool? Desc(string clave) => dir.TryGetValue(clave, out var d) ? d : null;
+
+        static List<T> Ordenar<T>(List<T> lista, Func<T, int> clave, bool? desc, bool inicialDesc)
+        {
+            var baseLista = inicialDesc ? lista.OrderByDescending(clave).ToList() : lista;
+            return desc == false ? baseLista.OrderBy(clave).ToList()
+                 : desc == true ? baseLista.OrderByDescending(clave).ToList()
+                 : baseLista;
+        }
+
+        r.PorGrupo = Ordenar(r.PorGrupo, g => g.Casos, Desc("grupos"), true);
+        foreach (var g in r.PorGrupo)
+            g.Criterios = Ordenar(g.Criterios, c => c.Cantidad, Desc("crit:" + g.Nombre), true);
+        r.PorResponsable = Ordenar(r.PorResponsable, c => c.Cantidad, Desc("responsable"), true);
+        r.PorEstado = Ordenar(r.PorEstado, c => c.Cantidad, Desc("estado"), false);
+        r.PorPrioridad = Ordenar(r.PorPrioridad, c => c.Cantidad, Desc("prioridad"), false);
     }
 
     private static List<EstadisticaItemViewModel> MapearConteos(List<ConteoDto> conteos, int total) =>
