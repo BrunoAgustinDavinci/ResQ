@@ -61,6 +61,22 @@
 }
 
 @section Scripts {
+    <script>
+        // Cada indicador se ordena solo: cada clic invierte el orden en que está.
+        document.querySelectorAll('.rp-orden').forEach(boton => {
+            const lista = document.querySelector(boton.dataset.orden);
+            const valores = () => [...lista.children].filter(x => x.dataset.n !== undefined);
+            // Estado inicial: si ya viene de mayor a menor, el primer clic lo da vuelta.
+            let descendente = valores().every((x, i, v) => i === 0 || +v[i - 1].dataset.n >= +x.dataset.n);
+            boton.addEventListener('click', () => {
+                descendente = !descendente;
+                const items = valores();
+                items.sort((a, b) => descendente ? b.dataset.n - a.dataset.n : a.dataset.n - b.dataset.n)
+                     .forEach(x => lista.appendChild(x));
+                boton.querySelector('.material-symbols-outlined').textContent = descendente ? 'arrow_downward' : 'arrow_upward';
+            });
+        });
+    </script>
     <script src="~/js/filtro-multiple.js" asp-append-version="true"></script>
     <script>
         // Descargas: la pantalla se bloquea hasta que termina (un segundo clic cancelaba la primera descarga).
@@ -108,6 +124,17 @@
 @section Styles {
     <style>
         .rp-panel { background: #FFFFFF; border: 1px solid #E6E0D6; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .rp-hfila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .rp-orden { width: 30px; height: 30px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #DDD6CB; border-radius: 8px; background: #FFFFFF; color: #5B6563; cursor: pointer; }
+        .rp-orden:hover { background: #F6F3EE; color: #1D2A2A; }
+        .rp-orden .material-symbols-outlined { font-size: 18px; }
+        .rp-acc { border: 1px solid #E6E0D6; border-radius: 12px; }
+        .rp-acc > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+        .rp-acc > summary::-webkit-details-marker { display: none; }
+        .rp-acc > summary::before { content: "▸"; margin-right: 8px; color: #8A8178; transition: transform .15s; }
+        .rp-acc[open] > summary::before { transform: rotate(90deg); }
+        .rp-acc > summary > span:first-child { flex: 1; }
+        .rp-acc-cuerpo { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
         .rp-h { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
         .rp-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DDD6CB;
                   color: #1D2A2A; text-decoration: none; font-weight: 600; font-size: 14px; cursor: pointer; }
@@ -261,28 +288,38 @@
 
     <!-- Por grupo de evaluación y sus criterios: sigue a los filtros; con un grupo elegido solo se ve ese -->
     <section class="rp-panel">
-        <h2 class="rp-h">Casos por grupo de evaluación y criterio</h2>
+        <div class="rp-hfila">
+            <h2 class="rp-h">Casos por grupo de evaluación y criterio</h2>
+            <button type="button" class="rp-orden" data-orden="#rp-grupos" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button>
+        </div>
         @if (!Model.PorGrupo.Any())
         {
             <p class="text-muted small mb-0">Sin datos para mostrar.</p>
         }
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 18px">
-            @foreach (var grupo in Model.PorGrupo)
+        <div id="rp-grupos" style="display: flex; flex-direction: column; gap: 10px">
+            @foreach (var grupo in Model.PorGrupo.OrderByDescending(g => g.Casos).Select((g, i) => (g, i)))
             {
-                var maxCriterio = grupo.Criterios.Any() ? Math.Max(1, grupo.Criterios.Max(c => c.Cantidad)) : 1;
-                <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
-                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px">
-                        <span>@grupo.Nombre</span><span class="rp-num">@grupo.Casos<span>@(Model.TotalCasos > 0 ? Math.Round((double)grupo.Casos / Model.TotalCasos * 100, 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "0")%</span></span>
-                    </h3>
-                    @foreach (var c in grupo.Criterios)
-                    {
-                        <div class="rp-gfila" title="@c.Nombre">
-                            <span class="rp-gnom">@c.Nombre</span>
-                            <div class="rp-pista"><div class="rp-barra" style="width: @((double)c.Cantidad / maxCriterio * 100).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)%; background: #1F5C55"></div></div>
-                            <span class="rp-num">@c.Cantidad</span>
+                var maxCriterio = grupo.g.Criterios.Any() ? Math.Max(1, grupo.g.Criterios.Max(c => c.Cantidad)) : 1;
+                <details class="rp-acc" data-n="@grupo.g.Casos" @(grupo.i == 0 ? "open" : "")>
+                    <summary>
+                        <span>@grupo.g.Nombre</span><span class="rp-num">@grupo.g.Casos<span>@(Model.TotalCasos > 0 ? Math.Round((double)grupo.g.Casos / Model.TotalCasos * 100, 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "0")%</span></span>
+                    </summary>
+                    <div class="rp-acc-cuerpo">
+                        <div class="rp-hfila" style="justify-content: flex-end">
+                            <button type="button" class="rp-orden" data-orden="#rp-crit-@grupo.i" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button>
                         </div>
-                    }
-                </div>
+                        <div id="rp-crit-@grupo.i" style="display: flex; flex-direction: column; gap: 10px">
+                            @foreach (var c in grupo.g.Criterios.OrderByDescending(c => c.Cantidad))
+                            {
+                                <div class="rp-gfila" data-n="@c.Cantidad" title="@c.Nombre">
+                                    <span class="rp-gnom">@c.Nombre</span>
+                                    <div class="rp-pista"><div class="rp-barra" style="width: @((double)c.Cantidad / maxCriterio * 100).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)%; background: #1F5C55"></div></div>
+                                    <span class="rp-num">@c.Cantidad</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </details>
             }
         </div>
     </section>
@@ -324,17 +361,17 @@
 
         <!-- Por Responsable -->
         <section class="rp-panel">
-            <h2 class="rp-h">Casos por responsable</h2>
+            <div class="rp-hfila"><h2 class="rp-h">Casos por responsable</h2><button type="button" class="rp-orden" data-orden="#rp-resp" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
             <table class="rp-tabla">
                 <thead>
                     <tr><th>Responsable</th><th style="width: 45%"></th><th style="text-align: right">Casos</th></tr>
                 </thead>
-                <tbody>
-                    @foreach (var item in Model.PorResponsable)
+                <tbody id="rp-resp">
+                    @foreach (var item in Model.PorResponsable.OrderByDescending(r => r.Cantidad))
                     {
                         var sinAsignar = item.Nombre.StartsWith("Sin asign", StringComparison.OrdinalIgnoreCase);
                         var iniciales = string.Concat(item.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
-                        <tr>
+                        <tr data-n="@item.Cantidad">
                             <td>
                                 <span style="display: flex; align-items: center; gap: 10px">
                                     <span class="rp-avatar @(sinAsignar ? "sin" : "")">@(sinAsignar ? "?" : iniciales)</span>@item.Nombre
@@ -356,15 +393,15 @@
 
         <!-- Por Estado -->
         <section class="rp-panel">
-            <h2 class="rp-h">Distribución por estado</h2>
+            <div class="rp-hfila"><h2 class="rp-h">Distribución por estado</h2><button type="button" class="rp-orden" data-orden="#rp-estado" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
             @if (!Model.PorEstado.Any())
             {
                 <p class="text-muted small mb-0">Sin datos para mostrar.</p>
             }
-            <div style="display: flex; flex-direction: column; gap: 14px">
+            <div id="rp-estado" style="display: flex; flex-direction: column; gap: 14px">
                 @foreach (var item in Model.PorEstado)
                 {
-                    <div class="rp-fila">
+                    <div class="rp-fila" data-n="@item.Cantidad">
                         <span>@item.Nombre</span>
                         <div class="rp-pista"><div class="rp-barra pal-@item.Color" style="width: @item.Porcentaje.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
                         <span class="rp-num">@item.Cantidad<span>@item.Porcentaje%</span></span>
@@ -375,15 +412,15 @@
 
         <!-- Por Prioridad -->
         <section class="rp-panel">
-            <h2 class="rp-h">Distribución por prioridad</h2>
+            <div class="rp-hfila"><h2 class="rp-h">Distribución por prioridad</h2><button type="button" class="rp-orden" data-orden="#rp-prioridad" title="Ordenar de mayor a menor / de menor a mayor" aria-label="Ordenar"><span class="material-symbols-outlined">swap_vert</span></button></div>
             @if (!Model.PorPrioridad.Any())
             {
                 <p class="text-muted small mb-0">Sin datos para mostrar.</p>
             }
-            <div style="display: flex; flex-direction: column; gap: 14px">
+            <div id="rp-prioridad" style="display: flex; flex-direction: column; gap: 14px">
                 @foreach (var item in Model.PorPrioridad)
                 {
-                    <div class="rp-fila">
+                    <div class="rp-fila" data-n="@item.Cantidad">
                         <span>@item.Nombre</span>
                         <div class="rp-pista"><div class="rp-barra pal-@item.Color" style="width: @item.Porcentaje.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
                         <span class="rp-num">@item.Cantidad<span>@item.Porcentaje%</span></span>
