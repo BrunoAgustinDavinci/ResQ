@@ -169,7 +169,7 @@ public class FormularioController : Controller
 
         var validas = resultado.Filas.Where(f => f.Valida).ToList();
         var omitidos = resultado.Filas.Where(f => !f.Valida)
-            .Select(f => $"Fila {f.Fila}: {string.Join(" ", f.Errores)}")
+            .Select(f => (f.Fila, Texto: $"Fila {f.Fila}: {string.Join(" ", f.Errores)}"))
             .ToList();
 
         var cargados = validas.Count;
@@ -180,11 +180,11 @@ public class FormularioController : Controller
 
             // Los que ya existían (o se repetían en el archivo) se saltean y se informan.
             omitidos.AddRange(guardado.IndicesOmitidos.Select(i =>
-                $"Fila {validas[i].Fila}: ya existe un caso o un pedido pendiente con ese DNI."));
+                (validas[i].Fila, $"Fila {validas[i].Fila}: ya existe un caso o un pedido pendiente con ese DNI.")));
             cargados -= guardado.IndicesOmitidos.Count;
         }
 
-        return Json(new { success = true, cargados, omitidos });
+        return Json(new { success = true, cargados, omitidos = omitidos.OrderBy(o => o.Fila).Select(o => o.Texto).ToList() });
     }
 
     private static FormularioExternoDto AExterno(FilaImportadaDto fila) => new()
