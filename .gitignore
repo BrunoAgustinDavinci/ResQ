@@ -102,3 +102,4 @@ docs/
 src/ResQ.Web/Properties/PublishProfiles/
 src/ResQ.Web/Properties/ServiceDependencies/
 mobile/android/.idea/
+sql/ActualizarFechas.sql
