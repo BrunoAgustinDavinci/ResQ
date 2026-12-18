@@ -19,6 +19,9 @@ public class ResultadoOperacionDto
     public int IdFormulario { get; set; }
     public string? Descripcion { get; set; }
 
+    /// <summary>Edicion de un turno: que campos cambiaron (campo, antes, despues), para el historial.</summary>
+    public List<(string Campo, string? Antes, string? Despues)> Cambios { get; set; } = new();
+
     /// <summary>Importación: posiciones (en la lista enviada) de los casos que se saltearon por DNI repetido.</summary>
     public List<int> IndicesOmitidos { get; set; } = new();
 

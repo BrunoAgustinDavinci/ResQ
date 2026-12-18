@@ -553,9 +553,14 @@ public class HomeController : Controller
             return Json(new { success = false, message = "El caso no existe." });
 
         var resultado = await _turnoService.GuardarAsync(turno, UsuarioActualId);
-        if (resultado.Exito)
+        if (resultado.Exito && turno.Id == 0)
             await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId,
-                turno.Id == 0 ? "Turno agregado" : "Turno modificado", "Turno", null, resultado.Descripcion);
+                "Turno agregado", "Turno", null, resultado.Descripcion);
+        else if (resultado.Exito)
+            // Una fila de historial por cada cosa que cambio (estado, fecha, lugar...).
+            foreach (var (campo, antes, despues) in resultado.Cambios)
+                await _historialService.RegistrarAsync(resultado.IdFormulario, UsuarioActualId,
+                    $"Turno modificado: {resultado.Descripcion}", campo, antes, despues);
 
         return Json(new { success = resultado.Exito, message = resultado.Motivo });
     }

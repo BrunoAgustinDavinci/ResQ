@@ -62,15 +62,29 @@ public class TurnoService : ITurnoService
             _context.Turno.Add(turno);
         }
 
+        var cambios = new List<(string Campo, string? Antes, string? Despues)>();
+        var nuevaNota = string.IsNullOrWhiteSpace(dto.Nota) ? null : dto.Nota.Trim();
+        var nuevoLugar = string.IsNullOrWhiteSpace(dto.Lugar) ? null : dto.Lugar.Trim();
+        if (dto.Id != 0)
+        {
+            const string formato = "dd/MM/yyyy HH:mm";
+            if (turno.Estado != dto.Estado) cambios.Add(("Estado del turno", turno.Estado, dto.Estado));
+            if (turno.FechaHora != dto.FechaHora) cambios.Add(("Fecha del turno", turno.FechaHora.ToString(formato), dto.FechaHora.ToString(formato)));
+            if (turno.Tipo != dto.Tipo) cambios.Add(("Tipo de turno", turno.Tipo, dto.Tipo));
+            if (turno.Lugar != nuevoLugar) cambios.Add(("Lugar del turno", turno.Lugar, nuevoLugar));
+            // La nota va cifrada: en el historial solo se deja constancia de que cambio, no su texto.
+            if (_enc.Decrypt(turno.Nota) != nuevaNota) cambios.Add(("Nota del turno", null, "(modificada)"));
+        }
+
         // Mover la fecha hacia adelante vuelve a habilitar el recordatorio: si no,
         // un turno reprogramado se quedaria sin aviso.
         if (turno.FechaHora != dto.FechaHora) turno.RecordatorioEnviado = null;
 
         turno.Tipo = dto.Tipo;
         turno.FechaHora = dto.FechaHora;
-        turno.Lugar = string.IsNullOrWhiteSpace(dto.Lugar) ? null : dto.Lugar.Trim();
+        turno.Lugar = nuevoLugar;
         // La nota puede nombrar al menor o describir la situacion: va cifrada (SEG-06).
-        turno.Nota = string.IsNullOrWhiteSpace(dto.Nota) ? null : _enc.Encrypt(dto.Nota.Trim());
+        turno.Nota = nuevaNota is null ? null : _enc.Encrypt(nuevaNota);
         turno.Estado = dto.Estado;
 
         await _context.SaveChangesAsync();
@@ -78,7 +92,8 @@ public class TurnoService : ITurnoService
         {
             Exito = true,
             IdFormulario = turno.IdFormulario,
-            Descripcion = $"{turno.Tipo} — {turno.FechaHora:dd/MM/yyyy HH:mm}"
+            Descripcion = $"{turno.Tipo} — {turno.FechaHora:dd/MM/yyyy HH:mm}",
+            Cambios = cambios
         };
     }
 

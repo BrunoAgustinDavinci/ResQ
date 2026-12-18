@@ -721,7 +721,7 @@
                 }
 
                 resqAviso('Cambios guardados.', 'success');
-                await cargarDetalle(codigoActual, 'detalle');
+                await cargarDetalle(codigoActual, document.querySelector('#modalBodyContent .nav-link.active')?.dataset.tab || 'detalle');   // se queda en la solapa donde estaba
             } catch (e) {
                 resqAviso(e.message && !e.message.startsWith('HTTP') ? e.message : 'No se pudieron guardar los cambios.');
                 boton.disabled = false;
