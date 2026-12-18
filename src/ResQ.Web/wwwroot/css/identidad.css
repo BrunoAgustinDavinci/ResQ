@@ -440,3 +440,7 @@ h1, h2, h3, h4, h5, .font-manrope {
 .rp-multi-menu { max-height: 260px; overflow-y: auto; min-width: 100%; }
 .rp-multi-op { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; margin: 0; }
 .rp-multi-op:hover { background: #F6F3EE; }
+.rp-multi-pie { position: sticky; bottom: -8px; display: flex; justify-content: space-between; gap: 8px; margin: 6px -8px -8px; padding: 8px; background: #FFFFFF; border-top: 1px solid #EAE4DB; }
+.rp-multi-pie[hidden] { display: none; }
+.rp-multi-pie button { height: 32px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #DDD6CB; background: #FFFFFF; color: #1D2A2A; }
+.rp-multi-pie .rp-multi-aplicar { background: #1F5C55; border-color: #1F5C55; color: #FFFFFF; }
