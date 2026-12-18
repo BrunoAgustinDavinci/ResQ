@@ -518,6 +518,12 @@
                                         <div class="dt-cambios">
                                             @foreach (var d in h.Detalles)
                                             {
+                                                if (d.CampoModificado == "Turno" && d.ValorAnterior is null)
+                                                {
+                                                    @* Turno agregado: solo el texto del turno, a lo ancho de la tarjeta. *@
+                                                    <span class="fw-semibold" style="grid-column: 1 / -1">@d.ValorNuevo</span>
+                                                    continue;
+                                                }
                                                 <span class="fw-semibold">@d.CampoModificado</span>
                                                 <span class="dt-antes">@(d.ValorAnterior ?? "—")</span>
                                                 <span aria-hidden="true" style="color: #A79E93">→</span>

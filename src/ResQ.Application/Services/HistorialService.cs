@@ -65,8 +65,13 @@ public class HistorialService : IHistorialService
             if (!traducciones.TryGetValue(d.CampoModificado, out var t))
                 return new HistorialDetalleDto { CampoModificado = d.CampoModificado, ValorAnterior = valorAnterior, ValorNuevo = valorNuevo };
 
-            string? Nombre(string? valor) =>
-                valor is not null && t.Nombres is not null && t.Nombres.TryGetValue(valor, out var nombre) ? nombre : valor;
+            string? Nombre(string? valor)
+            {
+                // Sin responsable (vacio o 0) se muestra como tal, en lugar de un guion.
+                if (d.CampoModificado == "IdUsuarioResponsable" && (string.IsNullOrEmpty(valor) || valor == "0"))
+                    return "Sin asignación";
+                return valor is not null && t.Nombres is not null && t.Nombres.TryGetValue(valor, out var nombre) ? nombre : valor;
+            }
 
             return new HistorialDetalleDto
             {
